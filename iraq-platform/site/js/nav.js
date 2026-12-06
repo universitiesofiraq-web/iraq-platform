@@ -29,7 +29,7 @@
       { id: "calendar", label: "التقويم والامتحانات", icon: "calendar", soon: true } // لا صفحة بعد
     ] },
     { title: "التدريب", items: [
-      { id: "qbank", label: "بنك الأسئلة", icon: "help", soon: true },      // «قريباً»
+      { id: "qbank", label: "بنك الأسئلة", icon: "help", href: "qbank.html", enabled: true },
       { id: "results", label: "نتائج التدريب", icon: "chart", soon: true }
     ] },
     { title: "حسابي", items: [
