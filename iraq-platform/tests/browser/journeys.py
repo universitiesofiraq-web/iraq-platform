@@ -37,7 +37,7 @@ with sync_playwright() as p:
         return False
     c, pg, errs = ctx(b, "guest")
     pg.goto(BASE + "login.html"); pg.wait_for_timeout(400)
-    ck("login: shared header + login card first", pg.locator(".iq-top .iq-brand").is_visible() and pg.locator("section.login").bounding_box()["y"] < pg.locator("section.intro").bounding_box()["y"])
+    ck("login: shared header + login card first", pg.locator(".iq-top .iq-brand").is_visible() and pg.locator("section.login").is_visible() and pg.locator("section.intro").count() == 0)
     ck("login: google and guest actions visible", pg.locator('[data-auth="google"]').is_visible() and pg.locator('[data-auth="guest"]').is_visible())
     c.close()
     c, pg, errs = ctx(b, "student", extra=join_api)
