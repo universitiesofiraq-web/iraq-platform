@@ -1,0 +1,224 @@
+/* login.css — صفحة الدخول: بطاقة واحدة مركّزة (نموذج + لوحة تعريف على الشاشات الواسعة).
+   كل القيم من رموز dfa.css (--ds-*)، فتتبع الوضعين النهاري والليلي تلقائياً. */
+
+/* اختيار اللغة وزر الوضع في الشريط العلوي (كما في entry.css) */
+.iq-lang {
+  min-height: 40px; max-width: 92px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, .25); border-radius: var(--ds-r-sm);
+  background: rgba(255, 255, 255, .08); color: var(--ds-header-ink); font: inherit; font-size: var(--ds-fs-sm);
+}
+.iq-lang option { color: #0B1B3B; }
+.iq-theme { min-width: var(--ds-control); min-height: var(--ds-control); border: 0; border-radius: var(--ds-r-sm);
+  background: none; color: var(--ds-header-ink); font-size: 1.15rem; cursor: pointer; }
+
+main.lg {
+  width: min(calc(100% - 2 * var(--ds-gutter)), 920px);
+  margin: clamp(var(--ds-s4), 6vh, var(--ds-s7)) auto var(--ds-s7);
+}
+
+.lg-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ds-shadow);
+}
+@media (min-width: 820px) {
+  .lg-card { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 520px; }
+}
+
+/* ---------- النموذج ---------- */
+.lg-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(var(--ds-s5), 5vw, var(--ds-s7));
+}
+.lg-form h1 {
+  margin: 0 0 var(--ds-s2);
+  color: var(--ds-ink);
+  font-size: var(--ds-fs-xl);
+  font-weight: var(--ds-w-black);
+  line-height: var(--ds-lh-tight);
+}
+.lg-sub {
+  max-width: 34em;
+  margin: 0 0 var(--ds-s5);
+  color: var(--ds-ink-2);
+  font-size: var(--ds-fs-base);
+  line-height: var(--ds-lh);
+}
+
+.lg .actions { display: grid; gap: var(--ds-s3); }
+.lg .actions .g-slot { min-height: var(--ds-control); display: flex; justify-content: center; }
+.lg .actions .g-slot[hidden] { display: none; }
+
+/* كل أزرار النموذج، ومنها ما يرسمه login.js بعد الدخول */
+.lg .actions button {
+  min-height: 48px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-s3);
+  padding: 0 var(--ds-s4);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-r);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: var(--ds-fs-base);
+  font-weight: var(--ds-w-bold);
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.lg .actions button:hover { border-color: var(--ds-accent); background: var(--ds-surface-2); }
+.lg .actions button:focus-visible { outline: none; box-shadow: var(--ds-ring); }
+.lg .actions button:disabled { opacity: .6; cursor: default; }
+.lg .actions .glyph { width: 22px; height: 22px; display: grid; place-items: center; flex: none; }
+.lg .actions .glyph svg { width: 20px; height: 20px; }
+/* سهم الصفوف التي يرسمها login.js بعد الدخول: لا داعي له في هذا التصميم */
+.lg .actions button > span:nth-child(3) { display: none; }
+
+/* الزائر: خيار ثانوي هادئ */
+.lg .actions button[data-auth="guest"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ds-accent-ink);
+  min-height: var(--ds-control);
+}
+.lg .actions button[data-auth="guest"]:hover { background: var(--ds-accent-soft); }
+
+.lg .or {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-s3);
+  color: var(--ds-ink-2);
+  font-size: var(--ds-fs-sm);
+}
+.lg .or::before, .lg .or::after { content: ""; flex: 1; height: 1px; background: var(--ds-line); }
+
+/* بعد الدخول يضع login.js سطر الاسم داخل .actions */
+.lg .actions .subtitle { margin: 0 0 var(--ds-s1); color: var(--ds-ink-2); }
+.lg .actions .subtitle strong { color: var(--ds-ink); }
+.lg-form:has(.actions .subtitle) .lg-sub { display: none; }
+.lg .actions:has(.subtitle) button:last-child { color: var(--ds-bad); }
+.lg .actions:has(.subtitle) button:last-child:hover { border-color: var(--ds-bad); background: var(--ds-bad-soft); }
+/* أسهم «المتابعة» و«الخروج» تتجه مع اتجاه القراءة */
+[dir="rtl"] .lg .actions .glyph:not(.google) svg { transform: scaleX(-1); }
+
+#notice { margin: var(--ds-s3) 0 0; color: var(--ds-bad); font-size: var(--ds-fs-sm); }
+#notice:empty { display: none; }
+
+.lg-trust {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-s2);
+  margin: var(--ds-s5) 0 0;
+  color: var(--ds-ink-2);
+  font-size: var(--ds-fs-sm);
+  line-height: var(--ds-lh);
+}
+.lg-trust svg { width: 18px; height: 18px; flex: none; margin-top: 3px; color: var(--ds-ok); }
+
+.lg .terms { margin: var(--ds-s2) 0 0; color: var(--ds-ink-2); font-size: var(--ds-fs-xs); line-height: var(--ds-lh); }
+.lg .terms a { color: var(--ds-accent-ink); }
+
+/* ---------- لوحة التعريف (الشاشات الواسعة فقط) ---------- */
+.lg-side { display: none; }
+@media (min-width: 820px) {
+  .lg-side {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--ds-s5);
+    padding: var(--ds-s7) var(--ds-s6);
+    background: var(--ds-header-bg);
+    color: var(--ds-header-ink);
+  }
+  /* أقواس ذهبية رفيعة: نفس هوية شريط الجامعة في بقية الموقع */
+  .lg-side::before {
+    content: "";
+    position: absolute;
+    inset-block-end: -140px;
+    inset-inline-end: -140px;
+    z-index: -1;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(circle, transparent 0 34px, rgba(224, 169, 59, .28) 34px 35px);
+  }
+}
+.lg-mark { width: 48px; height: 48px; }
+.lg-line {
+  max-width: 14em;
+  margin: 0;
+  color: #fff;
+  font-size: var(--ds-fs-lg);
+  font-weight: var(--ds-w-black);
+  line-height: 1.45;
+}
+.lg-feats { display: grid; gap: var(--ds-s4); margin: 0; padding: 0; list-style: none; }
+.lg-feats li { display: flex; align-items: center; gap: var(--ds-s3); }
+.lg-feats svg {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 8px;
+  border-radius: var(--ds-r-sm);
+  background: rgba(255, 255, 255, .1);
+  color: var(--ds-gold);
+}
+.lg-feats b { display: block; color: #fff; font-size: var(--ds-fs-sm); }
+.lg-feats small { display: block; color: var(--ds-header-ink); opacity: .75; font-size: var(--ds-fs-xs); }
+
+/* ---------- المساعدة تحت البطاقة ---------- */
+.lg-help { margin: var(--ds-s4) 0 0; text-align: center; }
+.lg-link {
+  min-height: var(--ds-control);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-s2);
+  padding: 0 var(--ds-s3);
+  border: 0;
+  border-radius: var(--ds-r-pill);
+  background: none;
+  color: var(--ds-ink-2);
+  font: inherit;
+  font-size: var(--ds-fs-sm);
+  font-weight: var(--ds-w-medium);
+  cursor: pointer;
+}
+.lg-link:hover { color: var(--ds-accent-ink); }
+.lg-link:focus-visible { outline: none; box-shadow: var(--ds-ring); }
+.lg-link svg { width: 18px; height: 18px; }
+
+@media (max-width: 819px) {
+  .lg-card { border-radius: var(--ds-r); }
+  .lg-form h1 { font-size: var(--ds-fs-lg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg .actions button { transition: none; }
+}
+
+/* ---------- حوار «تواصل معنا» (منقول من entry.css كما هو) ---------- */
+.contact { width: min(440px, calc(100% - 32px)); padding: var(--ds-s4); }
+.contact .c-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); }
+.contact h2 { margin: 0; font-size: var(--ds-fs-md); }
+.contact .c-close { width: var(--ds-control); height: var(--ds-control); display: grid; place-items: center; border: 0; border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-2); color: var(--ds-ink); cursor: pointer; }
+.contact .c-close svg { width: 20px; height: 20px; }
+.contact .c-lead { margin: var(--ds-s2) 0 var(--ds-s3); color: var(--ds-ink-2); font-size: var(--ds-fs-sm); }
+.contact .c-list { display: grid; gap: var(--ds-s2); }
+.contact .c-row { min-height: 56px; display: grid; grid-template-columns: 36px 1fr 16px; gap: var(--ds-s3); align-items: center;
+  padding: var(--ds-s2) var(--ds-s3); border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); color: var(--ds-ink); text-decoration: none; }
+.contact .c-row:hover { border-color: var(--ds-accent); }
+.contact .c-ico { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--ds-accent-soft); color: var(--ds-accent-ink); }
+.contact .c-ico svg { width: 20px; height: 20px; }
+.contact .c-txt b { display: block; font-size: var(--ds-fs-sm); }
+.contact .c-txt small { color: var(--ds-ink-2); font-size: var(--ds-fs-xs); }
+.contact .c-go { color: var(--ds-ink-2); }

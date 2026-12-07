@@ -31,6 +31,7 @@
     "إخلاء مسؤولية": "Disclaimer", "نبذل جهدنا في دقة المحتوى، لكن الشرح ووضع الدراسة وسيلة مساعدة وليسا بديلاً عن مراجعة ملف المحاضرة نفسه، ولا نضمن خلو المحتوى من الأخطاء.": "We do our best to keep content accurate, but explanations and study mode are aids, not a substitute for reviewing the lecture file itself, and we do not guarantee the content is error-free.",
     "التغييرات": "Changes", "قد نحدّث هذه الشروط وسياسة الخصوصية، ونضع تاريخ آخر تحديث أعلى الصفحة.": "We may update these terms and the privacy policy, and we show the last update date at the top of the page.",
     "تواصل معنا": "Contact us",
+    "محاضراتك ودراستك وتقدمك في مكان واحد.": "Your lectures, study and progress in one place.",
     "اضغط على أي وسيلة لتتوجه مباشرة إلى الحساب.": "Tap any option to go straight to the account.",
     "البريد الإلكتروني": "Email",
     "تيليغرام": "Telegram",
@@ -52,6 +53,7 @@
     "جارٍ تسجيل الدخول…": "Signing you in…"
   };
   var FA = {
+    "محاضراتك ودراستك وتقدمك في مكان واحد.": "جزوه‌ها، مطالعه و پیشرفتت در یک جا.",
     "الرئيسية": "خانه", "المميزات": "امکانات", "المواد الدراسية": "درس‌ها", "الجامعات": "دانشگاه‌ها", "عن المنصة": "درباره پلتفرم",
     "العودة إلى الموقع ←": "← بازگشت به سایت", "العودة إلى تسجيل الدخول ←": "← بازگشت به ورود",
     "رحلتك الأولى نحو": "نخستین گام شما به‌سوی", "تعلم أكثر تنظيماً": "یادگیری منظم‌تر",
