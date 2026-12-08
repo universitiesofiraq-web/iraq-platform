@@ -40,7 +40,8 @@ export function kvStore(kv, rand = () => Math.random().toString(36).slice(2) + D
       }
       const v = rand();
       const put = { metadata: { ...(opts.metadata || {}), v } };
-      const ttl = ttlFor(key);
+      // opts.expirationTtl: انتهاء اختياري يحدده المستدعي (قطع الرفع غير المكتملة)؛ الحد الأدنى في KV 60 ثانية
+      const ttl = ttlFor(key) || (opts.expirationTtl ? Math.max(60, Math.floor(opts.expirationTtl)) : undefined);
       if (ttl) put.expirationTtl = ttl;
       await kv.put(key, value, put);
       return { modified: true, etag: v };
