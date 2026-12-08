@@ -10,6 +10,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8795), functools.partial(Q, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 sys.path.insert(0, HERE)
 from ui_mock import route_for
+from reader_owner import is_reader_page, fulfill_stamped
 URL = "http://127.0.0.1:8795/pdf-notes.html?file=files/test/reader-sample.pdf"
 res = []
 def ck(name, ok): res.append(bool(ok)); print(("PASS " if ok else "FAIL ") + name)
@@ -21,6 +22,7 @@ def open_reader(b, w, h, theme=None, touch=True):
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     base = route_for("student")
     def handler(r):
+        if is_reader_page(r.request.url): return fulfill_stamped(r, "7")  # mock student id 7 (ui_mock.USERS)
         if r.request.url.split("?")[0].endswith("/files/test/reader-sample.pdf"): return r.fulfill(status=200, content_type="application/pdf", body=PDF)
         base(r, api)
     pg.route("**/*", handler)

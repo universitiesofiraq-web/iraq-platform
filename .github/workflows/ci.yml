@@ -66,10 +66,10 @@ jobs:
       - name: فحوص المتصفح
         working-directory: iraq-platform
         # فحوص تنجح الآن على main. أضف هنا كل فحص متصفح جديد بعد أن ينجح.
-        # reader_pro وlecture_position وmobile_v1_smoke تفشل على main حالياً وتحتاج إصلاحاً قبل إضافتها.
+        # mobile_v1_smoke تفشل على main حالياً (البطاقة العلوية والأعمدة تخالف المواصفة بعد 36820f8) وتنتظر قرار المالك.
         run: |
           fail=0
-          for t in journeys invites_page upload_center upload_simple qb_student qb_admin; do
+          for t in journeys invites_page upload_center upload_simple qb_student qb_admin reader_pro lecture_position; do
             echo "::group::$t"
             python -I "tests/browser/$t.py" || { echo "::error::فشل فحص المتصفح $t"; fail=1; }
             echo "::endgroup::"
