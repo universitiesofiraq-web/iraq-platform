@@ -6,6 +6,7 @@
 //   subject {department_id,stage,term,name_ar,name_en?,professor?}
 // حذف (للمشرف): POST /api/catalog/delete { type, id }  (university|college|department|subject)
 import { maxStages } from "./stages.js";
+import { selectIn } from "./qb_util.js";
 import { currentUser } from "./auth.js";
 import { policy, isGlobalAdmin } from "./scope.js";
 import { ACTIVE_UNIVERSITY } from "./onboarding.js";
@@ -411,17 +412,27 @@ async function fixStageDepartments(req, env, url) {
   } else if (req.method !== "GET") return fail("not_found", 404);
   const colleges = await all(env, "SELECT id, name_ar FROM colleges");
   const deps = await all(env, "SELECT id, college_id, name_ar FROM departments");
-  const plan = [];
+  const groups = [];
   for (const c of colleges) {
     const mine = deps.filter((d) => d.college_id === c.id);
     const fake = mine.filter((d) => STAGE_NAME.test(d.name_ar || ""));
     if (!fake.length) continue;
     const real = mine.filter((d) => !STAGE_NAME.test(d.name_ar || ""));
+    groups.push({ c, fake, real, target: real.length === 1 ? real[0] : null });
+  }
+  // مراحل كل الأقسام المعنية باستعلام IN واحد (على دفعات) بدل استعلام لكل قسم
+  const byDept = new Map();
+  const ids = [...new Set(groups.flatMap((g) => [...g.fake.map((f) => f.id), ...(g.target ? [g.target.id] : [])]))];
+  for (const st of await selectIn(env, "SELECT id, number, department_id FROM stages WHERE department_id IN", ids, "ORDER BY id")) {
+    if (!byDept.has(st.department_id)) byDept.set(st.department_id, []);
+    byDept.get(st.department_id).push(st);
+  }
+  const stagesOf = (id) => byDept.get(id) || [];
+  const plan = [];
+  for (const { c, fake, real, target } of groups) {
     const wanted = /^\s*كلية\s+(ال)?طب\s*$/.test(c.name_ar || "") ? "الطب العام" : String(c.name_ar || "").replace(/^\s*كلية\s+/, "").trim();
-    const target = real.length === 1 ? real[0] : null;
-    const stages = [];
-    for (const f of fake) stages.push(...(await all(env, "SELECT id, number, department_id FROM stages WHERE department_id=?", f.id)));
-    const taken = new Set(target ? (await all(env, "SELECT number FROM stages WHERE department_id=?", target.id)).map((x) => x.number) : []);
+    const stages = fake.flatMap((f) => stagesOf(f.id));
+    const taken = new Set(target ? stagesOf(target.id).map((x) => x.number) : []);
     const moves = [], conflicts = [];
     for (const st of stages.sort((a, b) => a.number - b.number)) {
       if (taken.has(st.number)) conflicts.push(st.number); else { taken.add(st.number); moves.push(st); }
@@ -430,7 +441,8 @@ async function fixStageDepartments(req, env, url) {
       real_departments: real.length, stages_to_move: moves.map((m) => m.number), conflicts, fake_departments: fake.map((f) => f.name_ar), _t: target, _wanted: wanted, _moves: moves, _fake: fake });
   }
   if (!apply) return json({ ok: true, preview: true, colleges: plan.map(({ _t, _wanted, _moves, _fake, ...x }) => x) });
-  let moved = 0, removed = 0, created = 0;
+  let created = 0;
+  const ready = [];
   for (const p of plan) {
     if (p.real_departments > 1) continue; // أكثر من قسم حقيقي: لا نخمّن
     let tid = p._t && p._t.id;
@@ -438,13 +450,22 @@ async function fixStageDepartments(req, env, url) {
       const r = await env.DB.prepare("INSERT INTO departments (college_id,name_ar) VALUES (?,?)").bind(p.college_id, p._wanted).run();
       tid = r.meta && r.meta.last_row_id; created++;
     }
-    if (!tid) continue;
-    for (const st of p._moves) { await env.DB.prepare("UPDATE stages SET department_id=? WHERE id=?").bind(tid, st.id).run(); moved++; }
-    for (const f of p._fake) {
-      const left = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM stages WHERE department_id=?1) + (SELECT COUNT(*) FROM scopes WHERE type='department' AND node_id=?1) + (SELECT COUNT(*) FROM invitations WHERE type='department' AND node_id=?1) AS n").bind(f.id).first();
-      if (left && left.n === 0) { await env.DB.prepare("DELETE FROM departments WHERE id=?").bind(f.id).run(); removed++; }
-    }
+    if (tid) ready.push({ tid, p });
   }
+  const inBatches = async (stmts) => { for (let i = 0; i < stmts.length; i += 40) await env.DB.batch(stmts.slice(i, i + 40)); };
+  const moves = ready.flatMap(({ tid, p }) => p._moves.map((st) => env.DB.prepare("UPDATE stages SET department_id=? WHERE id=?").bind(tid, st.id)));
+  await inBatches(moves);
+  // يُحذف القسم الوهمي فقط إن لم يبقَ له مراحل ولا صلاحيات ولا دعوات (كل قسم وهمي يخص كلية واحدة)
+  const fakeIds = ready.flatMap(({ p }) => p._fake.map((f) => f.id));
+  const uses = new Map();
+  for (const [sql, key] of [
+    ["SELECT department_id AS id, COUNT(*) AS n FROM stages WHERE department_id IN", "GROUP BY department_id"],
+    ["SELECT node_id AS id, COUNT(*) AS n FROM scopes WHERE type='department' AND node_id IN", "GROUP BY node_id"],
+    ["SELECT node_id AS id, COUNT(*) AS n FROM invitations WHERE type='department' AND node_id IN", "GROUP BY node_id"]
+  ]) for (const r of await selectIn(env, sql, fakeIds, key)) uses.set(r.id, (uses.get(r.id) || 0) + r.n);
+  const unused = fakeIds.filter((id) => !uses.get(id));
+  await inBatches(unused.map((id) => env.DB.prepare("DELETE FROM departments WHERE id=?").bind(id)));
+  const moved = moves.length, removed = unused.length;
   searchIndexes.delete(env.DB);
   return json({ ok: true, moved_stages: moved, created_departments: created, removed_fake_departments: removed });
 }
