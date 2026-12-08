@@ -4,6 +4,7 @@ import { currentUser } from "./auth.js";
 import { policy, isGlobalAdmin } from "./scope.js";
 import { manageGroupChat } from "./group_chat_moderation.js";
 import { serviceErrorResponse } from "./service-errors.js";
+import { sameOriginOrFetchSite } from "./origin.js";
 
 const MAX_BODY = 2000;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -13,13 +14,6 @@ const fail = (error, status) => json({ ok: false, error }, status);
 const idOf = (x) => Number.isSafeInteger(Number(x)) && Number(x) > 0 ? Number(x) : null;
 const safeName = (x, max) => typeof x === "string" && x.trim().length > 0 && x.trim().length <= max ? x.trim() : null;
 
-function sameOrigin(req) {
-  const origin = req.headers.get("origin");
-  const site = req.headers.get("sec-fetch-site");
-  if (origin && origin !== new URL(req.url).origin) return false;
-  if (site === "cross-site") return false;
-  return !!origin || site === "same-origin" || site === "none";
-}
 async function bodyOf(req) {
   if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) return null;
   if (Number(req.headers.get("content-length") || 0) > 12000) return null;
@@ -105,7 +99,7 @@ export async function handleGroupChat(req, env, opts = {}) {
   if (!match) return null;
   if (env.GROUP_CHAT_ENABLED !== "1") return fail("feature_disabled", 503);
   if (!env.DB) return fail("not_configured", 503);
-  if (req.method !== "GET" && (req.method !== "POST" || !sameOrigin(req))) return fail("forbidden", 403);
+  if (req.method !== "GET" && (req.method !== "POST" || !sameOriginOrFetchSite(req))) return fail("forbidden", 403);
   const user = await (opts.currentUser || currentUser)(req, env);
   if (!user) return fail("unauthorized", 401);
   const op = match[1];

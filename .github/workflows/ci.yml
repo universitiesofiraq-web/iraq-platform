@@ -29,6 +29,11 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: فحص الممثلين
         run: node --test tests/representatives-v2.test.cjs
+      - name: فحوص الـAPI المنفصلة (مزامنة ملاحظات PDF والمساعد الدراسي)
+        working-directory: iraq-platform
+        run: |
+          node --no-warnings tests/pdfnotes_api_check.mjs
+          node --no-warnings tests/study_assistant_check.mjs
       - name: ملف ترحيلات بنك الأسئلة المولَّد محدّث
         working-directory: iraq-platform
         run: |
@@ -38,9 +43,9 @@ jobs:
         working-directory: iraq-platform
         run: |
           fail=0
-          for f in site/js/*.js site/sw.js functions/_lib/*.js; do
+          while IFS= read -r f; do
             node --check "$f" || { echo "::error file=iraq-platform/$f::خطأ صياغة"; fail=1; }
-          done
+          done < <(ls site/js/*.js site/sw.js functions/_lib/*.js netlify/lib/*.mjs; find functions/api -name '*.js' | sort)
           exit $fail
 
   browser:

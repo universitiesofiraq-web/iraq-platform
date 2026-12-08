@@ -6,6 +6,7 @@
 import { currentUser } from "./auth.js";
 import { policy } from "./scope.js";
 import { ACTIVE_UNIVERSITY } from "./onboarding.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const fail = (error, status) => json({ ok: false, error }, status);
@@ -42,8 +43,7 @@ export async function handleExams(req, env, opts = {}) {
       return json({ ok: true, items: rows, today: dayOf(now) });
     }
     if (req.method !== "POST") return fail("not_found", 404);
-    const origin = req.headers.get("origin");
-    if (origin && origin !== url.origin) return fail("forbidden", 403);
+    if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
     const user = await (opts.currentUser || currentUser)(req, env);
     if (!user) return fail("unauthorized", 401);
     let b = null; try { b = await req.json(); } catch { /* فارغ */ }
