@@ -4,6 +4,7 @@
 //   POST /api/admin/invites           { action: "create", type, id } | { action: "revoke", code }
 import { currentUser } from "./auth.js";
 import { chainOf, policy } from "./scope.js";
+import { sameOriginStrict } from "./origin.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -68,7 +69,7 @@ export async function handleInvites(req, env) {
   }
 
   if (req.method !== "POST") return fail("method_not_allowed", 405);
-  if (req.headers.get("origin") !== url.origin || !req.headers.get("content-type")?.includes("application/json")) return fail("forbidden", 403);
+  if (!sameOriginStrict(req) || !req.headers.get("content-type")?.includes("application/json")) return fail("forbidden", 403);
   const body = await req.json().catch(() => null);
   if (!body) return fail("bad_request", 400);
 

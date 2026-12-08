@@ -11,6 +11,7 @@ import { policy, isGlobalAdmin } from "./scope.js";
 import { ACTIVE_UNIVERSITY } from "./onboarding.js";
 import { resolveInvite } from "./invites.js";
 import { serviceErrorResponse } from "./service-errors.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -192,8 +193,7 @@ async function handleCatalogRaw(req, env) {
     if (req.method === "POST" && part === "join") return await join(req, env, url);
     if (req.method !== "POST" || !["add", "delete", "import"].includes(part)) return fail("not_found", 404);
     searchIndexes.delete(env.DB);
-    const origin = req.headers.get("origin");
-    if (origin && origin !== url.origin) return fail("forbidden", 403);
+    if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
     if (!req.headers.get("content-type")?.includes("application/json")) return fail("bad_request", 400);
     const me = await currentUser(req, env);
     if (!me) return fail("forbidden", 403);
@@ -360,8 +360,7 @@ async function myProfile(req, env) {
 
 // تسجيل الطالب في قسم ومرحلة تابعين لجامعة مفعّلة.
 async function join(req, env, url) {
-  const origin = req.headers.get("origin");
-  if (origin && origin !== url.origin) return fail("forbidden", 403);
+  if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
   if (!req.headers.get("content-type")?.includes("application/json")) return fail("bad_request", 400);
   const me = await currentUser(req, env);
   if (!me) return fail("unauthorized", 401);
@@ -408,8 +407,7 @@ async function fixStageDepartments(req, env, url) {
   if (!me || !(await isGlobalAdmin(me, env))) return fail("forbidden", 403);
   const apply = req.method === "POST";
   if (apply) {
-    const origin = req.headers.get("origin");
-    if (origin && origin !== url.origin) return fail("forbidden", 403);
+    if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
   } else if (req.method !== "GET") return fail("not_found", 404);
   const colleges = await all(env, "SELECT id, name_ar FROM colleges");
   const deps = await all(env, "SELECT id, college_id, name_ar FROM departments");

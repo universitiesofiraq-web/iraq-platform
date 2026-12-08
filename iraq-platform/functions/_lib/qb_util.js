@@ -1,11 +1,12 @@
 // functions/_lib/qb_util.js — أدوات مشتركة لواجهة بنك الأسئلة.
+import { sameOriginOrAbsent } from "./origin.js";
 export const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 export const fail = (status, code, extra = {}) => json({ error: code, ...extra }, status);
 
 export class HttpError extends Error { constructor(status, code, extra) { super(code); this.status = status; this.code = code; this.extra = extra || {}; } }
 
 // الطلبات المغيّرة تأتي من نفس الموقع فقط (حماية CSRF؛ الكوكي SameSite=Lax أيضاً).
-export const sameOrigin = (req) => { const o = req.headers.get("origin"); return !o || o === new URL(req.url).origin; };
+export const sameOrigin = sameOriginOrAbsent;
 
 export async function readJson(req, max = 262144) {
   if (!(req.headers.get("content-type") || "").includes("application/json")) throw new HttpError(415, "json_required");

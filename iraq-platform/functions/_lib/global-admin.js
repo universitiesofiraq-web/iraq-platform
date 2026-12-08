@@ -1,4 +1,5 @@
 import { isAdminUser } from "./scope.js";
+import { sameOriginStrict } from "./origin.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -21,7 +22,7 @@ export async function handleGlobalAdmins(req, env, user) {
     return json({ ok: true, items: results || [], audit: audit || [] });
   }
   if (req.method !== "POST") return fail("method_not_allowed", 405);
-  if (req.headers.get("origin") !== new URL(req.url).origin ||
+  if (!sameOriginStrict(req) ||
       !req.headers.get("content-type")?.includes("application/json")) return fail("forbidden", 403);
   const body = await req.json().catch(() => null);
   if (!body || !Number.isSafeInteger(body.user_id) || body.user_id < 1 || !["grant", "revoke"].includes(body.action)) {

@@ -1,6 +1,7 @@
 import { currentUser } from './auth.js';
 import { policy } from './scope.js';
 import { serviceErrorResponse } from './service-errors.js';
+import { sameOriginStrict } from './origin.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', vary: 'Cookie'
@@ -106,7 +107,7 @@ export async function handleLeague(req, env, { now = Date.now } = {}) {
       return json({ ok: true, items, next: candidates.length>100 ? items.at(-1).id : null });
     }
     if (req.method !== 'POST') return fail('not_found', 404);
-    if (req.headers.get('origin') !== url.origin || !req.headers.get('content-type')?.includes('application/json')) return fail('forbidden',403);
+    if (!sameOriginStrict(req) || !req.headers.get('content-type')?.includes('application/json')) return fail('forbidden',403);
     const raw = await req.text();
     if (raw.length > 12000) return fail('too_large',413);
     let b;

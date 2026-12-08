@@ -4,6 +4,7 @@
 //   GET  /api/admin/activation-requests           (مشرف عام) الجامعات غير المفعّلة وعدد الطلبات وأقسامها
 import { currentUser } from "./auth.js";
 import { isGlobalAdmin } from "./scope.js";
+import { sameOriginStrict } from "./origin.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -44,7 +45,7 @@ export async function handleActivation(req, env, { now = Date.now } = {}) {
     return json({ ok: true, sent: !!row });
   }
   if (req.method !== "POST") return fail("method_not_allowed", 405);
-  if (req.headers.get("origin") !== url.origin || !req.headers.get("content-type")?.includes("application/json")) return fail("forbidden", 403);
+  if (!sameOriginStrict(req) || !req.headers.get("content-type")?.includes("application/json")) return fail("forbidden", 403);
   const body = await req.json().catch(() => null);
   const id = body && Number(body.department_id);
   if (!Number.isSafeInteger(id) || id < 1) return fail("bad_request", 400);
