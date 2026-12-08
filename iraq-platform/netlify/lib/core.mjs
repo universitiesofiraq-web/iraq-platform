@@ -24,6 +24,7 @@ export const LIMITS = {
   chunk: 3 * 1024 * 1024,   // أكبر قطعة تقبلها الدالة (المتصفح يرسل 2 ميغا)
   file: 20 * 1024 * 1024,   // أكبر ملف: حد بث الاستجابة في Netlify هو 20 ميغا
   maxChunks: 16,
+  chunkTtl: 24 * 3600,      // قطعة رفع لم يكتمل رفعها تُحذف من KV بعد يوم؛ تُثبَّت (بلا انتهاء) عند اكتمال الرفع
   attempts: 8,              // محاولات رمز خاطئة قبل القفل
   lockMs: 15 * 60 * 1000,
   minCode: 8
@@ -250,8 +251,24 @@ async function receiveChunk(req, url, deps, auth) {
   if (buf.byteLength === 0) return fail("bad_request", 400);
   if (buf.byteLength > LIMITS.chunk) return fail("too_big", 413);
   if (idx === 0 && new TextDecoder("latin1").decode(new Uint8Array(buf, 0, Math.min(5, buf.byteLength))) !== "%PDF-") return fail("not_pdf", 400);
-  await deps.store.set(chunkKey(prefix, idx), buf, { metadata: { size: buf.byteLength } });
+  await deps.store.set(chunkKey(prefix, idx), buf, { metadata: { size: buf.byteLength }, expirationTtl: LIMITS.chunkTtl });
   return json({ ok: true });
+}
+
+// تثبيت قطعة مكتملة (إعادة كتابتها بلا انتهاء). Cloudflare KV يقبل كتابة واحدة في الثانية للمفتاح نفسه،
+// والقطعة الأخيرة كُتبت للتو، فنعيد المحاولة بعد انتظار يزيد على ثانية بدل إفشال الرفع.
+const PIN_TRIES = 4;
+const PIN_WAIT_MS = 1100;
+async function pinChunk(deps, key, bytes) {
+  const sleep = deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await deps.store.set(key, bytes.buffer, { metadata: { size: bytes.length } });
+    } catch (e) {
+      if (attempt >= PIN_TRIES) throw e;
+      await sleep(PIN_WAIT_MS * attempt);
+    }
+  }
 }
 
 async function finish(req, deps, who, auth) {
@@ -308,6 +325,9 @@ async function finish(req, deps, who, auth) {
     await dropChunks(deps, prefix, n);
     return json(pdfRejection(verdict), 400);
   }
+
+  // الرفع اكتمل وصحّ: أعد كتابة القطع بلا انتهاء كي لا يختفي الملف المنشور بعد انقضاء مهلة القطع غير المكتملة
+  for (let i = 0; i < n; i++) await pinChunk(deps, chunkKey(prefix, i), parts[i]);
 
   const entry = { id, kind: "file", type, courseId, number, title, label, filename, size, chunks: n, added: today(deps.now()), at: new Date(deps.now()).toISOString(), by: who, status: await statusFor(auth, courseId) };
   if (showInLatest !== undefined) entry.showInLatest = showInLatest;
