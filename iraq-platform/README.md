@@ -5,7 +5,7 @@
 ## الحالة
 - الكود يعمل كقاعدة: دخول Google، أدوار، رفع ملفات، تبليغات (Cloudflare Pages Functions + D1 + KV).
 - `migrations/0003_multi_university.sql` يضيف هيكل جامعة > كلية > قسم > مرحلة > كورس > مادة > ملف، وحالة موافقة للملفات، ونطاق أدوار لكل كلية، وجدول التبليغات.
-- **لم يُربط بعد**: الواجهة والدوال ما زالت تقرأ `site/data/courses.js` (مواد وكورسات) ولا تستعمل جداول 0003. هذه المرحلة التالية.
+- **الدليل من D1**: الجامعات والكليات والأقسام والمراحل والمواد تُقرأ من جداول D1 (`functions/_lib/catalog.js` لمسارات `/api/catalog/*`، و`functions/api/platform.js` لـ`/api/platform`). الملف `site/data/courses.js` لم يعد مصدر بيانات: يبني `SITE` و`SEMESTERS` و`COURSES` في المتصفح من `/api/platform?dept=…` للقسم المختار.
 
 ## التشغيل على حساب Cloudflare الجديد
 1. أنشئ مشروع Pages مربوطاً بمستودع GitHub (مجلد النشر: `site`).
