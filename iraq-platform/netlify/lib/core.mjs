@@ -255,6 +255,22 @@ async function receiveChunk(req, url, deps, auth) {
   return json({ ok: true });
 }
 
+// تثبيت قطعة مكتملة (إعادة كتابتها بلا انتهاء). Cloudflare KV يقبل كتابة واحدة في الثانية للمفتاح نفسه،
+// والقطعة الأخيرة كُتبت للتو، فنعيد المحاولة بعد انتظار يزيد على ثانية بدل إفشال الرفع.
+const PIN_TRIES = 4;
+const PIN_WAIT_MS = 1100;
+async function pinChunk(deps, key, bytes) {
+  const sleep = deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await deps.store.set(key, bytes.buffer, { metadata: { size: bytes.length } });
+    } catch (e) {
+      if (attempt >= PIN_TRIES) throw e;
+      await sleep(PIN_WAIT_MS * attempt);
+    }
+  }
+}
+
 async function finish(req, deps, who, auth) {
   const b = await readJson(req);
   if (!b) return fail("bad_request", 400);
@@ -311,7 +327,7 @@ async function finish(req, deps, who, auth) {
   }
 
   // الرفع اكتمل وصحّ: أعد كتابة القطع بلا انتهاء كي لا يختفي الملف المنشور بعد انقضاء مهلة القطع غير المكتملة
-  for (let i = 0; i < n; i++) await deps.store.set(chunkKey(prefix, i), parts[i].buffer, { metadata: { size: parts[i].length } });
+  for (let i = 0; i < n; i++) await pinChunk(deps, chunkKey(prefix, i), parts[i]);
 
   const entry = { id, kind: "file", type, courseId, number, title, label, filename, size, chunks: n, added: today(deps.now()), at: new Date(deps.now()).toISOString(), by: who, status: await statusFor(auth, courseId) };
   if (showInLatest !== undefined) entry.showInLatest = showInLatest;

@@ -92,3 +92,37 @@ test("finish with a missing chunk is still rejected and creates no manifest entr
   assert.equal((await finish(d)).status, 400);
   assert.equal(kv.has("manifest.json"), false);
 });
+
+/* حد Cloudflare KV: كتابة واحدة في الثانية للمفتاح نفسه (وإلا 429). عند الإنهاء تُعاد كتابة القطعة
+   الأخيرة فوراً بعد رفعها، فالتثبيت يعيد المحاولة بعد انتظار قصير بدل أن يُفشل الرفع. */
+function rateLimitedKv(failures) {
+  const kv = fakeKv(), put = kv.put, last = new Map();
+  let now = 0, left = failures;
+  kv.tick = (ms) => { now += ms; };
+  kv.put = async (k, v, opts = {}) => {
+    if (last.has(k) && now - last.get(k) < 1000 && left > 0) { left--; throw new Error("KV PUT failed: 429 Too Many Requests"); }
+    last.set(k, now);
+    return put(k, v, opts);
+  };
+  return kv;
+}
+
+test("finish right after the only chunk survives KV's one-write-per-second limit", async () => {
+  const kv = rateLimitedKv(2), waits = [];
+  const d = deps(kv, { sleep: async (ms) => { waits.push(ms); kv.tick(ms); } });
+  assert.equal((await sendChunk(d)).status, 200);
+  const fin = await finish(d); // no time passes between the chunk and finish
+  assert.equal(fin.status, 200, await fin.clone().text());
+  assert.equal(kv.ttlOf(`chunks/${ID}/000`), null, "chunk pinned without expiry");
+  assert.ok(waits.length >= 1 && waits.every((ms) => ms >= 1000), "waited at least a second before retrying");
+  assert.equal(kv.has("manifest.json"), true);
+});
+
+test("if pinning keeps failing, finish fails and records nothing", async () => {
+  const kv = rateLimitedKv(Infinity);
+  const d = deps(kv, { sleep: async () => {} }); // the clock never moves: every retry is refused
+  assert.equal((await sendChunk(d)).status, 200);
+  const fin = await finish(d);
+  assert.equal(fin.status, 500);
+  assert.equal(kv.has("manifest.json"), false, "no manifest entry for a file that may later expire");
+});
