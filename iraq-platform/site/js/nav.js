@@ -30,6 +30,7 @@
     ] },
     { title: "التدريب", items: [
       { id: "qbank", label: "بنك الأسئلة", icon: "help", href: "qbank.html", enabled: true },
+      { id: "anatomy", label: "مختبر التشريح", icon: "book", href: "anatomy/index.html", enabled: true, medOnly: true }, // يظهر لطلاب كلية الطب فقط (/api/anatomy/access)
       { id: "results", label: "نتائج التدريب", icon: "chart", soon: true }
     ] },
     { title: "حسابي", items: [
@@ -93,6 +94,12 @@
       var c = lastCourse();
       if (!c) return null;
       li.appendChild(linkNode(it, "course.html?id=" + encodeURIComponent(c.id)));
+      return li;
+    }
+    if (it.medOnly) { // مخفي حتى يؤكد الخادم أن الطالب من كلية الطب
+      li.hidden = true;
+      li.appendChild(linkNode(it, it.href));
+      if (typeof fetch === "function") fetch("/api/anatomy/access", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { if (m && m.ok) li.hidden = false; }).catch(function () { /* يبقى مخفياً */ });
       return li;
     }
     if (!it.children) { li.appendChild(linkNode(it, it.href)); return li; }
