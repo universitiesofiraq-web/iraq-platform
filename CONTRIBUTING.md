@@ -33,22 +33,39 @@
 `site/sw.js`، `site/js/app.js`، `site/js/i18n.js`، `site/css/dfa.css`، `site/platform.html`.
 
 ## الفحوص
-شغّلها قبل فتح الطلب (من داخل المجلد `iraq-platform/`):
+هذه الأوامر نفسها التي يشغّلها GitHub على كل طلب دمج (`.github/workflows/ci.yml`). شغّلها قبل فتح الطلب.
+
+وظيفة `unit` (من داخل `iraq-platform/` إلا سطر الممثلين):
 
 ```bash
 node --test tests/*.test.mjs
-python3 -I tests/browser/journeys.py
+node --no-warnings tests/pdfnotes_api_check.mjs
+node --no-warnings tests/study_assistant_check.mjs
+node scripts/gen-qb-migrations.mjs --check
+node scripts/gen-migrations.mjs --check
+# من جذر المستودع:
+node --test tests/representatives-v2.test.cjs
 ```
 
-فحوص المتصفح تحتاج: `pip install playwright` ثم `python -m playwright install chromium`.
-GitHub يشغّل الفحوص نفسها تلقائياً على كل طلب دمج (`.github/workflows/ci.yml`). الطلب الأحمر ❌ لا يُدمج.
+وفيها أيضاً فحص صياغة (`node --check`) لملفات `site/js/*.js` و`site/sw.js` و`functions/_lib/*.js` و`netlify/lib/*.mjs` و`functions/api/**/*.js`؛ نصّه في `ci.yml`.
+
+وظيفة `browser` (من داخل `iraq-platform/`، بعد نجاح `unit`):
+
+```bash
+for t in journeys invites_page upload_center upload_simple qb_student qb_admin; do
+  python -I "tests/browser/$t.py"
+done
+```
+
+فحوص المتصفح تحتاج: `pip install playwright==1.63.0` ثم `python -m playwright install chromium`.
+الطلب الأحمر ❌ لا يُدمج.
 
 ## قواعد لا استثناء فيها
 - **لا أسرار في الكود ولا في المحادثات:** مفاتيح VAPID، `GRADES_SECRET`، `UPLOAD_CODES`، معرّفات D1، كلمات المرور. هذه في إعدادات Cloudflare عند المالك فقط.
 - **لا بيانات طلاب حقيقية** في المستودع أو في الفحوص (أسماء، أرقام، درجات). استعمل بيانات وهمية.
 - **الترحيلات** (`migrations/`): كل جملة `IF NOT EXISTS`، وبعد إضافة ملف شغّل `node scripts/gen-migrations.mjs`. الترحيل يُطبَّق على قاعدة الإنتاج تلقائياً عند النشر، فلا ترحيل يحذف بيانات.
 - **الصلاحيات والدخول والدرجات** (`functions/_lib/auth.js` وما يشبهه): أي تغيير فيها يُشرح بوضوح في الطلب.
-- **الكاش:** عند تغيير CSS أو JS ارفع رقم `?v=` في الصفحة ورقم `V` في `site/sw.js`، وإلا يبقى الطلاب على النسخة القديمة.
+- **الكاش:** `site/sw.js` يجلب صفحات الموقع وCSS وJS من الشبكة أولاً بـ`cache: "no-cache"` (يتحقق من الخادم في كل طلب)، ولا يستعمل النسخة المحفوظة إلا بلا إنترنت. لذلك نسيان رفع `V` **لا** يُبقي الطلاب المتصلين على CSS/JS قديم. ارفع `?v=` في الصفحة عند تغيير CSS أو JS (يفيد كاش المتصفح العادي حين لا يكون العامل مسيطراً). ارفع `V` فقط حين تريد: مسح نسخ العمل بلا إنترنت القديمة (عند التفعيل يحذف العامل كل `ms-v*` غير الحالي)، أو إعادة تنزيل ملفات `.pdf` الثابتة من الموقع إن وُجدت (لا يوجد منها شيء في `site/` الآن؛ هذه وحدها تُقرأ من الكاش أولاً)، أو تحديث قائمة `SHELL` المحفوظة مسبقاً.
 - **النصوص:** كل نص عربي جديد في الواجهة يحتاج ترجمته في `i18n.js`.
 
 ## إذا حدث تعارض (Conflict)

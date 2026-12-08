@@ -16,7 +16,7 @@
 - بطاقة مجموعتي ونسبة النشاط وتقدم الأعضاء المجمع في التحديات دون إظهار مشاركاتهم الشخصية.
 - قاعة إنجازات من النتائج المغلقة مع احترام إخفاء الاسم؛ ليست جوائز مالية.
 - إغلاق الموسم بعد انتهاء المدة وحسم المشاركات والاعتراضات المعلقة.
-- جداول إضافية 0025 و0026، دون حذف بيانات المشروع الحالية أو تعديل نظام الدخول أو قارئ PDF.
+- جداول إضافية (على `main` الآن: `0027_academic_league.sql` و`0028_league_appeals.sql`؛ كان رقماهما 0025 و0026 في فرع التطوير)، دون حذف بيانات المشروع الحالية أو تعديل نظام الدخول أو قارئ PDF.
 
 ## التحقق
 
@@ -37,4 +37,4 @@
 
 ## الملفات
 
-functions/_lib/league.js، functions/_lib/migrations.generated.js، migrations/0026_league_appeals.sql، site/league.html، site/js/league.js، site/css/league.css، tests/league.test.mjs، وهذا التقرير. الملف 0025 وربط مسار API وروابط الصفحة محفوظة في الالتزام السابق.
+functions/_lib/league.js، functions/_lib/migrations.generated.js، migrations/0028_league_appeals.sql (كان 0026 في فرع التطوير)، site/league.html، site/js/league.js، site/css/league.css، tests/league.test.mjs، وهذا التقرير. ملف الدوري الأساسي (0027_academic_league.sql على main) وربط مسار API وروابط الصفحة محفوظة في الالتزام السابق.
