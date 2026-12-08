@@ -41,12 +41,8 @@ jobs:
           node scripts/gen-migrations.mjs --check
       - name: صياغة ملفات JavaScript
         working-directory: iraq-platform
-        run: |
-          fail=0
-          while IFS= read -r f; do
-            node --check "$f" || { echo "::error file=iraq-platform/$f::خطأ صياغة"; fail=1; }
-          done < <(ls site/js/*.js site/sw.js functions/_lib/*.js netlify/lib/*.mjs; find functions/api -name '*.js' | sort)
-          exit $fail
+        # يفشل إن لم يطابق نمطٌ أيَّ ملف، ويفحص ملفات ESM كوحدات (انظر السكربت).
+        run: bash scripts/ci-syntax-check.sh
 
   browser:
     name: browser
