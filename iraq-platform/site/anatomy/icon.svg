@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<title>Speed Anatomy</title>
+<defs><clipPath id="tile"><rect width="1024" height="1024" rx="230"/></clipPath>
+<linearGradient id="iv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e2d3b8"/></linearGradient>
+<radialGradient id="so" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#23242a"/><stop offset="1" stop-color="#050506"/></radialGradient>
+<linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9ccb3"/></linearGradient>
+<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#e79f2c"/></linearGradient>
+</defs>
+<g clip-path="url(#tile)">
+<rect width="1024" height="1024" fill="url(#iv)"/>
+<ellipse cx="316" cy="408" rx="156" ry="178" transform="rotate(9 316 408)" fill="url(#so)"/>
+<ellipse cx="708" cy="408" rx="156" ry="178" transform="rotate(-9 708 408)" fill="url(#so)"/>
+<circle cx="264" cy="340" r="36" fill="#fffaf0" opacity=".94"/><circle cx="656" cy="340" r="36" fill="#fffaf0" opacity=".94"/>
+<path d="M512 560 C466 602 432 668 466 700 C487 719 505 705 512 687 C519 705 537 719 558 700 C592 668 558 602 512 560Z" fill="#0b0c0f"/>
+<path d="M0 812 Q512 764 1024 812 L1024 1024 L0 1024Z" fill="#0b0c0f"/>
+<rect x="121" y="858" width="134" height="250" rx="30" fill="url(#key)"/><rect x="135" y="868" width="106" height="14" rx="7" fill="#fff" opacity="0.8"/><rect x="283" y="848" width="134" height="250" rx="30" fill="url(#key)"/><rect x="297" y="858" width="106" height="14" rx="7" fill="#fff" opacity="0.8"/><rect x="445" y="843" width="134" height="250" rx="30" fill="url(#lit)"/><rect x="459" y="853" width="106" height="14" rx="7" fill="#fff" opacity="0.55"/><rect x="607" y="848" width="134" height="250" rx="30" fill="url(#key)"/><rect x="621" y="858" width="106" height="14" rx="7" fill="#fff" opacity="0.8"/><rect x="769" y="858" width="134" height="250" rx="30" fill="url(#key)"/><rect x="783" y="868" width="106" height="14" rx="7" fill="#fff" opacity="0.8"/>
+</g>
+</svg>

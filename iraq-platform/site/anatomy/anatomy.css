@@ -1,0 +1,9 @@
+/* زر الرجوع إلى Medixa فوق اللعبة (نسخة Medixa الخاصة). */
+html, body, #mxRoot { height: 100%; margin: 0; }
+.mx-back {
+  position: fixed; z-index: 50; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px;
+  padding: 6px 12px; border-radius: 999px; font: 600 13px/1.2 system-ui, sans-serif;
+  color: #fff; background: rgba(23, 50, 77, .85); text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+.mx-back:hover { background: rgba(22, 140, 140, .95); }

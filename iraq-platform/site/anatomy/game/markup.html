@@ -1,0 +1,71 @@
+<div class="app" id="app">
+  <header class="top gut">
+    <div class="pills">
+      <nav class="seg" aria-label="Mode"><button id="navMap" aria-pressed="false">Body</button><button id="navPlay" aria-pressed="true">Play</button><button id="navExplore" aria-pressed="false">Explore</button></nav>
+      <button class="pill play-only" id="lvlPill" title="Open the body map">Hand · L1</button>
+      <button class="pill play-only" id="lessonBtn">Lesson</button>
+      <button class="pill daily" id="dailyBtn">Daily</button>
+    </div>
+    <nav class="tabs ex-only" id="tabs" aria-label="Bone groups"></nav>
+    <div class="stats play-only" aria-live="polite">
+      <div class="stat"><strong id="sWpm">0</strong><small id="sWpmL">wpm</small></div>
+      <div class="stat"><strong id="sAcc">100</strong><small>%</small></div>
+      <div class="stat"><strong id="sLit">0</strong><small id="sLitOf">/8</small></div>
+    </div>
+    <div class="tools"><span id="acctSlot" class="acct-slot"></span><button class="pill" id="tourBtn">?</button><button class="pill" id="lookBtn" aria-haspopup="true" aria-expanded="false" aria-label="Look">Aa</button><button class="pill" id="langBtn">FR</button><button class="pill" id="soundBtn" aria-pressed="true">SOUND ON</button></div>
+  </header>
+
+  <section class="stage" id="stage">
+    <canvas id="gl" aria-label="3D bones"></canvas>
+    <div class="corner c-tr" id="viewLabel">Right hand · back view</div>
+    <div class="corner c-br" id="modelsCredit">models: BodyParts3D · CC BY-SA</div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="toast" id="toast" hidden></div>
+    <nav class="index ex-only" id="index" aria-label="Bone index"></nav>
+    <div class="tip" id="tip" hidden></div>
+  </section>
+
+  <section class="panel gut" id="panel">
+    <div id="lesson" hidden>
+      <div class="eyebrow" id="lEye"></div>
+      <div class="lesson-text" id="lText"></div>
+      <div id="lExtra"></div>
+      <div class="actions" id="lAct"></div>
+    </div>
+    <div id="play">
+      <div class="eyebrow" id="pEye"></div>
+      <div class="word" id="word" aria-live="polite"></div>
+      <div class="sub" id="sub"></div>
+      <div class="fb" id="fb"></div>
+      <div class="actions" id="pAct"></div>
+    </div>
+    <div id="mapPanel" class="map-only">
+      <div class="eyebrow" id="mEye"></div>
+      <div class="exname" id="mName"></div>
+      <div class="exwhere" id="mWhere"></div>
+      <div class="exfr" id="mFr"></div>
+      <div class="rchips" id="mChips"></div>
+      <div class="actions" id="mAct"></div>
+    </div>
+    <div id="explore" class="ex-only">
+      <div class="eyebrow" id="xEye"></div>
+      <div class="exname" id="xName"></div>
+      <div class="exwhere" id="xWhere"></div>
+      <div class="exfr" id="xFr"></div>
+      <p class="exfact" id="xFact"></p>
+      <div class="actions">
+        <button class="btn" id="xPrev" aria-label="Previous bone">‹ Prev</button>
+        <button class="btn" id="xNext" aria-label="Next bone">Next ›</button>
+        <button class="btn" id="xFlip">Palm view</button>
+        <button class="btn index-btn" id="xList">List</button>
+        <button class="btn primary" id="xPractise" hidden>Practise the carpals</button>
+      </div>
+      <div class="exhint" id="xHint"></div>
+    </div>
+  </section>
+
+  <section class="kb gut" id="kb" aria-hidden="true"></section>
+  <input id="typer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the bone name">
+  <section class="win" id="win" hidden></section>
+  <div class="lookpop" id="lookPop" hidden></div>
+</div>
