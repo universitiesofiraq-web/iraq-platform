@@ -7,6 +7,9 @@ from urllib.parse import parse_qs, urlsplit
 from os import environ
 from shutil import which
 from playwright.sync_api import sync_playwright
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I does not add the script folder
+from reader_owner import is_reader_page, fulfill_stamped
 
 project = Path(__file__).resolve().parents[2]
 pdf = (project / "tests/fixtures/reader-sample.pdf").read_bytes()
@@ -23,6 +26,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=project / "s
         ctx = browser.new_context(viewport={"width": width, "height": 840}, service_workers="block",
                                   permissions=["clipboard-read", "clipboard-write"])
         pg = ctx.new_page()
+        pg.route(is_reader_page, lambda r: fulfill_stamped(r, "guest"))  # no session in this test
         pg.route("**/api/file/sample", lambda r: r.fulfill(status=200 if allowed else 403,
                  content_type="application/pdf", body=pdf if allowed else b""))
         pg.goto(url)
