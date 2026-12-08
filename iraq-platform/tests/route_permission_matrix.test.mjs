@@ -8,6 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { onRequest as main } from "../functions/api/[[path]].js";
 import { onRequest as studyRoute } from "../functions/api/study-assistant/[[route]].js";
 import { onRequest as studySession } from "../functions/api/study-assistant/session.js";
@@ -157,29 +158,33 @@ const MATRIX = [
   ["GET", "/api/nonexistent", 404, 404, 404, 404, 404, null],
 ];
 
-const { env, sql, ids } = await makeEnv();
-env.GROUP_CHAT_ENABLED = "1";
-env.LECTURES = { async get() { return null; }, async getWithMetadata() { return { value: null, metadata: null }; }, async put() {}, async delete() {} };
-
-const cookie = (uid) => {
-  const c = uid.toString(16).padStart(64, "0");
-  sql.prepare("INSERT OR REPLACE INTO sessions VALUES (?,?,?)").run(createHash("sha256").update(c).digest("hex"), uid, Date.now() + 3600_000);
-  return "ms_session=" + c;
-};
-function dispatch(request) {
-  const p = new URL(request.url).pathname;
-  if (p === "/api/platform") return platform({ request, env });
-  if (p === "/api/study-assistant/session") return studySession({ request, env });
-  if (p.startsWith("/api/study-assistant/")) return studyRoute({ request, env });
-  return main({ request, env });
+// بيئة وهمية مستقلة: قاعدة SQLite محلية + KV فارغ. لكل جدول بيئته حتى لا تؤثر كتابات أحدهما في الآخر.
+async function harness() {
+  const { env, sql, ids } = await makeEnv();
+  env.GROUP_CHAT_ENABLED = "1";
+  env.LECTURES = { async get() { return null; }, async getWithMetadata() { return { value: null, metadata: null }; }, async put() {}, async delete() {} };
+  const cookie = (uid) => {
+    const c = uid.toString(16).padStart(64, "0");
+    sql.prepare("INSERT OR REPLACE INTO sessions VALUES (?,?,?)").run(createHash("sha256").update(c).digest("hex"), uid, Date.now() + 3600_000);
+    return "ms_session=" + c;
+  };
+  function dispatch(request) {
+    const p = new URL(request.url).pathname;
+    if (p === "/api/platform") return platform({ request, env });
+    if (p === "/api/study-assistant/session") return studySession({ request, env });
+    if (p.startsWith("/api/study-assistant/")) return studyRoute({ request, env });
+    return main({ request, env });
+  }
+  async function status(method, path, uid, origin, payload = {}) {
+    const headers = {};
+    if (uid) headers.cookie = cookie(uid);
+    let body;
+    if (method !== "GET") { headers.origin = origin; headers["content-type"] = "application/json"; body = JSON.stringify(payload); }
+    return (await dispatch(new Request(ORIGIN + path, { method, headers, body }))).status;
+  }
+  return { env, sql, ids, dispatch, status };
 }
-async function status(method, path, uid, origin) {
-  const headers = {};
-  if (uid) headers.cookie = cookie(uid);
-  let body;
-  if (method !== "GET") { headers.origin = origin; headers["content-type"] = "application/json"; body = "{}"; }
-  return (await dispatch(new Request(ORIGIN + path, { method, headers, body }))).status;
-}
+const { ids, dispatch, status } = await harness();
 const ROLES = [["anon", 0], ["st", ids.st], ["up", ids.up], ["rep", ids.rep], ["root", ids.root]];
 
 test("route permission matrix pins the current status per role", async () => {
@@ -208,7 +213,15 @@ test("only the intended public routes answer 200 without a session", () => {
 test("a student session never reaches admin-only routes (401/403 only, never 200)", () => {
   const adminLike = MATRIX.filter((r) => /\/api\/(admin\/|auth\/(users|user|global-admins)|dm\/reports|catalog\/(add|delete|import|fixdepts)|league\/(season|challenge|season-state|review)|anatomy|announcements(\/delete)?$)/.test(r[1]) && !/stage-announcements/.test(r[1]) && !(r[0] === "GET" && r[1] === "/api/announcements"));
   assert.ok(adminLike.length >= 15);
-  for (const r of adminLike) assert.notEqual(r[3], 200, `${r[0]} ${r[1]} must not return 200 to a plain student`);
+  // 405 = الطريقة غير مدعومة لأي دور. 400/404 = رُفض الجسم الفارغ {} قبل فحص الدور: مقبول هنا فقط إن
+  // غطّى AUTHZ (بجسم صالح) المسار نفسه وأثبت 401/403 للطالب.
+  const pathOf = (p) => p.split("?")[0];
+  const provenByAuthz = (r) => AUTHZ.some((a) => a[0] === r[0] && pathOf(a[1]) === pathOf(r[1]) && [401, 403].includes(a[4]));
+  for (const r of adminLike) {
+    assert.notEqual(r[3], 200, `${r[0]} ${r[1]} must not return 200 to a plain student`);
+    if ([401, 403].includes(r[3]) || r[3] === 405) continue;
+    assert.ok(provenByAuthz(r), `${r[0]} ${r[1]}: student got ${r[3]} (body rejected before the role check); add a valid-body row to AUTHZ`);
+  }
 });
 
 test("a foreign Origin never succeeds on a state-changing route even for a global admin", () => {
@@ -222,13 +235,12 @@ test("a foreign Origin never succeeds on a state-changing route even for a globa
 test("every /api route family found in the sources appears in the matrix", () => {
   const files = [];
   const walk = (dir) => { for (const n of readdirSync(dir)) { const p = dir + "/" + n; statSync(p).isDirectory() ? walk(p) : /\.js$/.test(n) && !/generated/.test(n) && files.push(p); } };
-  walk(new URL("../functions", import.meta.url).pathname);
+  walk(fileURLToPath(new URL("../functions", import.meta.url)));
   const found = new Set();
   for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/\/api\/([a-z][a-z0-9-]*)/g)) found.add(m[1]);
   const covered = new Set(MATRIX.map((r) => (/^\/api\/([a-z][a-z0-9-]*)/.exec(r[1]) || [])[1]));
-  const NOT_ROUTES = new Set(["sync"].filter(() => covered.has("sync")));
   const EXEMPT = new Set(["avatar", "file", "platform", "study-assistant", "qb", "stages", "stage"]);
-  const missing = [...found].filter((x) => !covered.has(x) && !EXEMPT.has(x) && !NOT_ROUTES.has(x));
+  const missing = [...found].filter((x) => !covered.has(x) && !EXEMPT.has(x));
   assert.deepEqual(missing, [], "add these route families to MATRIX: " + missing.join(", "));
 });
 
@@ -236,4 +248,67 @@ test("study-assistant session and platform entrypoints are pinned too", async ()
   assert.equal((await dispatch(new Request(ORIGIN + "/api/study-assistant/session"))).status, 401);
   assert.equal((await dispatch(new Request(ORIGIN + "/api/platform?dept=1"))).status, 404);
   assert.equal((await dispatch(new Request(ORIGIN + "/api/platform"))).status, 400);
+});
+
+/* ── مصفوفة التفويض بجسم صالح ──
+   في MATRIX أعلاه يُرفض الجسم الفارغ {} في مسارات كتابة كثيرة قبل فحص الدور، فيأخذ الطالب والمشرف
+   الرمز نفسه (400/404) ولا يُختبر التفويض فعلاً. هنا يُرسل جسم أدنى صالح لكل مسار محمي بدور،
+   فيثبت الصف: الطالب ← 401/403، والدور المخوَّل ← ليس 401/403.
+   [method, path, body, setup?, st, up, rep, root]؛ setup يعمل قبل طلب كل دور ليبدأ كلٌّ من الحالة نفسها.
+   بيئة مستقلة عن MATRIX، بيانات وهمية فقط. */
+const az = await harness();
+const DAY = 86400000;
+const examDay = new Date(Date.now() + 10 * DAY).toISOString().slice(0, 10);
+az.sql.prepare("INSERT INTO league_seasons (id,title,starts_at,ends_at,state,created_by,created_at) VALUES (9001,'موسم',?,?, 'draft',?,?)").run(Date.now() - DAY, Date.now() + 30 * DAY, az.ids.root, Date.now());
+az.sql.prepare("INSERT INTO league_challenges (id,season_id,title,description,points,deadline,created_by) VALUES (9001,9001,'تحدٍّ','وصف',5,?,?)").run(Date.now() + 20 * DAY, az.ids.root);
+az.sql.prepare("UPDATE league_seasons SET state='active' WHERE id=9001").run(); // التحديات تُضاف والموسم مسودة (قيد في المخطط)
+az.sql.prepare("INSERT INTO league_members (season_id,user_id,stage_id,display_name,public,joined_at) VALUES (9001,?,1,'عضو',0,?)").run(az.ids.other, Date.now());
+az.sql.prepare("INSERT INTO league_submissions (id,challenge_id,user_id,evidence,submitted_at) VALUES (9001,9001,?,'دليل',?)").run(az.ids.other, Date.now());
+for (const uid of [az.ids.st, az.ids.up, az.ids.rep, az.ids.root]) {
+  az.sql.prepare("INSERT OR REPLACE INTO user_data (user_id,k,v,t) VALUES (?,'iq.dept',?,1)").run(uid, JSON.stringify({ id: 1 }));
+}
+const AZ_SETUP = {
+  noStageRep: () => az.sql.prepare("DELETE FROM scopes WHERE type='stage' AND level='rep' AND node_id=1").run(),
+  st2Unenrolled: () => az.sql.prepare("DELETE FROM user_profile WHERE user_id=?").run(az.ids.st2),
+  noInvites: () => az.sql.prepare("DELETE FROM invitations WHERE type='department' AND node_id=1").run(),
+  exam: () => az.sql.prepare("INSERT OR REPLACE INTO exams (id,department_id,stage,title,exam_date,created_by,created_at) VALUES (9001,1,3,'امتحان',?,?,?)").run(examDay, az.ids.root, Date.now()),
+};
+const AUTHZ = [
+  ["POST", "/api/admin/stage-representative", { stage_id: 1, expected_user_id: 0, user_id: az.ids.st2 }, "noStageRep", 403, 403, 200, 200],
+  ["POST", "/api/admin/stage-students?stage_id=1", { action: "verify_all" }, null, 403, 403, 200, 200],
+  ["POST", "/api/admin/stage-students?stage_id=1", { action: "enroll", email: "st2@example.test" }, "st2Unenrolled", 403, 403, 200, 200],
+  ["POST", "/api/admin/stage-announcements?stage_id=1", { title: "تبليغ", body: "نص" }, null, 403, 403, 200, 200],
+  ["POST", "/api/admin/invites", { action: "create", type: "department", id: 1 }, "noInvites", 403, 403, 200, 200],
+  ["POST", "/api/exams", { department_id: 1, stage: 3, title: "امتحان", exam_date: examDay }, null, 403, 403, 200, 200],
+  ["POST", "/api/exams/delete", { id: 9001 }, "exam", 403, 403, 200, 200],
+  ["POST", "/api/league/decision", { submission_id: 9001, state: "approved", reason: "مقبول" }, null, 403, 403, 200, 200],
+  // نطاق آخر: ممثل القسم 1 لا يدير القسم/المرحلة 2 (يثبت فحص النطاق لا الدور فقط).
+  ["POST", "/api/admin/stage-announcements?stage_id=2", { title: "تبليغ", body: "نص" }, null, 403, 403, 403, 200],
+  ["POST", "/api/exams", { department_id: 2, title: "امتحان", exam_date: examDay }, null, 403, 403, 403, 200],
+  ["POST", "/api/study-assistant/dept/index", { fileId: "no-such-file", pages: [{ n: 1, text: "نص" }] }, null, 403, 403, 404, 404],
+];
+const AZ_ROLES = [["st", az.ids.st], ["up", az.ids.up], ["rep", az.ids.rep], ["root", az.ids.root]];
+async function authzRow([method, path, body, setup]) {
+  const got = [];
+  for (const [, uid] of AZ_ROLES) {
+    if (setup) AZ_SETUP[setup]();
+    got.push(await az.status(method, path, uid, ORIGIN, body));
+  }
+  return got;
+}
+
+test("authorization matrix with valid bodies pins the status per role", async () => {
+  const diffs = [];
+  for (const row of AUTHZ) {
+    const got = await authzRow(row), want = row.slice(4);
+    if (JSON.stringify(got) !== JSON.stringify(want)) diffs.push(`${row[0]} ${row[1]} ${JSON.stringify(row[2])}: expected [${want}] got [${got}]`);
+  }
+  assert.deepEqual(diffs, [], "authorization behavior changed on:\n" + diffs.join("\n"));
+});
+
+test("with a valid body the role check decides: student gets 401/403, global admin does not", () => {
+  for (const [method, path, body, , st, , , root] of AUTHZ) {
+    assert.ok([401, 403].includes(st), `${method} ${path} ${JSON.stringify(body)}: student got ${st}`);
+    assert.ok(![401, 403].includes(root), `${method} ${path} ${JSON.stringify(body)}: global admin got ${root}`);
+  }
 });
