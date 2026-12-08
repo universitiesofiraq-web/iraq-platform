@@ -7,6 +7,7 @@
 //   PUT  /api/pdfnotes                {doc, rows:[{k, d, base}]} حفظ بتفاؤل: base = t الذي قرأه الجهاز (أو null لصف جديد).
 //                                     إن تغيّر الصف من جهاز آخر ← conflict بلا كتابة، ويدمج المتصفح عند فتح الصفحة التالية.
 import { currentUser } from "./auth.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 export const USER_LIMIT = 5 * 1024 * 1024;   // مجموع ما يحفظه الطالب (محارف)
 const ROW_MAX = { ink: 400 * 1024, study: 800 * 1024, layout: 64 * 1024, occl: 400 * 1024 };
@@ -21,7 +22,6 @@ function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 const fail = (error, status, extra = {}) => json({ ok: false, error, ...extra }, status);
-function sameOrigin(req) { const o = req.headers.get("origin"); return !o || o === new URL(req.url).origin; }
 const notMigrated = (e) => /no such table|no such column/i.test(String(e && e.message));
 
 export const validDoc = (s) => typeof s === "string" && /^[0-9a-f]{24}$/.test(s);
@@ -116,7 +116,7 @@ export async function handlePdfNotes(req, env, opts = {}) {
   const url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
   if (p !== "/api/pdfnotes" && p !== "/api/pdfnotes/asset") return null;
   if (!env.DB) return fail("not_configured", 503);
-  if (req.method !== "GET" && !sameOrigin(req)) return fail("forbidden", 403);
+  if (req.method !== "GET" && !sameOriginOrAbsent(req)) return fail("forbidden", 403);
   const now = (opts.now || Date.now)();
   const me = await currentUser(req, env, now);
   if (!me) return fail("unauthorized", 401);

@@ -5,6 +5,7 @@
 //                                  لمن يدير الكلية (مشرف عام أو ممثل جامعة/كلية) فقط
 import { currentUser } from "./auth.js";
 import { isGlobalAdmin } from "./scope.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const fail = (error, status) => json({ ok: false, error }, status);
@@ -51,8 +52,7 @@ export async function handleCollegeLogo(req, env, opts = {}) {
       return new Response(bin, { headers: { "content-type": row.mime, "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff", etag: '"' + row.updated_at + '"' } });
     }
     if (req.method !== "POST") return fail("not_found", 404);
-    const origin = req.headers.get("origin");
-    if (origin && origin !== url.origin) return fail("forbidden", 403);
+    if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
     const user = await (opts.currentUser || currentUser)(req, env, (opts.now || Date.now)());
     if (!user) return fail("unauthorized", 401);
     if (!(await (uni ? managesUniversity : manages)(env, user, id))) return fail("forbidden", 403);

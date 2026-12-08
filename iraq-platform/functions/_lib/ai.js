@@ -6,6 +6,7 @@
 //   POST /api/ai/translate {text, to?}      → {ok, text, from, to, model}   ('ar' | 'en'؛ الافتراضي اللغة الأخرى)
 //   POST /api/ai/explain   {text, mode}     → {ok, text, mode, model}       (mode: 'short' | 'detailed')
 import { currentUser as defaultCurrentUser } from "./auth.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 export const TRANSLATE_MODEL = "@cf/meta/m2m100-1.2b";
 export const EXPLAIN_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
@@ -22,7 +23,6 @@ function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 }
 const fail = (error, status, extra = {}, headers = {}) => json({ ok: false, error, ...extra }, status, headers);
-function sameOrigin(req) { const o = req.headers.get("origin"); return !o || o === new URL(req.url).origin; }
 
 /* الجسم بحد أقصى: Content-Length قد يغيب (chunked أو HTTP/2) فنقرأ الدفق ونتوقف عند الحد بدل تخزينه كله. null = أطول من الحد */
 async function readCapped(req) {
@@ -140,7 +140,7 @@ export async function handleAi(req, env, opts = {}) {
   }
   const task = p.slice("/api/ai/".length);
   if (req.method !== "POST" || (task !== "translate" && task !== "explain")) return fail("not_found", 404);
-  if (!sameOrigin(req)) return fail("origin", 403);
+  if (!sameOriginOrAbsent(req)) return fail("origin", 403);
   const me = await who(req, env, now); // الحساب الموقوف لا جلسة له (currentUser يرفضه)
   if (!me) return fail("auth", 401);
   if (!env.AI) return fail("ai_not_configured", 503);

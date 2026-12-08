@@ -11,6 +11,7 @@ import { currentUser } from "./auth.js";
 import { policy } from "./scope.js";
 import { serviceErrorResponse } from "./service-errors.js";
 import { searchDept, indexDeptFile, deptFiles, TOOL_HELP, parseToolCall, runTool } from "./study_dept.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 export const TASKS = ["ask", "advisor", "summarize", "explain", "translate", "quiz", "mindmap"];
 export const NOTEBOOK_ACTIONS = { explain_page: "explain", summarize_selection: "summarize", quiz_from_pages: "quiz", translate_paragraph: "translate" };
@@ -23,7 +24,6 @@ const json = (body, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store", "x-content-type-options": "nosniff" }
   });
 const fail = (code, status, message) => json({ ok: false, error: { code, message: message || code } }, status);
-const sameOrigin = (req) => { const o = req.headers.get("origin"); return !o || o === new URL(req.url).origin; };
 const notMigrated = (e) => /no such table|no such column/i.test(String(e && e.message));
 const rid = (p) => p + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 const iso = (now) => new Date(now).toISOString();
@@ -455,7 +455,7 @@ export async function handleStudyAssistant(req, env, opts = {}) {
     return json({ ok: true, provider: { mode, configured: mode === "gemini" ? !!env.GEMINI_API_KEY : !!env.AI }, supportedTasks: TASKS, supportedNotebookActions: Object.keys(NOTEBOOK_ACTIONS) });
   }
   if (!env.DB) return fail("NOT_CONFIGURED", 503);
-  if (method !== "GET" && !sameOrigin(req)) return fail("FORBIDDEN_ORIGIN", 403);
+  if (method !== "GET" && !sameOriginOrAbsent(req)) return fail("FORBIDDEN_ORIGIN", 403);
 
   try {
     const principal = await resolvePlatformStudent(req, env);

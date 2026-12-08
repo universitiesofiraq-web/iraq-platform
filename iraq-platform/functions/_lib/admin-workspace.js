@@ -1,6 +1,7 @@
 import { currentUser } from "./auth.js";
 import { chainOf, policy } from "./scope.js";
 import { ACTIVE_UNIVERSITY } from "./onboarding.js";
+import { sameOriginStrict } from "./origin.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -215,7 +216,7 @@ export async function handleAdminWorkspace(req, env) {
   if (!env.DB) return fail("not_configured", 503);
   const user = await currentUser(req, env);
   if (!user) return fail("unauthorized", 401);
-  if (req.method === "POST" && (req.headers.get("origin") !== url.origin ||
+  if (req.method === "POST" && (!sameOriginStrict(req) ||
       !req.headers.get("content-type")?.includes("application/json"))) return fail("forbidden", 403);
   if (route === "/api/admin/stage-representative") {
     if (req.method !== "POST") return fail("method_not_allowed", 405);

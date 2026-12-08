@@ -9,6 +9,7 @@
 // الخصوصية: لا يقرأ أحد محادثة غير محادثته. المشرف يرى نص الرسالة فقط إن أبلغ عنها أحد طرفيها.
 import { currentUser } from "./auth.js";
 import { isGlobalAdmin } from "./scope.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra }
@@ -102,8 +103,7 @@ export async function handleDm(req, env, opts = {}) {
     }
 
     if (req.method !== "POST") return fail("not_found", 404);
-    const origin = req.headers.get("origin");
-    if (origin && origin !== url.origin) return fail("forbidden", 403);
+    if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
     let b = null;
     try { b = await req.json(); } catch { /* فارغ */ }
     if (!b) return fail("bad_request", 400);

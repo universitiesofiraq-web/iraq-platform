@@ -1,6 +1,7 @@
 import { readUploads } from "./d1manifest.js";
 import { currentUser } from "./auth.js";
 import { isGlobalAdmin } from "./scope.js";
+import { sameOriginStrict } from "./origin.js";
 
 // Queries using this predicate bind the same alias to the university's primary key.
 export const ACTIVE_UNIVERSITY =
@@ -170,7 +171,7 @@ export async function handleOnboarding(req, env) {
     return Object.hasOwn(filters, filter) ? list(env, filter) : fail("bad_request", 400);
   }
   if (req.method !== "POST") return fail("method_not_allowed", 405);
-  if (req.headers.get("origin") !== url.origin || !req.headers.get("content-type")?.includes("application/json")) {
+  if (!sameOriginStrict(req) || !req.headers.get("content-type")?.includes("application/json")) {
     return fail("forbidden", 403);
   }
   return change(req, env, user);

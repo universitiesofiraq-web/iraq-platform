@@ -9,6 +9,7 @@
 import { handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./scope.js";
 
 import { handleGlobalAdmins } from "./global-admin.js";
+import { sameOriginOrAbsent } from "./origin.js";
 
 export const SYNC_KEYS = ["ms.fav", "ms.read", "ms.last", "ms.exam", "ms.review", "ms.study", "iq.dept"];
 export const ROLES = ["student", "uploader", "rep"];          // يعيّنها المشرف؛ admin يأتي من ADMIN_EMAILS فقط
@@ -72,12 +73,6 @@ const adminList = (env) => String(env.ADMIN_EMAILS || "").toLowerCase().split(",
 async function readJson(req) {
   if (!(req.headers.get("content-type") || "").includes("application/json")) return null;
   try { return await req.json(); } catch { return null; }
-}
-
-/* حماية CSRF: الطلبات المغيّرة يجب أن تأتي من نفس الموقع */
-function sameOrigin(req) {
-  const o = req.headers.get("origin");
-  return !o || o === new URL(req.url).origin;
 }
 
 /* ---------- التحقق من رمز Google (ID token) ---------- */
@@ -276,8 +271,7 @@ async function announcementDelete(req, env) {
 export function uploadAccount(env) {
   return async (req) => {
     if (!env.DB) return null;
-    const o = req.headers.get("origin");
-    if (req.method !== "GET" && o && o !== new URL(req.url).origin) return null;
+    if (req.method !== "GET" && !sameOriginOrAbsent(req)) return null;
     const u = await currentUser(req, env);
     if (!u) return null;
     const pol = await policy(env, u);
@@ -312,7 +306,8 @@ export async function handleAuth(req, env, opts = {}) {
   if (p === "/api/auth/config" && req.method === "GET") return json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || "", ready: !!(env.DB && env.GOOGLE_CLIENT_ID) });
   if (!env.DB) return fail("not_configured", 503);
 
-  if (req.method !== "GET" && !sameOrigin(req)) return fail("forbidden", 403);
+  /* حماية CSRF: الطلبات المغيّرة يجب أن تأتي من نفس الموقع */
+  if (req.method !== "GET" && !sameOriginOrAbsent(req)) return fail("forbidden", 403);
 
   if (p === "/api/auth/google" && req.method === "POST") return googleLogin(req, env, now, opts);
   if (p === "/api/auth/logout" && req.method === "POST") return logout(req, env);

@@ -4,6 +4,7 @@
 // GET  /api/anatomy/access   → { ok:true } لطلاب كلية الطب والمشرف فقط (403 لغيرهم، 401 للزائر)
 // منقول من خادم اللعبة الأصلي (dist/server/index.js) مع هوية حساب المنصة. مخصّص لكلية الطب فقط ولا يؤثر في بقية الكليات.
 import { currentUser } from "./auth.js";
+import { sameOriginStrict } from "./origin.js";
 
 const PATH = "/api/anatomy/progress";
 const ACCESS = "/api/anatomy/access";
@@ -38,7 +39,7 @@ export async function handleAnatomy(req, env) {
       return json({ snapshot: row ? JSON.parse(row.snapshot) : null, revision: row ? row.revision : 0 });
     }
     if (req.method !== "PUT") return json({ error: "Method not allowed" }, 405);
-    if (req.headers.get("origin") !== url.origin || !(req.headers.get("content-type") || "").startsWith("application/json")) return json({ error: "Invalid request" }, 403);
+    if (!sameOriginStrict(req) || !(req.headers.get("content-type") || "").startsWith("application/json")) return json({ error: "Invalid request" }, 403);
     const body = await req.text();
     if (body.length > MAX) return json({ error: "Progress exceeds storage limit" }, 413);
     let input;
