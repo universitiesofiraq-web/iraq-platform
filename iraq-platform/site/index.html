@@ -7,6 +7,11 @@
   <meta name="description" content="ابحث عن جامعتك أو كليتك أو قسمك، وحمّل الملازم والمحاضرات وأسئلة السنوات السابقة.">
   <meta name="theme-color" content="#0A1C4E">
   <link rel="icon" type="image/png" href="assets/favicon-48.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:type" content="website"><meta property="og:site_name" content="دفعتنا">
+  <meta property="og:title" content="دفعتنا | ملازم ومحاضرات جامعات العراق">
+  <meta property="og:description" content="ابحث عن جامعتك وكليتك وقسمك، وافتح الملازم والمحاضرات مجاناً.">
+  <meta property="og:image" content="https://iraq-platform.pages.dev/assets/icon-512.png"><meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="css/iq.css?v=uni1"><link rel="stylesheet" href="css/dfa.css?v=8">
 </head>
 <body>
@@ -157,9 +162,9 @@
         $("ex").appendChild(mine);
       }
     } catch (e) { /* لا شيء */ }
-    ["طب الزهراء", "هندسة بغداد", "صيدلة الموصل"].forEach(function (t) {
+    ["البصرة", "المعقل", "الطب"].forEach(function (t) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = t;
-      b.onclick = function () { $("q").value = t; $("q").focus(); run(); };
+      b.onclick = function (e) { e.stopPropagation(); $("q").value = t; $("q").focus(); run(); }; /* the page click handler hid the results: the chips sit outside #box */
       $("ex").appendChild(b);
     });
 
