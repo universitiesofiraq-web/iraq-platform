@@ -36,13 +36,31 @@ test("DM: same-department students can talk; private to the pair; other departme
   const mine = await f.dm(3, "threads");
   assert.equal(mine.data.items.length, 1);
   assert.equal(mine.data.items[0].unread, 1);
-  assert.equal((await f.dm(4, "messages?peer=2")).data.items.length, 0, "third party sees nothing of 2↔3");
+  assert.equal(((await f.dm(4, "messages?peer=2")).data.items || []).length, 0, "third party sees nothing of 2↔3");
   assert.equal((await f.dm(2, "send", { peer: 4, body: "x" })).code, 403, "other department refused");
   assert.equal((await f.dm(2, "send", { peer: 5, body: "x" })).code, 403, "other university refused");
   assert.equal((await f.dm(2, "send", { peer: 1, body: "سؤال للممثل" })).code, 201, "student → rep covering him");
-  assert.equal((await f.dm(1, "send", { peer: 4, body: "من الممثل" })).code, 201, "rep can start a conversation");
-  assert.equal((await f.dm(4, "send", { peer: 1, body: "رد" })).code, 201, "reply in existing thread always allowed");
+  assert.equal((await f.dm(1, "send", { peer: 3, body: "من الممثل" })).code, 201, "rep can start a conversation inside his scope");
+  assert.equal((await f.dm(3, "send", { peer: 1, body: "رد" })).code, 201, "reply in existing thread always allowed");
   assert.equal((await f.dm(null, "threads")).code, 401);
+});
+
+test("DM (launch audit): a rep cannot open conversations outside his scope, nor read names by id", async () => {
+  const f = fixture();
+  assert.equal((await f.dm(1, "send", { peer: 4, body: "x" })).code, 403, "department rep → other department refused");
+  assert.equal((await f.dm(1, "send", { peer: 5, body: "x" })).code, 403, "department rep → other university refused");
+  const peek = await f.dm(2, "messages?peer=5");
+  assert.equal(peek.code, 404, "no thread and no allowed contact: name of the account is not revealed");
+  f.q("INSERT INTO scopes(user_id,type,node_id,level) VALUES(1,'university',2,'rep')");
+  assert.equal((await f.dm(1, "send", { peer: 5, body: "x" })).code, 201, "rep whose scope covers the student may start");
+});
+
+test("DM (launch audit): deleting a message wipes its text and the thread preview", async () => {
+  const f = fixture();
+  const s = await f.dm(2, "send", { peer: 3, body: "نص سيُحذف" });
+  assert.equal((await f.dm(2, "delete", { message_id: s.data.item.id })).code, 200);
+  assert.equal(f.sql.prepare("SELECT body FROM dm_messages WHERE id=?").get(s.data.item.id).body, "");
+  assert.equal((await f.dm(3, "threads")).data.items[0].last.body, "");
 });
 
 test("DM: people search stays inside the department; staff lists covering reps", async () => {

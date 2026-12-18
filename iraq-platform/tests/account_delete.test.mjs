@@ -41,3 +41,23 @@ test("deleting an owner account preserves an active configured owner even on con
   assert.equal(remaining.length, 1);
   assert.equal((await remove(remaining[0].id)).status, 409);
 });
+
+test("account deletion (launch audit) also wipes private messages, anatomy progress and join requests", async () => {
+  const { DB, sql } = database();
+  seedAcademic(sql);
+  const env = { DB };
+  const [uid, other] = sql.prepare("SELECT id FROM users ORDER BY id LIMIT 2").all().map(r => r.id);
+  const [a, b] = uid < other ? [uid, other] : [other, uid];
+  sql.prepare("INSERT INTO dm_messages(a_id,b_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").run(a, b, uid, "رسالة خاصة", 1);
+  sql.prepare("INSERT INTO dm_messages(a_id,b_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").run(a, b, other, "رد الزميل", 2);
+  sql.prepare("INSERT INTO dm_threads(a_id,b_id,last_id,last_at,last_sender,last_body) VALUES(?,?,?,?,?,?)").run(a, b, 1, 1, uid, "رسالة خاصة");
+  sql.prepare("INSERT INTO dm_blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)").run(other, uid, 1);
+  sql.prepare("INSERT INTO anatomy_progress(user_id,snapshot,revision,updated_at) VALUES(?,?,?,?)").run(uid, "{}", 1, 1);
+  const res = await handleAuth(signedRequest(sql, "/api/auth/delete", uid, { confirm: "DELETE" }), env);
+  assert.equal(res.status, 200);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM dm_messages WHERE sender_id=? AND body<>''").get(uid).n, 0, "own DM text wiped");
+  assert.equal(sql.prepare("SELECT body FROM dm_messages WHERE sender_id=?").get(other).body, "رد الزميل", "the other party keeps his own messages");
+  assert.equal(sql.prepare("SELECT last_body FROM dm_threads WHERE a_id=? AND b_id=?").get(a, b).last_body, "", "thread preview wiped");
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM dm_blocks WHERE blocked_id=?").get(uid).n, 0);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM anatomy_progress WHERE user_id=?").get(uid).n, 0);
+});

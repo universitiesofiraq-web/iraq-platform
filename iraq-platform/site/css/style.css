@@ -1070,6 +1070,7 @@ a.ql:hover, button.ql:hover { color: var(--color-secondary-ink); }
 .breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--band-muted); }
 .breadcrumb li { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .breadcrumb li + li::before { content: "/"; color: var(--band-line); }
+@media (pointer: coarse) { .breadcrumb a { display: inline-flex; align-items: center; min-height: var(--control-h); } } /* هدف لمس كافٍ على الهاتف */
 .breadcrumb a:hover { color: var(--band-strong); text-decoration: underline; text-underline-offset: 4px; }
 .breadcrumb [aria-current="page"] { color: var(--band-strong); font-weight: 600; overflow-wrap: anywhere; }
 
