@@ -46,8 +46,12 @@ test("only explicit verified activation exposes the university and its children"
   assert.deepEqual(index.c.map(item => item[0]), [1]);
   assert.deepEqual(index.d.map(item => item[0]), [1]);
   assert.equal((await read("subject?id=21")).status, 404);
-  assert.equal((await platform(1)).status, 200);
-  assert.equal((await platform(2)).status, 404);
+  const okRes = await platform(1);
+  assert.equal(okRes.status, 200);
+  assert.match(okRes.headers.get("cache-control"), /^public, max-age=60\b/, "بيانات القسم العامة تُحفظ دقيقة");
+  const missing = await platform(2);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("cache-control"), "no-store", "الخطأ لا يُحفظ حتى يظهر القسم فور تفعيله");
   assert.deepEqual((await (await api(root, 1)).json()).totals, { directory: 2, active: 1, registered: 0, suspended: 0, not_onboarded: 1, waiting: 0 });
   assert.equal((await api(root, 1, { id: 1, action: "suspend" })).status, 200);
   assert.equal((await read("department?id=1")).status, 404);

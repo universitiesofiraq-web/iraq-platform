@@ -64,6 +64,13 @@
   /* صفحة القارئ (pdf-notes) تحفظ وتزامن في الخلفية كل ثوانٍ: لا تعطّل أزرار أدواتها (html data-no-guard) */
   if (window.fetch && !window.fetch.__dsGuard && !root.hasAttribute("data-no-guard")) {
     var raw = window.fetch;
+    /* بيانات القسم (/api/platform) يحفظها المتصفح دقيقة. بعد أي تعديل ناجح في الدليل أو الإدارة
+       نغيّر «iq.platv» فيطلب data/courses.js نسخة جديدة فوراً بدل المحفوظة. */
+    var bump = function (method, input, res) {
+      if (method === "GET" || method === "HEAD" || !res || !res.ok) return;
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      if (/\/api\/(?:catalog|admin)\//.test(url)) try { localStorage.setItem("iq.platv", String(Date.now())); } catch (e) { /* لا شيء */ }
+    };
     var guarded = function (input, init) {
       var method = (init && init.method || (input && input.method) || "GET").toUpperCase();
       var a = document.activeElement;
@@ -71,7 +78,7 @@
       if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
       var done = function () { if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); } };
       var p = raw.apply(this, arguments);
-      p.then(done, done);
+      p.then(function (res) { done(); bump(method, input, res); }, done);
       return p;
     };
     guarded.__dsGuard = true;
