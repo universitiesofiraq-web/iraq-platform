@@ -45,7 +45,7 @@ async function searchPDF(term,out){
  out.textContent='جارٍ البحث...';
  try{
   const src=new URLSearchParams(location.search).get('file');
-  job.pdf=await pdfjsLib.getDocument({url:src}).promise;
+  job.pdf=await pdfjsLib.getDocument({url:src,isEvalSupported:false}).promise;
   if(!current())return;
   const results=[];
   for(let i=1;i<=job.pdf.numPages;i++){

@@ -31,7 +31,7 @@
   if (!src || !document.getElementById('study-content')) return;
   var pdfPromise = null;
   function loadPdf() {
-    if (!pdfPromise) pdfPromise = window.pdfjsLib.getDocument({ url: new URL(src, location.href).href }).promise.catch(function (e) { pdfPromise = null; throw e; });
+    if (!pdfPromise) pdfPromise = window.pdfjsLib.getDocument({ url: new URL(src, location.href).href, isEvalSupported: false }).promise.catch(function (e) { pdfPromise = null; throw e; });
     return pdfPromise;
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
