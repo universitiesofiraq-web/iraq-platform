@@ -87,11 +87,23 @@
     background: linear-gradient(160deg, #102540, #132f49 65%, #13394b);
     --nav-active-bg: #22516a; --nav-bg: #1b405a; --nav-group-bg: #193b55; --nav-line: #345069;
   }
+  /* الهاتف (مواصفة mobile_v1): رأس مضغوط لا يزيد على 140px، وعمودان للبطاقات تحت 420px وأربعة فوقها */
   @media (max-width: 640px) {
+    body.mv[data-mv="home"] .hero-text { min-height: 0; gap: 4px; padding: 14px 16px; border-radius: 18px; padding-inline-end: 30%; }
+    body.mv #heroTitle { font-size: 1.35rem; line-height: 1.3; }
+    body.mv .study-art { width: 28%; }
+  }
+  @media (max-width: 419px) {
     .mv-home .mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .mv-home .mv-tile { flex-direction: row; align-items: center; justify-content: start; min-height: 72px; gap: 8px; padding: 10px; }
-    body.mv[data-mv="home"] .hero-text { border-radius: 18px; padding-inline-end: 32%; }
-    body.mv .study-art { width: 31%; }
+    .mv-home .mv-tx { justify-items: stretch; }
+    .mv-home .mv-tile:first-child { grid-column: 1 / -1; }
+  }
+  /* 420–640: البطاقات الأربع في صف واحد، و«دفتري» بطاقة عادية حتى لا يبقى الصف الأول فارغاً */
+  @media (min-width: 420px) and (max-width: 640px) {
+    .mv-home .mv-tile, .mv-home .mv-tile.mv-app { grid-column: auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 92px; gap: 6px; padding: 10px 6px; }
+    .mv-home .mv-tile.mv-app .mv-ic { width: 38px; height: 38px; }
+    .mv-home .mv-tx { justify-items: center; }
   }
   @keyframes book-arrival { from { transform: translateY(12px); opacity: .35; } to { transform: none; opacity: 1; } }
   @keyframes book-float { 50% { transform: translateY(-5px); } }
