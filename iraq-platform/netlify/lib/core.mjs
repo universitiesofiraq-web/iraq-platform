@@ -445,15 +445,29 @@ async function readReports(deps) {
   const m = await deps.store.get(REPORTS, { type: "json" });
   return Array.isArray(m) ? m : [];
 }
+const REPORT_LIMIT = { perHour: 10, open: 500, keep: 500 };
 async function addReport(req, deps) {
   const b = await readJson(req);
   const id = b && String(b.id || "");
   const reason = cleanText(b && b.reason, 300);
   if (!id || !ID_RE.test(id) || !reason) return fail("bad_request", 400);
-  const list = await readReports(deps);
-  if (list.length >= 500) return fail("busy", 503);
-  list.push({ rid: crypto.randomUUID(), id, reason, at: new Date(deps.now()).toISOString(), open: true });
+  // البلاغ عام (بلا حساب)، لذلك: حدّ لكل جهاز في الساعة، وعن ملف موجود فقط.
+  const now = deps.now();
+  const key = "report-rate/" + hex(await sha(deps.ip || "unknown")).slice(0, 32);
+  const rate = await deps.store.get(key, { type: "json" });
+  const win = rate && now - rate.first < 3600 * 1000 ? rate : null;
+  if (win && win.count >= REPORT_LIMIT.perHour) return fail("slow_down", 429);
+  if (!(await readManifest(deps)).some((e) => e.id === id)) return fail("not_found", 404);
+  let list = await readReports(deps);
+  if (list.filter((r) => r.open).length >= REPORT_LIMIT.open) return fail("busy", 503);
+  list.push({ rid: crypto.randomUUID(), id, reason, at: new Date(now).toISOString(), open: true });
+  // البلاغات المغلقة القديمة تُحذف أولاً كي لا يمتلئ السجل فيتوقف الإبلاغ نهائياً.
+  if (list.length > REPORT_LIMIT.keep) {
+    let extra = list.length - REPORT_LIMIT.keep;
+    list = list.filter((r) => r.open || extra-- <= 0);
+  }
   await deps.store.set(REPORTS, JSON.stringify(list));
+  await deps.store.set(key, JSON.stringify({ count: (win ? win.count : 0) + 1, first: win ? win.first : now }), { expirationTtl: 3600 });
   return json({ ok: true });
 }
 async function reportDone(req, deps) {
