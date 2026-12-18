@@ -273,7 +273,7 @@
         var f = todo[i++];
         box._info.textContent = "فهرسة (" + i + "/" + todo.length + "): " + (f.title || f.subject || "");
         box._bar.value = Math.round(((i - 1) / todo.length) * 100);
-        return window.pdfjsLib.getDocument({ url: "/api/file/" + encodeURIComponent(f.id), withCredentials: true }).promise.then(function (pdf) {
+        return window.pdfjsLib.getDocument({ url: "/api/file/" + encodeURIComponent(f.id), withCredentials: true, isEvalSupported: false }).promise.then(function (pdf) {
           var pages = [], n = 1;
           function page() {
             if (n > pdf.numPages || n > 600) return;

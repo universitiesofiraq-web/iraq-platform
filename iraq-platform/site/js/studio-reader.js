@@ -284,11 +284,13 @@
         const note = document.createElement('p'); note.className = 'mx-raster-note'; note.textContent = 'مكتبة عرض PDF غير متاحة الآن، فنعرض صور الصفحات المحفوظة. الرسم وأدوات الدراسة تعمل؛ البحث في النص وتنزيل PDF بالتعليقات غير متاحين.'; error.append(note);
       } else {
         /* the download may already be running: pdf-notes.html starts it in <head>, while the scripts load (2026-11-19) */
+        let origin = ''; try { origin = new URL(src, location.href).origin; } catch (e) { /* not a URL */ }
+        if (origin !== location.origin) throw Error('cross_origin'); /* only files served by the platform itself (2026-12-18, CVE-2024-4367) */
         const pre = window.__stPdf && window.__stPdf.src === src ? window.__stPdf.p : null; if (window.__stPdf) window.__stPdf = null;
         const res = await (pre || fetch(src)).catch(() => fetch(src)); if (!res.ok) throw Error('HTTP ' + res.status);
         R.bytes = await readAll(res, loading);
         loading.step('جارٍ تجهيز الصفحات…');
-        R.doc = await pdfjsLib.getDocument({ data: R.bytes.slice(), standardFontDataUrl: FONTS, cMapUrl: CMAPS, cMapPacked: true, disableFontFace: true }).promise; /* same as the course viewer: without these, letters of some files overlap on iPad */
+        R.doc = await pdfjsLib.getDocument({ data: R.bytes.slice(), standardFontDataUrl: FONTS, cMapUrl: CMAPS, cMapPacked: true, disableFontFace: true, isEvalSupported: false }).promise; /* same as the course viewer: without these, letters of some files overlap on iPad */
         if (manifest && manifest.length) R.raster = manifest.map(u => new URL(u, location.href).href);
         /* all pages at once (the worker answers in parallel) instead of one round trip after another */
         const prs = await Promise.all(Array.from({ length: R.doc.numPages }, (_, i) => R.doc.getPage(i + 1)));
