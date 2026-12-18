@@ -52,7 +52,7 @@ node --test tests/representatives-v2.test.cjs
 وظيفة `browser` (من داخل `iraq-platform/`، بعد نجاح `unit`):
 
 ```bash
-for t in journeys invites_page upload_center upload_simple qb_student qb_admin; do
+for t in journeys invites_page upload_center upload_simple qb_student qb_admin reader_pro lecture_position mobile_v1_smoke async_boot; do
   python -I "tests/browser/$t.py"
 done
 ```
@@ -67,6 +67,7 @@ done
 - **الصلاحيات والدخول والدرجات** (`functions/_lib/auth.js` وما يشبهه): أي تغيير فيها يُشرح بوضوح في الطلب.
 - **الكاش:** `site/sw.js` يجلب صفحات الموقع وCSS وJS من الشبكة أولاً بـ`cache: "no-cache"` (يتحقق من الخادم في كل طلب)، ولا يستعمل النسخة المحفوظة إلا بلا إنترنت. لذلك نسيان رفع `V` **لا** يُبقي الطلاب المتصلين على CSS/JS قديم. ارفع `?v=` في الصفحة عند تغيير CSS أو JS (يفيد كاش المتصفح العادي حين لا يكون العامل مسيطراً). ارفع `V` فقط حين تريد: مسح نسخ العمل بلا إنترنت القديمة (عند التفعيل يحذف العامل كل `ms-v*` غير الحالي)، أو إعادة تنزيل ملفات `.pdf` الثابتة من الموقع إن وُجدت (لا يوجد منها شيء في `site/` الآن؛ هذه وحدها تُقرأ من الكاش أولاً)، أو تحديث قائمة `SHELL` المحفوظة مسبقاً.
 - **النصوص:** كل نص عربي جديد في الواجهة يحتاج ترجمته في `i18n.js`.
+- **صفحة تحتاج بيانات القسم** (`COURSES` و`SEMESTERS` و`IQ_DEPT`…): تُحمَّل بطلب غير متزامن. ضع `<script src="data/courses.js">` ثم `<script src="js/boot.js">`، وكل سكربت يلي ذلك (خارجي أو داخلي) اجعل نوعه `type="text/iq-defer"`؛ يُنفَّذ بترتيبه بعد وصول البيانات. السكربت المؤجَّل لا ينتظر `DOMContentLoaded` ولا `load` (قد يكونان وقعا قبله): افحص `document.readyState` أولاً. ما لا يحتاج البيانات (مثل `theme.js` و`api-client.js`) يبقى عادياً قبل `courses.js`. يتحقق منه `tests/browser/async_boot.py`.
 
 ## إذا حدث تعارض (Conflict)
 ```bash

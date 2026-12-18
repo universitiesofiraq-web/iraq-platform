@@ -87,7 +87,7 @@
       if (!n) ul2.append(el('li', '', 'لا توجد نتائج.'));
     };
     q.oninput = fill;
-    if (typeof COURSES === 'undefined') { const s = document.createElement('script'); s.src = './data/courses.js'; s.onload = fill; s.onerror = () => { ul2.replaceChildren(el('li', '', 'تعذر تحميل قائمة المحاضرات.')); }; document.head.append(s); fill(); } else fill();
+    if (typeof COURSES === 'undefined') { const s = document.createElement('script'); s.src = './data/courses.js'; s.onload = () => Promise.resolve(window.IQ_READY).then(fill); s.onerror = () => { ul2.replaceChildren(el('li', '', 'تعذر تحميل قائمة المحاضرات.')); }; document.head.append(s); fill(); } else fill();
     const row = el('div', 'st-cust-row'); const cl = el('button', 'st-btn', 'إغلاق'); cl.type = 'button'; cl.onclick = () => d.close(); row.append(cl); d.append(row);
     document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
   }

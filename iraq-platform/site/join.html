@@ -197,7 +197,9 @@
       }).then(function (r) { return r.json(); }).then(function (r) {
         if (!r.ok) {
           $("msg").textContent = r.error === "suspended" || r.error === "university_inactive" ? "التسجيل في هذه الجامعة غير متاح حالياً." :
-            r.error === "unauthorized" ? "سجّل دخولك أولاً." : "تعذّر التسجيل، حاول مرة أخرى.";
+            r.error === "unauthorized" ? "سجّل دخولك أولاً." :
+            r.error === "change_too_soon" ? "غيّرت كليتك أو مرحلتك مؤخراً. يمكنك تغييرها مرة أخرى بعد " + (r.retry_after_days || 7) + " أيام." :
+            "تعذّر التسجيل، حاول مرة أخرى.";
           if (r.error === "university_inactive") offerActivation(dep.id);
           return;
         }

@@ -8,8 +8,8 @@ import { mint, fakeFetch, CLIENT_ID } from "./google_token.mjs";
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log("FAIL", m); } };
 const env = { DB: createMockD1(), GOOGLE_CLIENT_ID: CLIENT_ID, ADMIN_EMAILS: "boss@x.com" };
-for (const f of ["0003_multi_university", "0029_anatomy"]) env.DB._db.exec(readFileSync(new URL("../migrations/" + f + ".sql", import.meta.url), "utf8"));
-env.DB._db.exec("INSERT INTO universities (id, slug, name_ar) VALUES (1,'u','جامعة'); INSERT INTO colleges (id, university_id, slug, name_ar) VALUES (1,1,'medicine','كلية الطب'),(2,1,'dentistry','كلية طب الأسنان'),(3,1,'x1','كلية الطب');");
+for (const f of ["0003_multi_university", "0013_student_verification", "0029_anatomy"]) env.DB._db.exec(readFileSync(new URL("../migrations/" + f + ".sql", import.meta.url), "utf8"));
+env.DB._db.exec("INSERT INTO universities (id, slug, name_ar) VALUES (1,'u','جامعة'); INSERT INTO colleges (id, university_id, slug, name_ar) VALUES (1,1,'medicine','كلية الطب'),(2,1,'dentistry','كلية طب الأسنان'),(3,1,'x1','كلية الطب'); INSERT INTO departments (id, college_id, name_ar) VALUES (1,1,'طب عام'),(2,2,'أسنان'),(3,3,'طب'); INSERT INTO stages (id, department_id, number) VALUES (1,1,1),(2,2,1),(3,3,1),(4,1,2);");
 const O = "https://medixa.test";
 const call = async (method, path, body, cookie, headers = {}) => {
   const h = { "content-type": "application/json", origin: O, ...(cookie ? { cookie } : {}), ...headers };
@@ -18,9 +18,10 @@ const call = async (method, path, body, cookie, headers = {}) => {
   const sc = res.headers.get("set-cookie");
   return { status: res.status, body: await res.json().catch(() => ({})), cookie: sc ? sc.split(";")[0] : null };
 };
-const login = async (sub, email, college) => {
+const STAGE_OF = { 1: 1, 2: 2, 3: 3 };
+const login = async (sub, email, college, verified = true) => {
   const c = (await call("POST", "/api/auth/google", { credential: await mint({ sub, email }) })).cookie;
-  if (college) { const u = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first(); await env.DB.prepare("INSERT OR REPLACE INTO user_profile (user_id, college_id) VALUES (?, ?)").bind(u.id, college).run(); }
+  if (college) { const u = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first(); await env.DB.prepare("INSERT OR REPLACE INTO user_profile (user_id, college_id, stage_id) VALUES (?, ?, ?)").bind(u.id, college, STAGE_OF[college]).run(); if (verified) await env.DB.prepare("INSERT OR REPLACE INTO student_verification (user_id, stage_id, verified_by, verified_at) VALUES (?, ?, ?, 1)").bind(u.id, STAGE_OF[college], u.id).run(); }
   return c;
 };
 
@@ -66,6 +67,19 @@ for (const [m, p2] of [["GET", "/api/anatomy/access"], ["GET", "/api/anatomy/pro
 ok((await call("PUT", "/api/anatomy/progress", { snapshot: FIX, revision: 0 }, dent)).status === 403, "dentistry cannot save");
 const none = await login("sub-anat-4", "none@x.com");
 ok((await call("GET", "/api/anatomy/access", null, none)).status === 403, "no college → 403");
+// الاختيار الذاتي لا يكفي: طالب اختار «الطب» ولم يؤكده ممثل لا يفتح المختبر ولا يحفظ فيه
+const fake = await login("sub-anat-6", "fake@x.com", 1, false);
+r = await call("GET", "/api/anatomy/access", null, fake);
+ok(r.status === 403 && r.body.error === "confirmation_required", "self-selected medicine without rep confirmation → confirmation_required");
+ok((await call("GET", "/api/anatomy/progress", null, fake)).status === 403, "unconfirmed cannot read progress");
+ok((await call("PUT", "/api/anatomy/progress", { snapshot: FIX, revision: 0 }, fake)).status === 403, "unconfirmed cannot save");
+{ const u = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind("fake@x.com").first();
+  await env.DB.prepare("INSERT INTO student_verification (user_id, stage_id, verified_by, verified_at) VALUES (?, 1, ?, 1)").bind(u.id, u.id).run();
+  ok((await call("GET", "/api/anatomy/access", null, fake)).body.ok === true, "rep confirmation opens the lab");
+  await env.DB.prepare("UPDATE user_profile SET stage_id = 4 WHERE user_id = ?").bind(u.id).run();
+  ok((await call("GET", "/api/anatomy/access", null, fake)).body.error === "confirmation_required", "confirmation is void after changing stage"); }
+r = await call("GET", "/api/anatomy/access", null, dent);
+ok(r.body.error === "medicine_only", "dentistry reports medicine_only");
 const boss = await login("sub-anat-5", "boss@x.com");
 ok((await call("GET", "/api/anatomy/access", null, boss)).body.ok === true, "admin allowed");
 

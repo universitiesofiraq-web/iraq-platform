@@ -213,26 +213,56 @@ test("API client distinguishes quota, sign-in and invalid responses and deduplic
   assert.equal((await api.request("/api/catalog/index")).ok, true);
 });
 
-test("a failed platform load preserves the saved department and stage and reports an error", () => {
+const platformContext = (response, saved = new Map(), search = "") => {
+  const redirects = [], requests = [];
+  const context = {
+    URLSearchParams, Promise, setTimeout, clearTimeout, location: { search, replace: url => redirects.push(url) },
+    localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) },
+    fetch: async (url) => { requests.push(url); return { status: response.status, text: async () => JSON.stringify(response.body) }; }
+  };
+  vm.runInNewContext(script("data/courses.js"), context);
+  return { context, saved, redirects, requests };
+};
+const settles = (promise) => Promise.race([promise.then(() => "ready"), new Promise(resolve => setImmediate(() => resolve("pending")))]);
+
+test("a failed platform load preserves the saved department and stage and reports an error", async () => {
   const saved = new Map([
     ["iq.dept", JSON.stringify({ id: 1, name: "القسم" })],
     ["iq.stage", JSON.stringify({ dept: 1, stage: 2 })]
   ]);
   const before = [...saved];
-  const redirects = [];
-  const context = {
-    URLSearchParams, location: { search: "", replace: url => redirects.push(url) },
-    localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) },
-    XMLHttpRequest: class {
-      open() {}
-      send() { this.status = 503; this.responseText = JSON.stringify({ ok: false, error: "database_quota_exceeded" }); }
-    }
-  };
-  vm.runInNewContext(script("data/courses.js"), context);
+  const { context, redirects } = platformContext({ status: 503, body: { ok: false, error: "database_quota_exceeded" } }, saved);
+  assert.equal(await settles(context.IQ_READY), "ready", "الوعد لا يُرفض: الفشل يظهر في IQ_LOAD_ERROR");
   assert.deepEqual([...saved], before);
   assert.deepEqual(redirects, []);
   assert.equal(context.IQ_LOAD_ERROR.message, "database_quota_exceeded");
   assert.equal(context.SEMESTERS.length, 0);
+});
+
+test("the platform loads asynchronously: globals fill after IQ_READY and the stage filter applies", async () => {
+  const body = { ok: true, dept: { id: 4, name: "قسم" }, site: { department: "قسم", university: "جامعة", college: "كلية" },
+    semesters: [{ id: 11, name: "أ" }, { id: 21, name: "ب" }], courses: [{ id: "s1", semester: 11 }, { id: "s2", semester: 21 }] };
+  const { context, saved, requests } = platformContext({ status: 200, body }, new Map(), "?dept=4&stage=2");
+  assert.equal(context.COURSES.length, 0, "قبل الوعد لا بيانات");
+  await context.IQ_READY;
+  assert.deepEqual([...context.COURSES.map(c => c.id)], ["s2"]);
+  assert.equal(context.IQ_STAGE, 2);
+  assert.equal(context.IQ_DEPT.id, 4);
+  assert.equal(context.IQ_LOAD_ERROR, null);
+  assert.equal(context.SITE.title, "قسم — جامعة");
+  assert.equal(requests[0], "/api/platform?dept=4");
+  assert.equal(JSON.parse(saved.get("iq.stage")).stage, 2);
+});
+
+test("platform load redirects without a saved department or a chosen stage, and never resolves", async () => {
+  const none = platformContext({ status: 200, body: {} });
+  assert.deepEqual(none.redirects, ["catalog.html"]);
+  assert.equal(await settles(none.context.IQ_READY), "pending");
+  const body = { ok: true, dept: { id: 4, name: "ق" }, site: { department: "ق", university: "ج", college: "ك" },
+    semesters: [{ id: 11, name: "أ" }, { id: 21, name: "ب" }], courses: [] };
+  const multi = platformContext({ status: 200, body }, new Map(), "?dept=4");
+  assert.equal(await settles(multi.context.IQ_READY), "pending");
+  assert.deepEqual(multi.redirects, ["stage.html?dept=4"]);
 });
 
 function uploadScreen(options, subjects, search = "") {

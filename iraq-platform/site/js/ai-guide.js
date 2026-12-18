@@ -388,5 +388,5 @@
     if (t) open(e);
   });
   window.IQGuide = { open: open, close: close, setContext: function (fn) { st.ctxFn = fn; if (st.built) { loadHist(); welcome(); setMode(st.mode); } } };
-  if (/[?&]guide=1\b/.test(location.search)) document.addEventListener("DOMContentLoaded", function () { open(); });
+  if (/[?&]guide=1\b/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { open(); }); else open(); }
 })();
