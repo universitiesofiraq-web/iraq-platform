@@ -53,6 +53,9 @@
     b.addEventListener("click", function () { api.toggle(); });
     document.addEventListener("ds:theme", paint);
     paint(); nav.appendChild(b);
+    /* على الهاتف يُسحب الشريط أفقياً: يُزال التلاشي عند الحافة إن لم يبقَ شيء مخفي */
+    function edge() { nav.classList.toggle("at-end", nav.scrollWidth - nav.clientWidth - Math.abs(nav.scrollLeft) < 4); }
+    nav.addEventListener("scroll", edge, { passive: true }); window.addEventListener("resize", edge); edge();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addToggle); else addToggle();
 

@@ -33,6 +33,17 @@ async function placeOf(db, uid) {
 const COVER = "(s.type='stage' AND s.node_id=?) OR (s.type='department' AND s.node_id=?) OR (s.type='college' AND s.node_id=?) OR (s.type='university' AND s.node_id=?)";
 const cover = (pl) => [pl && pl.st || -1, pl && pl.d || -1, pl && pl.c || -1, pl && pl.u || -1];
 
+/* هل يحق لي بدء محادثة جديدة مع peer؟ زميل في قسمي، أو ممثل يغطّيني، أو أنا ممثل يغطّي مكانه (نطاقي فقط، لا المنصة كلها). */
+async function mayStart(db, meId, myPlace, peer) {
+  const pp = await placeOf(db, peer);
+  if (myPlace && pp && myPlace.d && myPlace.d === pp.d) return true;
+  const theyCoverMe = await db.prepare(`SELECT 1 AS x FROM scopes s WHERE s.user_id=? AND s.level='rep' AND (${COVER}) LIMIT 1`).bind(peer, ...cover(myPlace)).first();
+  if (theyCoverMe) return true;
+  if (!pp) return false;
+  const iCoverThem = await db.prepare(`SELECT 1 AS x FROM scopes s WHERE s.user_id=? AND s.level='rep' AND (${COVER}) LIMIT 1`).bind(meId, ...cover(pp)).first();
+  return !!iCoverThem;
+}
+
 export async function handleDm(req, env, opts = {}) {
   const url = new URL(req.url);
   const m = /^\/api\/dm\/(threads|messages|send|read|people|staff|block|unblock|report|delete|reports)$/.exec(url.pathname.replace(/\/+$/, ""));
@@ -75,6 +86,10 @@ export async function handleDm(req, env, opts = {}) {
         const after = Number(url.searchParams.get("after")) || 0, since = Number(url.searchParams.get("since")) || 0;
         const items = ((await db.prepare("SELECT id, sender_id, body, created_at FROM dm_messages WHERE a_id=? AND b_id=? AND id>? AND deleted_at IS NULL ORDER BY id DESC LIMIT 60").bind(a, b, after).all()).results || []).reverse();
         const gone = since ? ((await db.prepare("SELECT id FROM dm_messages WHERE a_id=? AND b_id=? AND id>? AND deleted_at>? LIMIT 100").bind(a, b, Math.max(after - 1000, 0), since).all()).results || []).map((x) => x.id) : [];
+        if (!items.length && !mod) {
+          const thread = await db.prepare("SELECT 1 AS x FROM dm_threads WHERE a_id=? AND b_id=?").bind(a, b).first();
+          if (!thread && !(await mayStart(db, me.id, myPlace, peer))) return fail("not_found", 404);
+        }
         const p = await getUser(peer);
         if (!p) return fail("not_found", 404);
         const blocked = !!(await db.prepare("SELECT 1 AS x FROM dm_blocks WHERE blocker_id=? AND blocked_id=?").bind(me.id, peer).first());
@@ -123,12 +138,8 @@ export async function handleDm(req, env, opts = {}) {
       if (hourly && hourly.n >= 60) return fail("slow_down", 429);
       const [a, c] = pair(me.id, peer);
       const exists = await db.prepare("SELECT 1 AS x FROM dm_threads WHERE a_id=? AND b_id=?").bind(a, c).first();
-      if (!exists && !mod && !iAmRep) { // محادثة جديدة من طالب: زميل في قسمه أو ممثل يغطّيه فقط
-        const pp = await placeOf(db, peer);
-        const sameDept = myPlace && pp && myPlace.d && myPlace.d === pp.d;
-        const staff = !sameDept && await db.prepare(`SELECT 1 AS x FROM scopes s WHERE s.user_id=? AND s.level='rep' AND (${COVER}) LIMIT 1`).bind(peer, ...cover(myPlace)).first();
-        if (!sameDept && !staff) return fail("cant_message", 403);
-      }
+      // محادثة جديدة: زميل في القسم، أو ممثل يغطّي المرسل، أو ممثل يراسل من في نطاقه فقط. المشرف العام وحده بلا قيد.
+      if (!exists && !mod && !(await mayStart(db, me.id, myPlace, peer))) return fail("cant_message", 403);
       if (!exists && !mod && !iAmRep) { // منع الإزعاج: عدد المحادثات الجديدة يومياً للطالب
         const fresh = await db.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM dm_messages WHERE sender_id=? AND created_at>? GROUP BY a_id, b_id)").bind(me.id, now - 86400000).first();
         if (fresh && fresh.n >= 15) return fail("slow_down", 429);
@@ -155,10 +166,11 @@ export async function handleDm(req, env, opts = {}) {
     }
     if (op === "delete") {
       const id = idOf(b.message_id); if (!id) return fail("bad_request", 400);
-      const msg = await db.prepare("SELECT sender_id, deleted_at FROM dm_messages WHERE id=?").bind(id).first();
+      const msg = await db.prepare("SELECT a_id, b_id, sender_id, deleted_at FROM dm_messages WHERE id=?").bind(id).first();
       if (!msg || msg.deleted_at) return fail("not_found", 404);
       if (msg.sender_id !== me.id) return fail("forbidden", 403);
-      await db.prepare("UPDATE dm_messages SET deleted_at=? WHERE id=?").bind(now, id).run();
+      await db.prepare("UPDATE dm_messages SET deleted_at=?, body='' WHERE id=?").bind(now, id).run(); // النص يُمسح فعلاً؛ نسخة البلاغ (إن وُجد) تبقى في dm_reports
+      await db.prepare("UPDATE dm_threads SET last_body='' WHERE a_id=? AND b_id=? AND last_id=?").bind(msg.a_id, msg.b_id, id).run(); // لا تبقى في قائمة المحادثات
       return json({ ok: true });
     }
     if (op === "report") {

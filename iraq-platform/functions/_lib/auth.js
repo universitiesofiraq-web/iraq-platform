@@ -168,7 +168,19 @@ async function deleteAccount(req, env, user) {
     ["DELETE FROM ai_messages WHERE user_id = ?", sid], ["DELETE FROM ai_conversations WHERE user_id = ?", sid],
     ["DELETE FROM ai_document_chunks WHERE user_id = ?", sid], ["DELETE FROM ai_documents WHERE user_id = ?", sid],
     ["DELETE FROM ai_artifacts WHERE user_id = ?", sid], ["DELETE FROM ai_quiz_attempts WHERE user_id = ?", sid],
-    ["DELETE FROM ai_notebook_notes WHERE user_id = ?", sid]
+    ["DELETE FROM ai_notebook_notes WHERE user_id = ?", sid],
+    // الرسائل الخاصة: يُمسح نص رسائل الحساب (ونسخها في قائمة المحادثات)، وتبقى رسائل الطرف الآخر له.
+    // نسخة الرسالة المبلَّغ عنها في dm_reports تبقى للإشراف كما تنص سياسة الخصوصية.
+    ["UPDATE dm_messages SET body='', deleted_at=COALESCE(deleted_at, strftime('%s','now')*1000) WHERE sender_id = ?", id],
+    ["UPDATE dm_threads SET last_body='' WHERE last_sender = ?", id],
+    ["DELETE FROM dm_reads WHERE user_id = ?1 OR peer_id = ?1", id], ["DELETE FROM dm_blocks WHERE blocker_id = ?1 OR blocked_id = ?1", id],
+    ["DELETE FROM dm_reports WHERE reporter_id = ?", id],
+    ["DELETE FROM chat_join_requests WHERE user_id = ?", id], ["DELETE FROM activation_requests WHERE user_id = ?", id],
+    ["DELETE FROM anatomy_progress WHERE user_id = ?", id],
+    ["DELETE FROM qb_attempts WHERE user_id = ?", id], ["DELETE FROM qb_bookmarks WHERE user_id = ?", id],
+    ["DELETE FROM qb_student_stats WHERE user_id = ?", id], ["DELETE FROM qb_card_state WHERE user_id = ?", id],
+    ["DELETE FROM qb_seen WHERE user_id = ?", id], ["DELETE FROM qb_rate WHERE user_id = ?", id],
+    ["DELETE FROM qb_reports WHERE user_id = ?", id]
   ];
   for (const [q, v] of stmts) {
     try { await env.DB.prepare(q).bind(v).run(); } catch (e) { /* جدول غير موجود بعد */ }
