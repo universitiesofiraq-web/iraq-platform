@@ -166,10 +166,11 @@ export async function handleDm(req, env, opts = {}) {
     }
     if (op === "delete") {
       const id = idOf(b.message_id); if (!id) return fail("bad_request", 400);
-      const msg = await db.prepare("SELECT sender_id, deleted_at FROM dm_messages WHERE id=?").bind(id).first();
+      const msg = await db.prepare("SELECT a_id, b_id, sender_id, deleted_at FROM dm_messages WHERE id=?").bind(id).first();
       if (!msg || msg.deleted_at) return fail("not_found", 404);
       if (msg.sender_id !== me.id) return fail("forbidden", 403);
-      await db.prepare("UPDATE dm_messages SET deleted_at=? WHERE id=?").bind(now, id).run();
+      await db.prepare("UPDATE dm_messages SET deleted_at=?, body='' WHERE id=?").bind(now, id).run(); // النص يُمسح فعلاً؛ نسخة البلاغ (إن وُجد) تبقى في dm_reports
+      await db.prepare("UPDATE dm_threads SET last_body='' WHERE a_id=? AND b_id=? AND last_id=?").bind(msg.a_id, msg.b_id, id).run(); // لا تبقى في قائمة المحادثات
       return json({ ok: true });
     }
     if (op === "report") {

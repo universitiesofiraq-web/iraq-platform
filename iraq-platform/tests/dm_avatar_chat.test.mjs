@@ -55,6 +55,14 @@ test("DM (launch audit): a rep cannot open conversations outside his scope, nor 
   assert.equal((await f.dm(1, "send", { peer: 5, body: "x" })).code, 201, "rep whose scope covers the student may start");
 });
 
+test("DM (launch audit): deleting a message wipes its text and the thread preview", async () => {
+  const f = fixture();
+  const s = await f.dm(2, "send", { peer: 3, body: "نص سيُحذف" });
+  assert.equal((await f.dm(2, "delete", { message_id: s.data.item.id })).code, 200);
+  assert.equal(f.sql.prepare("SELECT body FROM dm_messages WHERE id=?").get(s.data.item.id).body, "");
+  assert.equal((await f.dm(3, "threads")).data.items[0].last.body, "");
+});
+
 test("DM: people search stays inside the department; staff lists covering reps", async () => {
   const f = fixture();
   const ppl = await f.dm(2, "people?q=" + encodeURIComponent("طالب"));
