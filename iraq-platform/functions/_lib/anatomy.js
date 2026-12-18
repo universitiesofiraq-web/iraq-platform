@@ -5,10 +5,12 @@
 // منقول من خادم اللعبة الأصلي (dist/server/index.js) مع هوية حساب المنصة. مخصّص لكلية الطب فقط ولا يؤثر في بقية الكليات.
 import { currentUser } from "./auth.js";
 import { sameOriginStrict } from "./origin.js";
+import { maxStages } from "./stages.js";
 
 const PATH = "/api/anatomy/progress";
 const ACCESS = "/api/anatomy/access";
-const MED_NAMES = ["كلية الطب", "كلية الطب العام", "كلية الطب البشري"]; // لا تشمل طب الأسنان ولا البيطري ولا التقنيات الطبية
+/* «كلية الطب» = ما تعدّه المنصة كلية طب (ست مراحل في stages.js): كلية الطب وكلية طب الزهراء وكلية طب الموصل وكلية الطب - الحسين…
+   لا تشمل طب الأسنان ولا الصيدلة ولا الطب البيطري ولا الطب الحياتي ولا التقنيات الطبية. مصدر واحد مع عدد المراحل. */
 
 /* هل الحساب لطالب كلية الطب (أو مشرف)؟ يعتمد على كلية الملف الشخصي في المنصة. */
 export async function isMedicine(env, me) {
@@ -16,7 +18,7 @@ export async function isMedicine(env, me) {
   const row = await env.DB.prepare(
     "SELECT c.slug AS slug, c.name_ar AS name FROM user_profile p JOIN colleges c ON c.id = p.college_id WHERE p.user_id = ?"
   ).bind(me.id).first();
-  return !!row && (row.slug === "medicine" || MED_NAMES.includes(String(row.name || "").trim()));
+  return !!row && (row.slug === "medicine" || maxStages(row.name) === 6);
 }
 
 /* الكلية والمرحلة يختارهما الطالب بنفسه، فلا يكفي اختيار «الطب» لفتح المختبر: يلزم أن يكون الممثل قد أكّد طالب
