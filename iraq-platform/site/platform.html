@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=ds1">
+  <link rel="stylesheet" href="css/style.css?v=ds2">
   <link rel="stylesheet" href="css/ai-guide.css?v=3">
   <link rel="stylesheet" href="css/mobile-v1.css?v=ds1"><link rel="stylesheet" href="css/dfa.css?v=7">
   <script>
@@ -170,7 +170,6 @@
         <div class="hero-cta">
           <a class="btn btn-primary" href="#semesters">استكشف المواد الدراسية</a>
           <a class="btn btn-secondary" href="#latest">أحدث المحاضرات</a>
-          <a class="btn btn-secondary" href="representatives.html">التمثيل الطلابي</a>
           <a class="btn btn-secondary" href="group-chat.html">دردشة مجموعتي</a>
         </div>
       </div>
@@ -186,11 +185,18 @@
       <a class="quick-item card hue-1" href="#semesters"><span class="tile" data-ico="book"></span><span class="quick-text"><strong>المواد الدراسية</strong><small>كل المواد في مكان واحد</small></span></a>
       <a class="quick-item card hue-2" href="#latest"><span class="tile" data-ico="file"></span><span class="quick-text"><strong>أحدث المحاضرات</strong><small>آخر الملفات المرفوعة</small></span></a>
       <button class="quick-item card hue-2 quick-ai" type="button" data-open-guide aria-haspopup="dialog"><span class="tile" data-ico="sparkles"></span><span class="quick-text"><strong>المرشد الذكي</strong><small>اسأل، لخّص، واختبر نفسك</small></span><span class="badge badge-new">جديد</span></button>
-      <span class="quick-item card is-soon hue-3" aria-disabled="true"><span class="tile" data-ico="help"></span><span class="quick-text"><strong>بنك الأسئلة</strong><small>أسئلة اختيار من متعدد للتدرّب</small></span><span class="badge badge-soon">قريباً</span></span>
-      <span class="quick-item card is-soon hue-4" aria-disabled="true"><span class="tile" data-ico="calendar"></span><span class="quick-text"><strong>التقويم الأكاديمي</strong><small>مواعيد المحاضرات والامتحانات</small></span><span class="badge badge-soon">قريباً</span></span>
       <button class="quick-item card hue-5" type="button" data-go="fav"><span class="tile" data-ico="star"></span><span class="quick-text"><strong>المفضلة</strong><small>موادك المحفوظة</small></span><span class="badge" id="favCount">0</span></button>
       <a class="quick-item card hue-6" id="reviewShortcut" href="#review" hidden><span class="tile" data-ico="list"></span><span class="quick-text"><strong>قائمة المراجعة</strong><small>راجعها لاحقاً</small></span><span class="badge" id="reviewCount">0</span></a>
     </div>
+  </section>
+
+  <section class="section upcoming-section wide-hide" aria-label="ميزات قادمة">
+    <div class="container"><details class="card upcoming"><summary>ميزات قادمة</summary>
+      <div class="quick">
+        <span class="quick-item card is-soon hue-3" aria-disabled="true"><span class="tile" data-ico="help"></span><span class="quick-text"><strong>بنك الأسئلة</strong><small>أسئلة اختيار من متعدد للتدرّب</small></span><span class="badge badge-soon">قريباً</span></span>
+        <span class="quick-item card is-soon hue-4" aria-disabled="true"><span class="tile" data-ico="calendar"></span><span class="quick-text"><strong>التقويم الأكاديمي</strong><small>مواعيد المحاضرات والامتحانات</small></span><span class="badge badge-soon">قريباً</span></span>
+      </div>
+    </details></div>
   </section>
 
   <!-- ===== الكورسات ===== -->
@@ -297,7 +303,7 @@
       <div class="section-head">
         <div>
           <h2>أدوات الطالب</h2>
-          <p>المفضلة والتقدم وتاريخ الامتحان محفوظة على هذا الجهاز وفي هذا المتصفح فقط، ولا تنتقل إلى جهاز آخر.</p>
+          <p>للزائر: المفضلة والتقدم وتاريخ الامتحان محفوظة على هذا الجهاز فقط. بعد تسجيل الدخول تُزامَن مع حسابك فتجدها على أي جهاز.</p>
         </div>
       </div>
       <div class="tools-grid">
@@ -379,7 +385,7 @@
           </details>
           <details class="card">
             <summary>أين تُحفظ مفضلتي وتقدمي؟</summary>
-            <p>على هذا الجهاز وفي هذا المتصفح فقط. لو فتحت الموقع من جهاز آخر أو مسحت بيانات المتصفح فستبدأ من جديد.</p>
+            <p>للزائر: على هذا الجهاز وفي هذا المتصفح فقط، وتبدأ من جديد إن مسحت بيانات المتصفح. بعد تسجيل الدخول تُزامَن مع حسابك.</p>
           </details>
         </div>
       </div>
@@ -414,10 +420,10 @@
   <script src="js/api-client.js"></script>
   <script src="data/courses.js?v=p3-23"></script>
   <script src="api/uploads.js"></script>
-  <script src="js/i18n.js?v=p3-23"></script>
+  <script src="js/i18n.js?v=p3-24"></script>
   <script src="js/app.js?v=ui2"></script>
   <script src="js/auth.js?v=p3-23"></script>
-  <script src="js/nav.js?v=ds1"></script>
+  <script src="js/nav.js?v=ds2"></script>
   <script src="js/ai-guide.js?v=5"></script>
   <script>
     (function () {

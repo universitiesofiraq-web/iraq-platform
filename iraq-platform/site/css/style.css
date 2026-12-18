@@ -1419,3 +1419,7 @@ html[lang="fa"] .cc-ar, html[lang="fa"] .w-ar, html[lang="fa"] .t-ar, html[lang=
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
 }
+
+.upcoming { padding: var(--space-4); }
+.upcoming > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.upcoming .quick { margin-top: var(--space-2); }
