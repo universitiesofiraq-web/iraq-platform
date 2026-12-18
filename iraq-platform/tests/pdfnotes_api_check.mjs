@@ -19,7 +19,7 @@ function setup(dbOpts) {
     return { status: res.status, body: await res.json().catch(() => ({})), cookie: sc ? sc.split(";")[0] : null };
   };
   const login = async (claims) => {
-    const result = await call("POST", "/api/auth/google", { credential: await mint(claims) });
+    const result = await call("POST", "/api/auth/google", { credential: await mint(claims) }, null, { origin: "https://medixa.test" });
     owners.set(result.cookie, String(result.body.user.id));
     return result.cookie;
   };

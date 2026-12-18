@@ -5,7 +5,10 @@ import { ACTIVE_UNIVERSITY } from "../_lib/onboarding.js";
 
 const ORD = { "الأولى": 1, "الثانية": 2, "الثالثة": 3, "الرابعة": 4, "الخامسة": 5, "السادسة": 6 };
 const AR_NUM = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
-const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+// بيانات القسم عامة (لا بيانات طالب)، فالنجاح يُحفظ في المتصفح دقيقة: data/courses.js يطلبها بطلب متزامن في كل صفحة،
+// فالتنقل بين الرئيسية والمادة والدراسة لا ينتظر الخادم كل مرة. الأخطاء لا تُحفظ أبداً.
+const OK_CACHE = "public, max-age=60, stale-while-revalidate=300";
+const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": s === 200 ? OK_CACHE : "no-store" } });
 const stageOf = (n) => { const m = /المرحلة\s+(\S+)/.exec(n || ""); return m && ORD[m[1]] ? ORD[m[1]] : 0; };
 
 export async function onRequestGet({ request, env }) {

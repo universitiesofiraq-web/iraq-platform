@@ -36,7 +36,7 @@ const call = async (method, path, body, cookie, extra = {}) => {
   const sc = res && res.headers.get("set-cookie");
   return { status: res.status, body: await res.json().catch(() => ({})), cookie: sc ? sc.split(";")[0] : null };
 };
-const login = async (c) => (await call("POST", "/api/auth/google", { credential: await mint(c) })).cookie;
+const login = async (c) => (await call("POST", "/api/auth/google", { credential: await mint(c) }, null, { origin: "https://iq.test" })).cookie;
 const a = await login({ sub: "a", email: "a@x.com", name: "A" });
 const b = await login({ sub: "b", email: "b@x.com", name: "B" });
 const boss = await login({ sub: "z", email: "boss@x.com", name: "Boss" });

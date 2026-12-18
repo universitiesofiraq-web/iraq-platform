@@ -46,7 +46,7 @@ const EXPECTED = {
   "admin-workspace.js": ["sameOriginStrict"],
   "ai.js": ["sameOriginOrAbsent"],
   "anatomy.js": ["sameOriginStrict"],
-  "auth.js": ["sameOriginOrAbsent"],
+  "auth.js": ["sameOriginOrAbsent", "sameOriginOrFetchSite"],
   "avatar.js": ["sameOriginOrAbsent"],
   "catalog.js": ["sameOriginOrAbsent"],
   "college_logo.js": ["sameOriginOrAbsent"],

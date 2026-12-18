@@ -9,7 +9,7 @@
 import { handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./scope.js";
 
 import { handleGlobalAdmins } from "./global-admin.js";
-import { sameOriginOrAbsent } from "./origin.js";
+import { sameOriginOrAbsent, sameOriginOrFetchSite } from "./origin.js";
 
 export const SYNC_KEYS = ["ms.fav", "ms.read", "ms.last", "ms.exam", "ms.review", "ms.study", "iq.dept"];
 export const ROLES = ["student", "uploader", "rep"];          // يعيّنها المشرف؛ admin يأتي من ADMIN_EMAILS فقط
@@ -321,7 +321,12 @@ export async function handleAuth(req, env, opts = {}) {
   /* حماية CSRF: الطلبات المغيّرة يجب أن تأتي من نفس الموقع */
   if (req.method !== "GET" && !sameOriginOrAbsent(req)) return fail("forbidden", 403);
 
-  if (p === "/api/auth/google" && req.method === "POST") return googleLogin(req, env, now, opts);
+  /* الدخول أشدّ (منع «دخول مزوَّر» بحساب المهاجم): بلا Origin يلزم Sec-Fetch-Site من نفس الموقع.
+     المتصفحات الحديثة ترسل Origin مع كل POST، فلا يتأثر الدخول العادي. */
+  if (p === "/api/auth/google" && req.method === "POST") {
+    if (!sameOriginOrFetchSite(req)) return fail("forbidden", 403);
+    return googleLogin(req, env, now, opts);
+  }
   if (p === "/api/auth/logout" && req.method === "POST") return logout(req, env);
 
   const user = await currentUser(req, env, now);

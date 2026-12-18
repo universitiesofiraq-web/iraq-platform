@@ -20,7 +20,10 @@ var IQ_LOAD_ERROR = null;
   if (!id) { location.replace("catalog.html"); return; }
   try {
     var x = new XMLHttpRequest();
-    x.open("GET", "/api/platform?dept=" + id, false);
+    // «iq.platv» يتغيّر بعد أي تعديل في الدليل (theme.js)، فلا تُعرض نسخة محفوظة قديمة بعد إضافة مادة
+    var ver = "";
+    try { ver = localStorage.getItem("iq.platv") || ""; } catch (e) { /* لا شيء */ }
+    x.open("GET", "/api/platform?dept=" + id + (ver ? "&v=" + encodeURIComponent(ver) : ""), false);
     x.send();
     var d;
     try { d = JSON.parse(x.responseText); } catch (error) { throw new Error("server"); }

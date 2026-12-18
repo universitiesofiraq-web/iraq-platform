@@ -9,21 +9,9 @@ const fail = (error, status) => json({ ok: false, error }, status);
 
 const TYPES = ["university", "college", "department"];
 const TBL = { university: "universities", college: "colleges", department: "departments" };
-let ready = false;
 
-export async function ensureScopes(env) {
-  if (ready || !env.DB) return;
-  await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS scopes (user_id INTEGER NOT NULL, type TEXT NOT NULL, node_id INTEGER NOT NULL, level TEXT NOT NULL, PRIMARY KEY (user_id, type, node_id))"
-  ).run();
-  await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS rep_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT NOT NULL, node_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL)"
-  ).run();
-  await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS scope_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER NOT NULL, target_user_id INTEGER NOT NULL, action TEXT NOT NULL, type TEXT, node_id INTEGER, created_at TEXT NOT NULL)"
-  ).run();
-  ready = true;
-}
+// الجداول scopes وrep_requests وscope_audit في الترحيل 0004 (و0005 للفهارس)، ويطبّقها _middleware.js
+// عبر ensureSchema قبل كل طلب، فلا تُنشأ هنا وقت التشغيل.
 
 /* سجل تدقيق لكل منح أو سحب أو قرار على طلب (C3) */
 export async function audit(env, actorId, targetUserId, action, type, nodeId) {
@@ -68,7 +56,6 @@ export async function chainOf(env, type, id) {
 }
 
 export async function userScopes(env, userId) {
-  await ensureScopes(env);
   const r = await env.DB.prepare("SELECT type, node_id, level FROM scopes WHERE user_id=?").bind(userId).all();
   return r.results || [];
 }
@@ -124,7 +111,6 @@ async function nodeName(env, type, id) {
 
 /* GET /api/auth/scopes → صفوف الفريق المرئية للمستخدم؛ POST /api/auth/scope → إضافة/إزالة */
 export async function handleScopes(req, env, user, p) {
-  await ensureScopes(env);
   const pol = await policy(env, user);
 
   if (p === "/api/auth/scopes" && req.method === "GET") {

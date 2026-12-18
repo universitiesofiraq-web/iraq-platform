@@ -138,3 +138,15 @@ test("same-origin (Sec-Fetch-Site) group_chat.js: Origin or Sec-Fetch-Site same-
   assert.equal(await run({ origin: BASE, "sec-fetch-site": "same-site" }), same, "matching Origin suffices unless cross-site");
   assert.equal(await run({ origin: FOREIGN, "sec-fetch-site": "same-origin" }), foreign, "foreign Origin wins over Sec-Fetch-Site");
 });
+
+test("same-origin (Sec-Fetch-Site) auth.js google login: no Origin needs Sec-Fetch-Site same-origin/none", async () => {
+  const run = runOf({ path: "/api/auth/google", call: handleAuth });
+  const same = await run({ origin: BASE });
+  const foreign = await run({ origin: FOREIGN });
+  assert.ok(isDenied(foreign), `foreign Origin must be denied, got ${foreign}`);
+  assert.notEqual(same, foreign, "the origin gate must be reached");
+  assert.equal(await run({}), foreign, "no Origin and no Sec-Fetch-Site is rejected");
+  assert.equal(await run({ "sec-fetch-site": "same-origin" }), same);
+  assert.equal(await run({ "sec-fetch-site": "cross-site" }), foreign);
+  assert.equal(await run({ origin: BASE, "sec-fetch-site": "cross-site" }), foreign);
+});
