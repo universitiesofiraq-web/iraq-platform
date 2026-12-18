@@ -177,6 +177,10 @@ h1, h2, h3 { line-height: var(--ds-lh-tight); }
   .iq-top { padding-inline: 12px; }
   .iq-brand span { display: inline; font-size: 1rem; }
   .iq-top nav { overflow-x: auto; scrollbar-width: none; }
+  /* إشارة إلى أن الشريط يُسحب أفقياً: تلاشٍ عند الحافة التي تختفي خلفها الروابط (يسار في العربية، يمين في الإنجليزية) */
+  .iq-top nav { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+  [dir="ltr"] .iq-top nav { -webkit-mask-image: linear-gradient(to left, transparent, #000 32px); mask-image: linear-gradient(to left, transparent, #000 32px); }
+  .iq-top nav.at-end { -webkit-mask-image: none; mask-image: none; }
   .iq-top nav::-webkit-scrollbar { display: none; }
   .iq-top nav a, .iq-top nav button { flex: none; }
   .iq-brand { flex: none; }
