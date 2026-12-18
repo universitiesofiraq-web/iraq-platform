@@ -158,7 +158,7 @@ async function deleteAccount(req, env, user) {
   const stmts = [
     ["DELETE FROM sessions WHERE user_id = ?", id], ["DELETE FROM user_data WHERE user_id = ?", id],
     ["DELETE FROM user_avatars WHERE user_id = ?", id],
-    ["DELETE FROM user_profile WHERE user_id = ?", id], ["DELETE FROM user_scopes WHERE user_id = ?", id],
+    ["DELETE FROM profile_changes WHERE user_id = ?", id], ["DELETE FROM user_profile WHERE user_id = ?", id], ["DELETE FROM user_scopes WHERE user_id = ?", id],
     ["DELETE FROM scopes WHERE user_id = ?", id], ["DELETE FROM rep_requests WHERE user_id = ?", id],
     ["DELETE FROM pdf_notes WHERE user_id = ?", id], ["DELETE FROM pdf_assets WHERE user_id = ?", id],
     ["DELETE FROM student_verification WHERE user_id = ?", id], ["DELETE FROM chat_members WHERE user_id = ?", id],

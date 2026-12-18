@@ -32,11 +32,13 @@ test("a successful catalog/admin change bumps iq.platv; reads and failures do no
   assert.equal(bad.store.get("iq.platv"), undefined);
 });
 
-test("data/courses.js adds iq.platv to the department request", () => {
+test("data/courses.js adds iq.platv to the department request", async () => {
   let url = "";
-  class XMLHttpRequest { open(m, u) { url = u; } send() { this.status = 200; this.responseText = JSON.stringify({ ok: true, dept: { id: 7, name: "د" }, site: { department: "د", university: "ج", college: "ك" }, semesters: [{ id: 11, name: "س" }], courses: [] }); } }
+  const fetch = async (u) => { url = u; return { status: 200, text: async () => JSON.stringify({ ok: true, dept: { id: 7, name: "د" }, site: { department: "د", university: "ج", college: "ك" }, semesters: [{ id: 11, name: "س" }], courses: [] }) }; };
   const store = new Map([["iq.platv", "1700000000000"]]);
   const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-  vm.runInNewContext(read("data/courses.js"), { XMLHttpRequest, localStorage, URLSearchParams, JSON, location: { search: "?dept=7", replace() {} } });
+  const ctx = { fetch, localStorage, URLSearchParams, JSON, Promise, setTimeout, clearTimeout, location: { search: "?dept=7", replace() {} } };
+  vm.runInNewContext(read("data/courses.js"), ctx);
+  await ctx.IQ_READY;
   assert.equal(url, "/api/platform?dept=7&v=1700000000000");
 });

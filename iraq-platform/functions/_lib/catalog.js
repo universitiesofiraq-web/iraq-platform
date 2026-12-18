@@ -359,6 +359,8 @@ async function myProfile(req, env) {
   return json({ ok: true, profile: row || null });
 }
 
+const PROFILE_COOLDOWN_MS = 7 * 86400000; // أسبوع بين تغييرين للكلية أو المرحلة
+
 // تسجيل الطالب في قسم ومرحلة تابعين لجامعة مفعّلة.
 async function join(req, env, url) {
   if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
@@ -382,6 +384,16 @@ async function join(req, env, url) {
     const inv = await resolveInvite(env, b.invite.toUpperCase());
     if (inv && inv.department_id === did && (inv.type === "department" || inv.stage === stage)) inviteCode = b.invite.toUpperCase();
   }
+  // تغيير الكلية أو المرحلة بعد التسجيل مقيَّد بمدة انتظار: الاختيار ذاتي، فلا يُسمح بالتنقل بين دردشات المراحل كل يوم.
+  // أول تسجيل وإعادة تسجيل المرحلة نفسها لا يتأثران، والمشرف العام مستثنى.
+  const before = await env.DB.prepare(
+    `SELECT p.college_id, st.department_id AS dep, st.number AS stage, pc.changed_at
+     FROM user_profile p JOIN stages st ON st.id=p.stage_id LEFT JOIN profile_changes pc ON pc.user_id=p.user_id
+     WHERE p.user_id=?`).bind(me.id).first().catch(() => null);
+  const moving = !!before && (before.dep !== did || before.stage !== stage);
+  if (moving && before.changed_at && Date.now() - before.changed_at < PROFILE_COOLDOWN_MS && !(await isGlobalAdmin(me, env))) {
+    return json({ ok: false, error: "change_too_soon", retry_after_days: Math.ceil((PROFILE_COOLDOWN_MS - (Date.now() - before.changed_at)) / 86400000) }, 429);
+  }
   // التحقق داخل الدفعة يمنع الكتابة إذا عُلّقت الجامعة بعد قراءة حالتها.
   const activeDepartment = `FROM departments d JOIN colleges c ON c.id=d.college_id
     JOIN universities u ON u.id=c.university_id WHERE d.id=? AND ${ACTIVE_UNIVERSITY}`;
@@ -394,6 +406,7 @@ async function join(req, env, url) {
       SELECT ?,(SELECT id FROM stages WHERE department_id=d.id AND number=?),?,? ${activeDepartment}`).bind(me.id, stage, inviteCode, Date.now(), did)
   ]);
   if (!profile.meta.changes) return fail("university_inactive", 403);
+  if (moving) await env.DB.prepare("INSERT INTO profile_changes (user_id,changed_at) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET changed_at=excluded.changed_at").bind(me.id, Date.now()).run().catch(() => {});
   // التسجيل لا يغيّر حالة الجامعة: التفعيل والتعليق للإدارة المخوّلة فقط (onboarding.js)
   return json({ ok: true, department_id: did, university_state: "active", university_activated: false });
 }

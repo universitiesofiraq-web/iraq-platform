@@ -1,7 +1,7 @@
 // functions/_lib/anatomy.js — حفظ تقدّم «التدريب على التشريح» في حساب الطالب (بطلب محمد 2026-12-05).
 // GET  /api/anatomy/progress → { snapshot|null, revision }   (401 للزائر)
 // PUT  /api/anatomy/progress { snapshot, revision } → { revision } | 409 إن تغيّر من جهاز آخر
-// GET  /api/anatomy/access   → { ok:true } لطلاب كلية الطب والمشرف فقط (403 لغيرهم، 401 للزائر)
+// GET  /api/anatomy/access   → { ok:true } لطلاب كلية الطب الذين أكّد الممثل مرحلتهم، وللمشرف (403 لغيرهم: medicine_only أو confirmation_required، 401 للزائر)
 // منقول من خادم اللعبة الأصلي (dist/server/index.js) مع هوية حساب المنصة. مخصّص لكلية الطب فقط ولا يؤثر في بقية الكليات.
 import { currentUser } from "./auth.js";
 import { sameOriginStrict } from "./origin.js";
@@ -18,6 +18,17 @@ export async function isMedicine(env, me) {
   ).bind(me.id).first();
   return !!row && (row.slug === "medicine" || MED_NAMES.includes(String(row.name || "").trim()));
 }
+
+/* الكلية والمرحلة يختارهما الطالب بنفسه، فلا يكفي اختيار «الطب» لفتح المختبر: يلزم أن يكون الممثل قد أكّد طالب
+   مرحلته الحالية (student_verification). المشرف مستثنى. النتيجة: "ok" | "medicine_only" | "confirmation_required". */
+export async function anatomyAccess(env, me) {
+  if (me.role === "admin") return "ok";
+  if (!(await isMedicine(env, me))) return "medicine_only";
+  const v = await env.DB.prepare(
+    "SELECT 1 AS ok FROM student_verification v JOIN user_profile p ON p.user_id=v.user_id AND p.stage_id=v.stage_id WHERE v.user_id=?"
+  ).bind(me.id).first();
+  return v ? "ok" : "confirmation_required";
+}
 const MAX = 250000;
 
 function json(body, status = 200) {
@@ -32,7 +43,8 @@ export async function handleAnatomy(req, env) {
   try { me = await currentUser(req, env, Date.now()); } catch { me = null; }
   if (!me) return json({ error: "Sign-in required" }, 401);
   try {
-    if (!(await isMedicine(env, me))) return json({ error: "medicine_only" }, 403);
+    const access = await anatomyAccess(env, me);
+    if (access !== "ok") return json({ error: access }, 403);
     if (url.pathname === ACCESS) return req.method === "GET" ? json({ ok: true }) : json({ error: "Method not allowed" }, 405);
     if (req.method === "GET") {
       const row = await env.DB.prepare("SELECT snapshot, revision FROM anatomy_progress WHERE user_id = ?").bind(me.id).first();

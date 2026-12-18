@@ -36,7 +36,9 @@
   }
   fetch("/api/anatomy/access", { credentials: "same-origin", cache: "no-store" }).then(function (r) {
     if (r.status === 401) { location.href = "/login.html?next=" + encodeURIComponent(location.pathname); return deny("جارٍ تحويلك لتسجيل الدخول…"); }
-    if (r.status === 403) return deny("مختبر التشريح متاح لطلاب كلية الطب فقط.");
+    if (r.status === 403) return r.json().catch(function () { return {}; }).then(function (d) {
+      return deny(d && d.error === "confirmation_required" ? "مختبر التشريح لطلاب كلية الطب الذين أكّد ممثل مرحلتهم تسجيلهم. اطلب من ممثل مرحلتك تأكيدك." : "مختبر التشريح متاح لطلاب كلية الطب فقط.");
+    });
     if (!r.ok) return deny("تعذّر التحقق الآن. حاول لاحقاً.");
   }).then(function () { return fetch("game/manifest.json", { cache: "no-cache" }); }).then(function (r) { return r.json(); }).then(function (m) {
     var v = encodeURIComponent(m.game_version || "");

@@ -14,20 +14,25 @@ var COURSES = [];
 var IQ_DEPT = null;
 var IQ_STAGE = 0;
 var IQ_LOAD_ERROR = null;
-(function () {
+/* يُحمَّل القسم بطلب غير متزامن: IQ_READY وعد يتحقق بعد تعبئة المتغيرات أعلاه (ولا يُرفض أبداً: الفشل يضع IQ_LOAD_ERROR).
+   js/boot.js يؤجّل بقية سكربتات الصفحة حتى يتحقق، فتبقى الصفحة تستجيب أثناء الانتظار.
+   عند التحويل إلى صفحة أخرى (لا قسم محفوظ، أو لا مرحلة مختارة) لا يتحقق الوعد أبداً لأن الصفحة تُغادَر. */
+var IQ_READY = (function () {
+  var NEVER = new Promise(function () {});
   var id = Number(new URLSearchParams(location.search).get("dept")) || 0;
   try { if (!id) id = Number((JSON.parse(localStorage.getItem("iq.dept")) || {}).id) || 0; } catch (e) {}
-  if (!id) { location.replace("catalog.html"); return; }
-  try {
-    var x = new XMLHttpRequest();
-    // «iq.platv» يتغيّر بعد أي تعديل في الدليل (theme.js)، فلا تُعرض نسخة محفوظة قديمة بعد إضافة مادة
-    var ver = "";
-    try { ver = localStorage.getItem("iq.platv") || ""; } catch (e) { /* لا شيء */ }
-    x.open("GET", "/api/platform?dept=" + id + (ver ? "&v=" + encodeURIComponent(ver) : ""), false);
-    x.send();
+  if (!id) { location.replace("catalog.html"); return NEVER; }
+  // «iq.platv» يتغيّر بعد أي تعديل في الدليل (theme.js)، فلا تُعرض نسخة محفوظة قديمة بعد إضافة مادة
+  var ver = "";
+  try { ver = localStorage.getItem("iq.platv") || ""; } catch (e) { /* لا شيء */ }
+  var url = "/api/platform?dept=" + id + (ver ? "&v=" + encodeURIComponent(ver) : "");
+  var abort = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = abort ? setTimeout(function () { abort.abort(); }, 20000) : 0;
+
+  function apply(res, text) {
     var d;
-    try { d = JSON.parse(x.responseText); } catch (error) { throw new Error("server"); }
-    if (x.status < 200 || x.status >= 300 || !d.ok) {
+    try { d = JSON.parse(text); } catch (error) { throw new Error("server"); }
+    if (res.status < 200 || res.status >= 300 || !d.ok) {
       throw new Error(typeof d.error === "string" ? d.error : "server");
     }
     IQ_DEPT = d.dept;
@@ -44,7 +49,7 @@ var IQ_LOAD_ERROR = null;
     var all = {};
     SEMESTERS.forEach(function (s) { all[Math.floor(s.id / 10)] = 1; });
     var count = Object.keys(all).length;
-    if (!stage && count > 1) { location.replace("stage.html?dept=" + id); return; }
+    if (!stage && count > 1) { location.replace("stage.html?dept=" + id); return false; }
     if (stage && all[stage]) {
       try { localStorage.setItem("iq.stage", JSON.stringify({ dept: id, stage: stage })); } catch (e) { /* لا شيء */ }
       SEMESTERS = SEMESTERS.filter(function (s) { return Math.floor(s.id / 10) === stage; });
@@ -58,5 +63,18 @@ var IQ_LOAD_ERROR = null;
     SITE.title = d.site.department + " — " + d.site.university;
     SITE.subtitle = d.site.university + " · " + d.site.college;
     try { localStorage.setItem("iq.dept", JSON.stringify({ id: id, name: d.dept.name })); } catch (e) {}
-  } catch (e) { IQ_LOAD_ERROR = e; SEMESTERS = []; }
+    return true;
+  }
+
+  return Promise.resolve().then(function () {
+    return fetch(url, abort ? { signal: abort.signal } : undefined);
+  }).then(function (res) {
+    return res.text().then(function (text) { return apply(res, text); });
+  }).then(function (ok) {
+    clearTimeout(timer);
+    return ok === false ? NEVER : undefined;
+  }, function (e) {
+    clearTimeout(timer);
+    IQ_LOAD_ERROR = e && e.name === "AbortError" ? new Error("timeout") : e; SEMESTERS = [];
+  });
 })();

@@ -86,13 +86,14 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/courses.js?v=p3-24"></script>
-  <script src="js/i18n.js?v=p3-23"></script>
-  <script src="js/app.js?v=ui2"></script>
-  <script src="js/auth.js?v=p3-23"></script>
-  <script src="js/nav.js?v=p3-24"></script>
-  <script src="js/ai-chat.js?v=p3-23"></script>
-  <script>
+  <script src="data/courses.js?v=p3-25"></script>
+  <script src="js/boot.js?v=1"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=p3-23"></script>
+  <script type="text/iq-defer" src="js/app.js?v=ui2"></script>
+  <script type="text/iq-defer" src="js/auth.js?v=p3-23"></script>
+  <script type="text/iq-defer" src="js/nav.js?v=p3-24"></script>
+  <script type="text/iq-defer" src="js/ai-chat.js?v=p3-23"></script>
+  <script type="text/iq-defer">
     (function () {
       var $ = MS.$, el = MS.el;
       var PASS = 70; // نسبة النجاح لتعليم المحاضرة كمقروءة تلقائياً
@@ -475,10 +476,10 @@
       }
     })();
   </script>
-  <script>if (window.I18N) I18N.apply();</script>
-  <script>
+  <script type="text/iq-defer">if (window.I18N) I18N.apply();</script>
+  <script type="text/iq-defer">
     if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
-      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+      var reg = function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }; if (document.readyState === "complete") reg(); else window.addEventListener("load", reg);
     }
   </script>
 </body>
