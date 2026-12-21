@@ -25,8 +25,10 @@
       if (r.status !== 200) { location.href = "index.html"; return; }
       var profile = r.data && r.data.profile;
       var department = Number(profile && profile.department_id);
+      var stage = Number(profile && profile.stage);
+      // مرحلته المسجّلة تُمرَّر حتى لا يُسأل عنها من جديد على جهاز جديد
       location.href = profile && profile.university_state === "active" && department > 0
-        ? "platform.html?dept=" + department : "join.html";
+        ? "platform.html?dept=" + department + (stage > 0 ? "&stage=" + stage : "") : "join.html";
     }).catch(function () { location.href = "index.html"; });
   }
 

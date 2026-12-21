@@ -105,6 +105,10 @@
     .mv-home .mv-tile.mv-app .mv-ic { width: 38px; height: 38px; }
     .mv-home .mv-tx { justify-items: center; }
   }
+  /* الآيباد والكمبيوتر: المواد والمرشد والدردشة في صف واحد، و«دفتري» عريضة تحتها بلا خانات فارغة */
+  @media (min-width: 641px) {
+    .mv-home .mv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; }
+  }
   @keyframes book-arrival { from { transform: translateY(12px); opacity: .35; } to { transform: none; opacity: 1; } }
   @keyframes book-float { 50% { transform: translateY(-5px); } }
   @keyframes trace-orbit { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
@@ -430,7 +434,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/api-client.js"></script>
-  <script src="data/courses.js?v=p3-25"></script>
+  <script src="data/courses.js?v=p3-26"></script>
   <script src="js/boot.js?v=1"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
   <script type="text/iq-defer" src="js/i18n.js?v=p3-24"></script>

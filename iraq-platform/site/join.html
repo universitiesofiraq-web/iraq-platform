@@ -206,7 +206,8 @@
         try { localStorage.setItem("iq.dept", JSON.stringify({ id: dep.id, name: dep.name + " — " + stack[1].name })); } catch (e) { /* لا شيء */ }
         $("list").innerHTML = '<div class="jn-done"><b>تم تسجيلك بنجاح</b>جارٍ فتح صفحة قسمك…</div>';
         $("msg").textContent = "";
-        setTimeout(function () { location.href = "platform.html?dept=" + dep.id; }, 900);
+        /* المرحلة التي اختارها للتو تُمرَّر حتى لا تسأله صفحة المراحل مرة ثانية */
+        setTimeout(function () { location.href = "platform.html?dept=" + dep.id + "&stage=" + stage; }, 900);
       }).catch(function () { $("msg").textContent = "تعذّر الاتصال بالخادم."; });
     }
 
