@@ -23,6 +23,9 @@
   body.mv .hero-media, body.mv .hero-cta, body.mv .hero-sub, body.mv .eyebrow, body.mv .hero-uni { display: none; }
   body.mv .hero-grid { display: block; padding-block: 0; min-height: 0; }
   body.mv .band { width: 100%; padding-block: 0; margin: var(--space-3) 0 0; border: 0; background: none; }
+  body.mv .page-hero { padding-inline: 0; }
+  body.mv .c-actions { flex-wrap: nowrap; }
+  body.mv .c-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); }
   body.mv .hero-text { position: relative; overflow: hidden; display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-lg); background: linear-gradient(135deg, var(--color-primary), var(--color-petrol)); color: #fff; box-shadow: var(--shadow-md); }
   body.mv .hero-text::after { content: ""; position: absolute; inset-inline-end: -40px; top: -50px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, 0.07); pointer-events: none; }
   body.mv #heroTitle { margin: 0; font-size: var(--text-lg); line-height: 1.35; color: #fff; overflow-wrap: anywhere; }

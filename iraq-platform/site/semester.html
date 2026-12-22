@@ -10,9 +10,9 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=ds3">
-  <link rel="stylesheet" href="css/mobile-v1.css?v=ds1">
-  <link rel="stylesheet" href="css/semester.css?v=ui2"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=ds4">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=ds2">
+  <link rel="stylesheet" href="css/semester.css?v=sub1"><link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
     try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
@@ -59,7 +59,6 @@
     <p class="sem-count" id="semName"></p>
     <section class="banner" aria-label="دفعتنا">
       <div>
-        <span class="banner-tag en" dir="ltr">UNIVERSITY LEARNING</span>
         <p class="banner-title"><span>معرفة أعمق.</span> <span>دراسة أذكى.</span></p>
         <p class="banner-sub">محاضرات المواد ومصادرها في مكان واحد</p>
       </div>
@@ -90,13 +89,6 @@
     <div class="container footer-bottom" id="footBottom"></div>
   </footer>
 
-  <nav class="mobile-dock" aria-label="التنقل الرئيسي">
-    <a href="platform.html" data-dock="home"><span>الرئيسية</span></a>
-    <a href="#content" data-dock="grid" aria-current="page"><span>المواد</span></a>
-    <button type="button" data-dock="search" onclick="document.getElementById('searchBtn').click()"><span>بحث</span></button>
-    <a href="platform.html#latest" data-dock="file"><span>المحاضرات</span></a>
-    <a href="platform.html#favorites" data-dock="star"><span>المفضلة</span></a>
-  </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/api-client.js"></script>
@@ -113,9 +105,6 @@
       if (MS.dataError()) return;
       MS.initShared();
       MS.initHeader();
-      document.querySelectorAll('[data-dock]').forEach(function (node) {
-        node.insertBefore(MS.icon(node.getAttribute('data-dock'), 22), node.firstChild);
-      });
 
       var id = parseInt(new URLSearchParams(location.search).get("id"), 10);
       var sem = SEMESTERS.filter(function (s) { return s.id === id; })[0];
