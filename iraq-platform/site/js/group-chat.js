@@ -460,8 +460,11 @@
         $("authBanner").appendChild(a);
       }
       $("joinPanel").hidden = true;
-      var retry = node("button", null, "إعادة المحاولة"); retry.type = "button";
-      retry.onclick = init; $("authBanner").appendChild(retry);
+      /* الزائر يحتاج الدخول لا إعادة المحاولة */
+      if (err.message !== "unauthorized") {
+        var retry = node("button", null, "إعادة المحاولة"); retry.type = "button";
+        retry.onclick = init; $("authBanner").appendChild(retry);
+      }
       status(errorText(err));
     } finally { hideSplash(); }
   }

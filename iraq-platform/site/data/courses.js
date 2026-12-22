@@ -49,7 +49,8 @@ var IQ_READY = (function () {
     var all = {};
     SEMESTERS.forEach(function (s) { all[Math.floor(s.id / 10)] = 1; });
     var count = Object.keys(all).length;
-    if (!stage && count > 1) { location.replace("stage.html?dept=" + id); return false; }
+    /* مرحلة بلا مواد في هذا القسم تُعامل كأنها غير مختارة، فلا تُعرض مواد كل المراحل مختلطة */
+    if ((!stage || !all[stage]) && count > 1) { location.replace("stage.html?dept=" + id); return false; }
     if (stage && all[stage]) {
       try { localStorage.setItem("iq.stage", JSON.stringify({ dept: id, stage: stage })); } catch (e) { /* لا شيء */ }
       SEMESTERS = SEMESTERS.filter(function (s) { return Math.floor(s.id / 10) === stage; });

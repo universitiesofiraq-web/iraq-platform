@@ -263,6 +263,16 @@ test("platform load redirects without a saved department or a chosen stage, and 
   const multi = platformContext({ status: 200, body }, new Map(), "?dept=4");
   assert.equal(await settles(multi.context.IQ_READY), "pending");
   assert.deepEqual(multi.redirects, ["stage.html?dept=4"]);
+  /* مرحلة بلا مواد في قسم متعدد المراحل: صفحة المراحل بدل خلط مواد كل المراحل */
+  const missing = platformContext({ status: 200, body }, new Map(), "?dept=4&stage=3");
+  assert.equal(await settles(missing.context.IQ_READY), "pending");
+  assert.deepEqual(missing.redirects, ["stage.html?dept=4"]);
+});
+
+test("after registering or signing in, the student's stage is passed so the stage page is not asked again", () => {
+  const join = script("join.html"), login = script("js/login.js");
+  assert.match(join, /"platform\.html\?dept=" \+ dep\.id \+ "&stage=" \+ stage/);
+  assert.match(login, /"&stage=" \+ stage/);
 });
 
 function uploadScreen(options, subjects, search = "") {
