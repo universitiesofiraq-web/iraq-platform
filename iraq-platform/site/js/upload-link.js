@@ -22,6 +22,9 @@
     .then(function (d) {
       var u = d && d.user;
       if (!u) return;
+      /* دعوة التسجيل في الصفحة الأولى للزائر فقط */
+      var notes = document.querySelectorAll("[data-guest-note]");
+      for (var k = 0; k < notes.length; k++) notes[k].hidden = true;
       for (var j = 0; j < login.length; j++) { login[j].textContent = "منصتي"; login[j].href = home(); }
       if (!canUpload(u)) return;
       for (var i = 0; i < links.length; i++) links[i].hidden = false;

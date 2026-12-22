@@ -42,6 +42,8 @@ button,input,select{font:inherit}
 .iq-ex button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:.92rem}
 .iq-ex button:hover{background:rgba(255,255,255,.18)}
 .iq-stats{margin-top:20px;color:#9FB4E8;font-size:.88rem;min-height:1.4em}
+.iq-new{margin:14px auto 0;max-width:34em;color:#C7D5F5;font-size:.95rem}
+.iq-new a{display:inline-block;padding:8px 2px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 .iq-res{position:absolute;inset-inline:0;top:calc(100% + 8px);z-index:20;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);max-height:min(62vh,520px);overflow:auto;text-align:right;padding:6px}
 .iq-hit{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;text-decoration:none;min-height:56px}
