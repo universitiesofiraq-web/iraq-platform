@@ -701,6 +701,7 @@
       if (r.status === 401) { note(ERR.unauthorized); $("dmList").textContent = ""; $("dmNew").hidden = true; $("dmFilter").hidden = true; return; }
       if (r.status !== 200) { listError(r); return; }
       note(""); me = r.j.me; threads = r.j.items || []; if (me) MsgX.setMe(me.id);
+      if (me && me.mod) { var a = el("a", "dm-mod", "مراجعة بلاغات الرسائل الخاصة"); a.href = "group-chat-admin.html?view=dm"; $("dmPrivacy").appendChild(a); }
       route();
     });
   }

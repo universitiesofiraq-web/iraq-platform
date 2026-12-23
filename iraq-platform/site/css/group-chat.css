@@ -117,3 +117,4 @@
 .message.mine .msg-time,.mine .msg-time{color:#ffffffb8}.message.mine .msg-actions button,.mine .msg-actions button{color:#E3ECFF}
 .message.mine .msg-reply,.mine .msg-reply{color:#E3ECFF;background:#ffffff1f}
 .message.mine .bubble a,.mine .bubble a{color:#fff}
+.report-media{display:block;max-width:min(100%,320px);max-height:320px;margin-block:8px;border-radius:12px}

@@ -228,3 +228,4 @@
 @media (max-width: 480px), (min-width: 901px) { .dm-new-t { display: none; } .dm-new { width: 44px; padding: 0; justify-content: center; } }
 .dm-row.is-active .dm-tick { color: var(--tg-on); }
 .dm-side-title { white-space: nowrap; }
+.dm-mod { display: flex; align-items: center; justify-content: center; min-height: 44px; color: var(--tg-accent, currentColor); font-weight: 700; }
