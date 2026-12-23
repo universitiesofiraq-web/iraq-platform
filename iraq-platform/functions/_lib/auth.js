@@ -179,6 +179,8 @@ async function deleteAccount(req, env, user) {
     ["DELETE FROM dm_reports WHERE reporter_id = ?", id],
     ["DELETE FROM chat_join_requests WHERE user_id = ?", id], ["DELETE FROM activation_requests WHERE user_id = ?", id],
     ["DELETE FROM anatomy_progress WHERE user_id = ?", id],
+    // الدرجات: يُفك ربط السجل بالحساب ويبقى كشف القسم كما هو
+    ["UPDATE grade_people SET user_id=NULL, status=NULL, link_stage_id=NULL, linked_at=NULL WHERE user_id = ?", id], ["DELETE FROM grade_attempts WHERE user_id = ?", id],
     ["DELETE FROM qb_attempts WHERE user_id = ?", id], ["DELETE FROM qb_bookmarks WHERE user_id = ?", id],
     ["DELETE FROM qb_student_stats WHERE user_id = ?", id], ["DELETE FROM qb_card_state WHERE user_id = ?", id],
     ["DELETE FROM qb_seen WHERE user_id = ?", id], ["DELETE FROM qb_rate WHERE user_id = ?", id],
