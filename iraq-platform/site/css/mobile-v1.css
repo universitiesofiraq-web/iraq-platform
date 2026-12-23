@@ -3,8 +3,8 @@
 .mv-nav, .mv-sheet, .mv-sheet-scrim, .mv-home, .mv-title, .mv-more { display: none; }
 
 /* ===== الأساس (كل العروض) ===== */
-  :root { --mv-nav-h: 64px; --mv-safe: env(safe-area-inset-bottom, 0px); }
-  body.mv { padding-bottom: calc(var(--mv-nav-h) + var(--mv-safe) + var(--space-4)); overflow-x: hidden; }
+  :root { --mv-safe: env(safe-area-inset-bottom, 0px); --dock-h: 52px; --dock-rise: 18px; --dock-safe: max(0px, calc(var(--mv-safe) - 12px)); --mv-nav-h: calc(var(--dock-h) + var(--dock-rise)); }
+  body.mv { padding-bottom: calc(var(--mv-nav-h) + var(--dock-safe) + var(--space-4)); overflow-x: hidden; }
   body.mv.mv-kb { padding-bottom: var(--space-4); }
 
   /* ---- M3: شريط عنوان مختصر ---- */
@@ -59,12 +59,12 @@
   .mv-ctx strong { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mv-bar { display: block; height: 6px; margin-top: var(--space-1); border-radius: var(--radius-pill); background: var(--color-surface-alt); overflow: hidden; }
   .mv-bar > span { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--color-secondary); }
-  .mv-go { flex: none; color: var(--color-muted); transform: rotate(90deg); }
-  [dir="rtl"] .mv-go { transform: rotate(-90deg); }
+  .mv-go { flex: none; color: var(--color-muted); transform: rotate(-90deg); }
+  [dir="rtl"] .mv-go { transform: rotate(90deg); }
   .mv-continue[hidden] { display: none; }
 
   /* إخفاء الاختصارات الأصلية الطويلة (حلّ محلها الشبكة) */
-  body.mv section[aria-label="الوصول السريع"] { display: none; }
+  body.mv .home-quick { display: none; }
 
   /* الأقسام حسب العرض الحالي (الرابط #hash يحدّده، فيعمل زر الرجوع) */
   body.mv[data-mv="home"] #semesters, body.mv[data-mv="home"] #subjects, body.mv[data-mv="home"] #professors,
@@ -76,12 +76,23 @@
   body.mv[data-mv="tools"] #home, body.mv[data-mv="tools"] .mv-home, body.mv[data-mv="tools"] #semesters, body.mv[data-mv="tools"] #subjects,
   body.mv[data-mv="tools"] #announcements, body.mv[data-mv="tools"] #latest { display: none; }
 
-  /* أحدث المحاضرات مختصرة في الرئيسية */
-  body.mv[data-mv="home"] #latestList .latest-item:nth-child(n+4) { display: none; }
+  /* الجدول والامتحانات وبطاقة المختبر للرئيسية وحدها، وقائمة الامتحانات المختصرة تختفي حين يظهر قسم الامتحانات الأغنى */
+  body.mv:not([data-mv="home"]) :is(#ttHome, #examsHome, #exams, #labHome) { display: none; }
+  #examsHome:not([hidden]) ~ #exams { display: none; }
+
+  /* أحدث المحاضرات في الرئيسية: صف أفقي من بطاقات صغيرة يُسحب (ثمانٍ)، والقائمة الكاملة في «عرض الكل» */
+  body.mv[data-mv="home"] #latestList .latest { display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; margin-inline: calc(-1 * var(--space-4)); padding: 2px var(--space-4) var(--space-2); scroll-padding-inline: var(--space-4); border: 0; border-radius: 0; background: none; box-shadow: none; scrollbar-width: none; }
+  body.mv[data-mv="home"] #latestList .latest::-webkit-scrollbar { display: none; }
+  body.mv[data-mv="home"] #latestList .latest-item { flex: 0 0 min(232px, 70vw); display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-sm); scroll-snap-align: start; }
+  body.mv[data-mv="home"] #latestList .latest-item:nth-child(n+9) { display: none; }
+  body.mv[data-mv="home"] #latestList .latest-date { grid-row: 1; grid-column: 2; justify-self: end; }
+  body.mv[data-mv="home"] #latestList .latest-main { grid-column: 1 / -1; }
+  body.mv[data-mv="home"] #latestList .latest-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.8em; }
+  body.mv[data-mv="home"] #latestList .latest-pron { display: none; }
   body.mv[data-mv="home"] #latest .section-head p { display: none; }
   /* رؤوس أقسام الرئيسية: عنوان صغير + «عرض الكل» بجانبه */
-  body.mv[data-mv="home"] #latest .section-head, body.mv[data-mv="home"] #announcements .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-  body.mv[data-mv="home"] #latest h2, body.mv[data-mv="home"] #announcements h2 { font-size: var(--text-md); margin: 0; }
+  body.mv[data-mv="home"] #latest .section-head, body.mv[data-mv="home"] #exams .section-head, body.mv[data-mv="home"] #announcements .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+  body.mv[data-mv="home"] #latest h2, body.mv[data-mv="home"] :is(#announcements, #exams) h2 { font-size: var(--text-md); margin: 0; }
   .mv-more { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2); color: var(--color-secondary-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
   body.mv:not([data-mv="home"]) .mv-more { display: none; }
   /* صفوف المحاضرات المختصرة */
@@ -96,7 +107,7 @@
   body.mv[data-mv="home"] #latest.mv-empty .empty p { display: none; }
   /* التبليغات: مختصرة؛ رسالة «بانتظار التأكيد» سطر واحد صغير */
   body.mv[data-mv="home"] #announcements { padding-block: var(--space-2); }
-  body.mv[data-mv="home"] #announcements .section-head p { display: none; }
+  body.mv[data-mv="home"] :is(#announcements, #exams) .section-head p { display: none; }
   body.mv .ann-list { gap: var(--space-2); }
   body.mv .ann-item { padding: var(--space-3); border-radius: var(--radius-md); }
   body.mv .ann-item:only-child .ann-body:only-child { font-size: var(--text-xs); color: var(--color-muted); margin: 0; }
@@ -104,12 +115,45 @@
   body.mv .section { padding-block: var(--space-4); }
   body.mv .footer { display: none; }
 
-  /* ---- M2: شريط تنقل سفلي ---- */
-  .mv-nav { position: fixed; inset-inline: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--mv-nav-h) + var(--mv-safe)); padding: 0 var(--space-2) var(--mv-safe); background: var(--color-surface); border-top: 1px solid var(--color-border); box-shadow: var(--shadow-md); }
+  /* ---- M2: الشريط السفلي ---- ملتصق بالحافة وفي وسطه تجويف فيه زر «ابحث واسأل» الدائري */
+  .mv-nav { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: 1fr minmax(76px, 1fr) 72px 1fr minmax(76px, 1fr); padding-bottom: var(--dock-safe); view-transition-name: mv-dock; -webkit-tap-highlight-color: transparent; }
   body.mv-kb .mv-nav { display: none; }
-  .mv-nav a, .mv-nav button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 48px; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 11px; text-decoration: none; cursor: pointer; border-radius: var(--radius-md); }
-  .mv-nav [aria-current="page"] { color: var(--color-secondary-ink); background: var(--color-secondary-soft); font-weight: 700; }
-  .mv-nav .ico svg { width: 22px; height: 22px; }
+  /* مسار واحد يرسم السطح والخط والتجويف؛ .gap يملأ التجويف بلون الصفحة فلا يمر النص خلف الزر */
+  .dock-shape { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .dock-shape path { fill:var(--color-surface); stroke:var(--color-border-strong); }
+  .dock-shape .gap { fill:var(--color-bg); stroke:none; }
+
+  .mv-nav a { position:relative; box-sizing:border-box; min-width:0; height:var(--dock-h); display:grid; grid-template-rows:22px 14px; row-gap:2px; padding-top:7px; justify-items:center; color:var(--color-muted); font-size:11px; font-weight:500; line-height:14px; white-space:nowrap; touch-action:manipulation; }
+  :root[dir="ltr"] .mv-nav a { letter-spacing:-.02em; }
+  .mv-nav a > .ico + span { grid-row:2; }
+  .mv-nav .ico { transition:transform .2s cubic-bezier(.32,.72,0,1); }
+  .mv-nav .ico svg { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .mv-nav .dot { stroke-width:2.1; }
+  .mv-nav .solid { fill:currentColor; stroke:none; }
+  .mv-nav a:active { color:var(--color-secondary-ink); }
+  .mv-nav a:active .ico { transform:scale(.88); }
+  .mv-nav a:focus-visible { outline:2px solid var(--color-secondary); outline-offset:-3px; border-radius:var(--radius-md); }
+
+  .mv-nav a[aria-current] { color:var(--color-secondary-ink); font-weight:700; }
+  .mv-nav a[aria-current] .shape { fill:currentColor; }
+  .mv-nav a[aria-current] .line { stroke:var(--color-surface); }
+  .dock-mark { position:absolute; top:0; left:50%; width:24px; height:3px; margin-left:-12px; border-radius:0 0 3px 3px; background:var(--color-secondary-ink); transition:transform .32s cubic-bezier(.32,.72,0,1); view-transition-name:dock-mark; }
+
+  .mv-nav .is-ask { color:var(--color-heading); font-weight:600; }
+  .mv-nav .is-ask::before { content:""; position:absolute; inset:calc(-1 * var(--dock-rise)) 0 0; } /* الضغط على الزر البارز كله */
+  .mv-nav .is-ask .ico { position:absolute; top:calc(-1 * var(--dock-rise)); left:50%; width:42px; height:42px; margin-left:-21px; display:grid; place-items:center; border-radius:50%; background:var(--color-petrol); color:var(--color-on-petrol); }
+  .mv-nav .is-ask .ico svg { width:24px; height:24px; }
+  .mv-nav .is-ask:active .ico { transform:scale(.93); }
+  .mv-nav .is-ask:focus-visible { outline:none; }
+  .mv-nav .is-ask:focus-visible .ico { outline:2px solid var(--color-secondary); outline-offset:2px; }
+
+  .mv-nav .nav-count { position:absolute; top:4px; inset-inline-start:calc(50% + 6px); box-sizing:border-box; min-width:16px; height:16px; margin:0; padding-inline:4px; font-size:11px; line-height:16px; box-shadow:0 0 0 2px var(--color-surface); }
+
+  ::view-transition-group(mv-dock) { animation:none; }
+  ::view-transition-group(dock-mark) { animation-duration:.32s; animation-timing-function:cubic-bezier(.32,.72,0,1); }
+  .mv-nav a[aria-busy] { opacity: 0.6; }
+  body.mv .toast { bottom: calc(var(--dock-h) + var(--dock-rise) + var(--dock-safe) + var(--space-3)); }
+  .mv-me { flex: none; }
 
   /* ---- حسابي: ورقة سفلية ---- */
   .mv-acct { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
@@ -165,8 +209,16 @@
 
 }
 
+/* ما في الشريط السفلي لا يتكرر في القائمة، والبحث الكبير لا يتكرر مع «ابحث واسأل» */
+@media (max-width: 1080px) { body.mv .nav-item.in-dock, body.mv .mv-search { display: none; } }
+/* التطبيق المثبّت على iPhone: المتصفح يعيد env() صفراً، فنرفع الأسماء عن خط الرجوع */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 1080px) and (display-mode: standalone) { :root { --dock-safe: 20px; } }
+}
+
 /* ===== الآيباد واللابتوب: نفس ترتيب الهاتف بعرض مريح ===== */
 @media (min-width: 761px) {
+  .mv-me { display: none; }
   body.mv main > .section > .container, body.mv .mv-home, body.mv .hero .container { max-width: 920px; margin-inline: auto; }
   body.mv .mv-title { text-align: start; }
   .mv-tile { min-height: 76px; }
@@ -176,6 +228,7 @@
 /* اللابتوب: القائمة الجانبية ظاهرة، فلا شريط سفلي */
 @media (min-width: 1081px) {
   .mv-nav { display: none; }
+  body.mv .toast { bottom: var(--space-5); }
   body.mv { padding-bottom: var(--space-6); }
   body.mv .footer { display: block; }
 }
