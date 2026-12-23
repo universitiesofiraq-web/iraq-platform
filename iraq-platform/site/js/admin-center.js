@@ -10,7 +10,7 @@ function ago(t) {
   return d <= 0 ? "نشط اليوم" : d === 1 ? "أمس" : d < 30 ? "قبل " + K.number(d) + " يوماً" : day(t);
 }
 const ROLE = { admin: "مشرف", rep: "ممثل", uploader: "رافع ملفات", student: "طالب" };
-const ACTION = { signout_all: "إنهاء كل الجلسات", export: "تصدير الحسابات", push_group: "إرسال إشعار", account_suspended: "إيقاف الحساب", account_enabled: "تفعيل الحساب", report_update: "معالجة بلاغ", report_delete: "حذف بلاغ" };
+const ACTION = { signout_all: "إنهاء كل الجلسات", export: "تصدير الحسابات", push_group: "إرسال إشعار", account_suspended: "إيقاف الحساب", account_enabled: "تفعيل الحساب", report_update: "معالجة بلاغ", report_delete: "حذف بلاغ", ai_limit: "تغيير حد أسئلة المساعد", ai_limit_request: "قرار في طلب زيادة أسئلة المساعد", ai_ocr_read: "قراءة ملف مصوّر", ai_ocr_save: "حفظ نص ملف مصوّر", ai_ocr_exclude: "استبعاد ملف مصوّر", ai_ocr_off: "إخراج كل ما قُرئ بالصور" };
 const CAT = { bug: "خلل تقني", content: "ملف أو محاضرة", account: "الحساب", staff: "شكوى من ممثل أو مشرف", suggestion: "اقتراح", other: "أخرى" };
 const params = (o) => new URLSearchParams(Object.entries({ ...o, ...(scope || {}) }).filter(([, v]) => v !== "" && v != null)).toString();
 const E = (tag, cls, ...kids) => { const n = K.element(tag, undefined, cls); n.append(...kids.filter((x) => x != null && x !== "")); return n; };
@@ -34,6 +34,34 @@ async function load(box, get, draw) {
   try { const d = await get(); if (turn.get(box) === n) { box.replaceChildren(); draw(d); } }
   catch (e) { if (turn.get(box) === n) box.replaceChildren(K.empty(e.message), K.button("إعادة المحاولة", () => { box.replaceChildren(); load(box, get, draw); })); }
   if (turn.get(box) === n) box.removeAttribute("aria-busy");
+}
+
+/* ---------- حدود أسئلة المساعد (مشرف المنصة؛ الخادم وحده يقرر) ---------- */
+const LIMITS = "/api/assistant/limits";
+const limitText = (x, base) => x?.open ? "بلا حد شخصي" : x?.daily ? K.number(x.daily) + " سؤالاً يومياً" : "الحد العام (" + K.number(base) + ")";
+function limitDialog(a) {
+  K.api(LIMITS + "?ids=" + a.id).then((d) => {
+    const cur = d.of[0], pick = choose("الحد اليومي", !cur ? "base" : cur.open ? "open" : "custom", [["base", "الحد العام (" + d.base + ")"], ["custom", "رقم محدد"], ["open", "بلا حد شخصي"]], () => { num.disabled = pick.value !== "custom"; });
+    const num = K.element("input"); num.type = "number"; num.min = 1; num.max = d.max; num.value = cur?.daily || 60; num.disabled = pick.value !== "custom";
+    K.confirmAction("حد أسئلة المساعد: " + a.name, "الحد الحالي: " + limitText(cur, d.base) + ". «بلا حد شخصي» لا يتجاوز الحصة المجانية اليومية للموقع كله.", [K.field("الحد", pick), K.field("عدد الأسئلة في اليوم", num)], async () => {
+      await K.api(LIMITS, { user_id: a.id, ...(pick.value === "base" ? { reset: true } : pick.value === "open" ? { open: true } : { daily: Number(num.value) }) });
+    });
+  }).catch((e) => K.showNotice(e.message, true));
+}
+/* طلبات الزيادة المفتوحة: تظهر فقط حين توجد، ولمن يسمح له الخادم */
+function limitRequests() {
+  const box = E("section", "card ac-card"); box.hidden = true;
+  const draw = () => K.api(LIMITS).then((d) => {
+    const open = (d.requests || []).filter((x) => x.status === "open");
+    box.hidden = !open.length; box.replaceChildren(); if (!open.length) return;
+    box.append(K.element("h2", "طلبات زيادة أسئلة المساعد (" + K.number(open.length) + ")"));
+    for (const x of open) {
+      const decide = (label, body, cls) => K.button(label, () => K.confirmAction(label + " — " + x.name, body.decision === "refuse" ? "يبقى حده كما هو، ويصله إشعار." : "يتغير حده، ويصله إشعار.", [], async () => { await K.api(LIMITS, { request_id: x.id, ...body }); draw(); }), cls);
+      box.append(E("div", "ac-log", K.element("strong", x.name + (x.username ? " · @" + x.username : "")), x.note ? K.element("span", x.note) : null,
+        E("div", "actions", ...[60, 100, 200].filter((n) => n <= d.max).map((n) => decide("اقبل " + n, { decision: "approve", daily: n })), decide("اقبل بلا حد", { decision: "approve", open: true }), decide("ارفض", { decision: "refuse" }, "ac-bad"))));
+    }
+  }).catch(() => { box.hidden = true; });
+  draw(); return box;
 }
 
 /* ---------- الحسابات ---------- */
@@ -66,7 +94,7 @@ function accounts() {
   const acts = [K.button("إرسال إشعار", () => notifyForm(null))];
   if (full) acts.push(K.button("تنزيل CSV", () => K.confirmAction("تنزيل الحسابات", "الملف فيه أسماء الطلاب وبريدهم حسب التصفية الحالية. احفظه في مكان آمن ولا ترسله في المجموعات.", [], async () => { location.href = "/api/admin/center/export?" + params(f); })));
   K.actions.replaceChildren(...acts);
-  if (full && !scope) root.append(summary(set));
+  if (full && !scope) root.append(summary(set), limitRequests());
   root.append(E("section", "card ac-card", tools, total, list, foot));
   refresh();
 }
@@ -132,6 +160,7 @@ function details(u, refresh) {
       if (d.counts.sessions) acts.append(K.button("إنهاء كل الجلسات", () => K.confirmAction("إنهاء جلسات " + a.name, "يخرج من كل أجهزته، ويستطيع الدخول من جديد.", [], async () => { await K.api("/api/admin/center/signout", { id: a.id }); reload(); })));
       if (a.role !== "admin") acts.append(K.button(a.active ? "إيقاف الحساب" : "تفعيل الحساب", () => K.confirmAction((a.active ? "إيقاف " : "تفعيل ") + a.name, a.active ? "يخرج فوراً ولا يستطيع الدخول حتى تعيد تفعيله. لا تُحذف بياناته." : "يستطيع الدخول من جديد.", [], async () => { await K.api("/api/auth/user", { id: a.id, active: !a.active }); reload(); refresh(); }), a.active ? "ac-bad" : "primary"));
     }
+    acts.append(K.button("حد أسئلة المساعد", () => limitDialog(a)));
     box.append(acts);
     if (d.log.length) box.append(E("section", "", K.element("h3", "ما فعلته الإدارة بهذا الحساب"), E("ul", "ac-plain", ...d.log.map((x) => K.element("li", (ACTION[x.action] || x.action) + " · " + x.actor + " · " + K.date(x.at))))));
   });

@@ -22,6 +22,7 @@ import { providerChain, streamChain, runChain, loadCooldown, aiRun, aiText, extr
 import { dayUTC, dailyCap, loadUsage, overCap, quotaGone } from "./assistant_usage.js";
 import { handleLimits, effectiveLimit, recentRequest } from "./assistant_limits.js";
 import { handleOcr } from "./assistant_ocr.js";
+import { evalList, runEval } from "./assistant_eval.js";
 import { glossaryBlock, enTermsFromArabic, fixArabic } from "./assistant_glossary.js";
 import { runAgent, makeRegistry, formatResults } from "./assistant_agent.js";
 import { handleStudy, countMistakes } from "./assistant_study.js";
@@ -229,6 +230,13 @@ async function route(p, url, req, env, opts, user, now) {
     return json({ ok: true, day: dayUTC(now),
       nodes: providerChain(env).map((x) => ({ provider: x.name, models: x.name === "workers" ? [env.CF_AI_MODEL || "@cf/openai/gpt-oss-120b"] : [x.model, x.lite].filter(Boolean), cap: dailyCap(env, x.name), over: overCap(env, x.name, usage) || null })),
       usage: rows.map((r) => ({ ...r, avg_ms: r.requests ? Math.round(r.ms_total / r.requests) : null })), cooldown: [...cd].map(([k, c]) => ({ k, why: c.why, until: new Date(c.until).toISOString() })) });
+  }
+
+  if (p === "/api/assistant/eval") { // مقارنة النماذج على أسئلة معروفة الإجابة (مشرف المنصة فقط)
+    if (!(await isGlobalAdmin(user, env))) return fail("forbidden", 403);
+    if (req.method === "GET") return json({ ok: true, ...evalList() });
+    if (req.method !== "POST" || !sameOriginOrAbsent(req)) return fail("forbidden", 403);
+    return json(await runEval(env, url.searchParams.get("target"), url.searchParams.get("qid"), { fetch: opts.fetch, now }));
   }
 
   if (p === "/api/assistant/kb" || p === "/api/assistant/kb/sync") {
