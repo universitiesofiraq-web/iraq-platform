@@ -21,8 +21,17 @@ import { handleCollegeLogo } from "../_lib/college_logo.js";
 import { handleDm } from "../_lib/dm.js";
 import { handleQb } from "../_lib/qb.js";
 import { handleAnatomy } from "../_lib/anatomy.js";
+import { handlePush } from "../_lib/push.js";
+import { handleTimetable } from "../_lib/timetable.js";
+import { handleMine } from "../_lib/mine.js";
+import { handleGrades } from "../_lib/grades.js";
+import { handleTelegram } from "../_lib/telegram.js";
+import { handleProblemReports } from "../_lib/problem_reports.js";
+import { handleProfile } from "../_lib/profile.js";
+import { handleMsg } from "../_lib/msg.js";
+import { handleAssistant } from "../_lib/assistant.js";
 
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, waitUntil = (p) => p }) {
   const authRes = await handleAuth(request, env, { ip: request.headers.get("CF-Connecting-IP") || "" });
   if (authRes) return authRes;
   const qbRes = await handleQb(request, env, { currentUser }); // بنك الأسئلة: خامل ما لم يكن QB_ENABLED=1
@@ -45,20 +54,26 @@ export async function onRequest({ request, env }) {
   if (catRes) return catRes;
   const statsRes = await handleDeptStats(request, env); // إحصاءات القسم للممثل
   if (statsRes) return statsRes;
-  const examRes = await handleExams(request, env); // تقويم الامتحانات
+  const examRes = await handleExams(request, env, { waitUntil }); // تقويم الامتحانات
   if (examRes) return examRes;
   const logoRes = await handleCollegeLogo(request, env, { currentUser }); // شعار الكلية
   if (logoRes) return logoRes;
   const avRes = await handleAvatar(request, env, { currentUser }); // صورة الطالب واسمه الظاهر (منقول من ميدكسا)
   if (avRes) return avRes;
-  const dmRes = await handleDm(request, env, { currentUser }); // الرسائل الخاصة
+  const dmRes = await handleDm(request, env, { currentUser, waitUntil }); // الرسائل الخاصة
   if (dmRes) return dmRes;
-  const chatRes = await handleGroupChat(request, env, { currentUser });
+  const chatRes = await handleGroupChat(request, env, { currentUser, waitUntil });
   if (chatRes) return chatRes;
   const pnRes = await handlePdfNotes(request, env); // كتابة الطالب وتظليله على ملفات PDF: صفوفه هو فقط
   if (pnRes) return pnRes;
   const aiRes = await handleAi(request, env, { currentUser }); // ترجمة/شرح النص المحدد في قارئ PDF (يحتاج ربط Workers AI باسم AI)
   if (aiRes) return aiRes;
+  // ميزات منقولة من ميدكسا (كل واحدة محصورة بقسم الطالب ومرحلته من student.js)
+  const ctx = { currentUser, waitUntil, ip: request.headers.get("CF-Connecting-IP") || "" };
+  for (const feature of [handlePush, handleTimetable, handleMine, handleGrades, handleTelegram, handleProblemReports, handleProfile, handleMsg, handleAssistant]) {
+    const res = await feature(request, env, ctx);
+    if (res) return res;
+  }
   if (!env.LECTURES) {
     const path = new URL(request.url).pathname;
     if (path.endsWith("/api/uploads.js")) {
