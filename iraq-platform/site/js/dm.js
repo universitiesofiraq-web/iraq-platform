@@ -276,7 +276,7 @@
     else log.scrollTop = top;
     observeIncoming();
   }
-  /* نص الرسالة كتلغرام: روابط http/https قابلة للضغط (عناصر DOM فقط)، وإيموجي وحده يظهر كبيراً بلا فقاعة */
+  /* نص الرسالة: روابط http/https قابلة للضغط (عناصر DOM فقط)، وإيموجي وحده يظهر كبيراً بلا فقاعة */
   var URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;
   function appendRich(node, text) {
     var i = 0, mm; text = String(text || ""); URL_RE.lastIndex = 0;
@@ -445,7 +445,7 @@
 
   /* ---------- حقل الكتابة ---------- */
   function grow() { var x = $("msg"); x.style.height = "auto"; x.style.height = Math.min(x.scrollHeight, 140) + "px"; x.style.overflowY = x.scrollHeight > 140 ? "auto" : "hidden"; $("send").classList.toggle("is-empty", !x.value.trim()); }
-  /* الرد والتعديل: شريط فوق حقل الكتابة كتلغرام (✕ يلغيه) */
+  /* الرد والتعديل: شريط فوق حقل الكتابة (✕ يلغيه) */
   var replyTo = null, editing = null;
   function paintBar() {
     var bar = $("dmBar"); bar.textContent = ""; bar.hidden = !replyTo && !editing;
@@ -598,7 +598,7 @@
     bub.addEventListener("touchmove", function (e) {
       var p = e.touches[0], mx = p.clientX - sx, my = p.clientY - sy;
       if (Math.abs(mx) > 8 || Math.abs(my) > 8) { clearTimeout(tm); tm = null; }
-      if (!swiping && !m.pending && mx < -12 && Math.abs(mx) > Math.abs(my) * 1.5) swiping = true; // السحب لليسار للرد كتلغرام
+      if (!swiping && !m.pending && mx < -12 && Math.abs(mx) > Math.abs(my) * 1.5) swiping = true; // السحب لليسار للرد
       if (swiping) { dx = Math.max(mx, -90); box.classList.add("is-swiping"); box.style.setProperty("--sw", dx + "px"); box.style.setProperty("--swp", Math.min(1, Math.abs(dx) / 60)); }
     }, { passive: true });
     ["touchend", "touchcancel"].forEach(function (n) { bub.addEventListener(n, function () {

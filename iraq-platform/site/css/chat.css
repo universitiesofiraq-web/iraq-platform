@@ -64,12 +64,12 @@
 
 .chat-shell { position: relative; }
 
-/* الرسائل: الصفوف بترتيب مادي ثابت (رسائلي يميناً والباقي يساراً كتلغرام) والنص داخل الفقاعة باتجاه اللغة */
+/* الرسائل: الصفوف بترتيب مادي ثابت (رسائلي يميناً والباقي يساراً) والنص داخل الفقاعة باتجاه اللغة */
 .chat-logwrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .chat-log { flex: 1; min-height: 0; position: relative; direction: ltr; display: flex; flex-direction: column; padding: var(--space-3) var(--space-3) var(--space-4); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: var(--pat-ink), var(--tg-wall); background-size: 160px 160px, cover; background-attachment: local, scroll; }
 .chat-day, .chat-unread, .chat-bubble, .chat-blank { direction: ltr; }
 [dir="rtl"] .chat-day, [dir="rtl"] .chat-unread, [dir="rtl"] .chat-bubble, [dir="rtl"] .chat-blank { direction: rtl; }
-/* فاصل التاريخ: حبة شفافة داكنة بنص أبيض، تبقى أعلى القائمة أثناء التمرير (كتلغرام) */
+/* فاصل التاريخ: حبة شفافة داكنة بنص أبيض، تبقى أعلى القائمة أثناء التمرير */
 .chat-day, .chat-older { position: sticky; top: var(--space-1); z-index: 2; align-self: center; margin-block: var(--space-3) var(--space-2); padding: 3px var(--space-3); border-radius: var(--radius-pill); background: var(--tg-pill); color: var(--mx-white); font-size: var(--text-xs); font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); text-transform: capitalize; }
 .chat-older { position: static; font-weight: 500; }
 .chat-older[hidden] { display: none; }
@@ -100,7 +100,7 @@
 .chat-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; font-size: 1rem; }
 .chat-body a { color: var(--tg-accent); text-decoration: none; overflow-wrap: anywhere; unicode-bidi: isolate; }
 .chat-body a:hover { text-decoration: underline; }
-/* رسالة إيموجي فقط: كبيرة بلا فقاعة، والوقت في حبة صغيرة (كتلغرام) */
+/* رسالة إيموجي فقط: كبيرة بلا فقاعة، والوقت في حبة صغيرة */
 .chat-msg.is-emoji .chat-bubble { background: none; box-shadow: none; padding: 0 var(--space-1); }
 .chat-msg.is-emoji .chat-bubble::after { display: none; }
 .chat-msg.is-emoji .chat-name { display: none; }

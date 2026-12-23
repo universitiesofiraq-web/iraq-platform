@@ -70,7 +70,7 @@
     if (want && !it[key]) { it[key] = make(); $("conversation").insertBefore(it[key], it.node); }
     else if (!want && it[key]) { it[key].remove(); it[key] = null; }
   }
-  /* الأسماء والصورة على أول/آخر رسالة في المجموعة (نفس الشخص خلال 5 دقائق في اليوم نفسه) كما في تلغرام */
+  /* الأسماء والصورة على أول/آخر رسالة في المجموعة (نفس الشخص خلال 5 دقائق في اليوم نفسه) */
   function layout() {
     var prev = null;
     items.forEach(function (it) {
@@ -125,7 +125,7 @@
     else if (!fresh) badgeUpdate();
     return it;
   }
-  /* نص الرسالة كتلغرام: روابط http/https قابلة للضغط (عناصر DOM فقط)، وإيموجي وحده يظهر كبيراً بلا فقاعة */
+  /* نص الرسالة: روابط http/https قابلة للضغط (عناصر DOM فقط)، وإيموجي وحده يظهر كبيراً بلا فقاعة */
   var URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;
   function appendRich(node, text, at) {
     function put(s) { MsgX.atText(node, s, at, me && me.id); }
@@ -744,7 +744,7 @@
       if (r.status !== 200) return r;
       roomsAt = Date.now();
       var sig = JSON.stringify(r.j.items || []), rq = r.j.requests || [], rs = JSON.stringify(rq);
-      if (sig !== roomSig) { roomSig = sig; rooms = r.j.items || []; renderRooms(); var cur = roomOf(room); if (cur) paintMute(cur); }
+      if (sig !== roomSig) { roomSig = sig; rooms = r.j.items || []; renderRooms(); if (myProfile) $("profileBanner").hidden = !!rooms.length; var cur = roomOf(room); if (cur) paintMute(cur); }
       if (rs !== reqSig) {
         reqSig = rs; var LBL = { pending: "بانتظار الموافقة", rejected: "رُفض الطلب", revoked: "سُحبت العضوية" }, ul = $("requestList"); ul.textContent = "";
         rq.forEach(function (x) { ul.appendChild(raw("li", "", x.name + " — " + t(LBL[x.status] || ""))); }); ul.hidden = !rq.length;
@@ -909,7 +909,7 @@
       }
       box.appendChild(document.createTextNode(" "));
       var a = el("a", "", p ? "تغيير مرحلتي المسجّلة" : "سجّل قسمك ومرحلتك"); a.href = "join.html"; box.appendChild(a);
-      box.hidden = false; if (!rooms.length && roomsAt) renderRooms();
+      box.hidden = !!rooms.length; if (!rooms.length && roomsAt) renderRooms(); // التنبيه فقط عند عدم وجود مجموعة
     }).catch(function () { /* اختياري */ });
   }
   function hideSplash() { var sp = $("chatSplash"); if (!sp) return; sp.classList.add("dfa-out"); setTimeout(function () { sp.remove(); }, 300); }

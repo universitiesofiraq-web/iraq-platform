@@ -16,9 +16,9 @@
   --pat-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%2314307A' stroke-opacity='.1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 24c6-3 11-3 16 1 5-4 10-4 16-1v18c-6-3-11-3-16 1-5-4-10-4-16-1zM34 25v18'/%3E%3Cpath d='M104 40l20-20 6 6-20 20-8 2z'/%3E%3Cpath d='M22 108l18-8 18 8-18 8zM29 112v9c7 5 15 5 22 0v-9'/%3E%3Ccircle cx='122' cy='112' r='12'/%3E%3Cpath d='M122 104v8l6 4M78 74l2.500 5 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8zM74 138h14'/%3E%3C/svg%3E");
 }
 :root[data-theme="dark"] :is(.mx-page, .mx-sheet, .mx-comp, .mx-view, .mx-toast) {
-  --cb-in: #1A2856; --cb-out: #25459C; --cb-out-ink: #F1F5FF; --cb-meta: #A3B1D1; --cb-meta-out: #C3D3FF; --cb-tick: #C3D3FF; --cb-seen: #F0C766;
-  --cq-out: rgba(255, 255, 255, .12); --cq-in: rgba(110, 151, 255, .14); --tg-pill: rgba(5, 12, 32, .62); --tg-strip: rgba(17, 28, 63, .9);
-  --mx-float: 0 8px 32px rgba(0, 0, 0, .5); --tg-wall: linear-gradient(160deg, #0A1330, #0C1A42 60%, #0A1330);
+  --cb-in: var(--ds-surface-2); --cb-out: #25459C; --cb-out-ink: #F1F5FF; --cb-meta: #A3B1D1; --cb-meta-out: #C3D3FF; --cb-tick: #C3D3FF; --cb-seen: #F0C766;
+  --cq-out: rgba(255, 255, 255, .12); --cq-in: rgba(110, 151, 255, .14); --tg-pill: rgba(5, 12, 32, .62); --tg-strip: var(--ds-surface);
+  --mx-float: 0 8px 32px rgba(0, 0, 0, .5); --tg-wall: linear-gradient(var(--ds-bg), var(--ds-bg));
   --pat-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%239DB8FF' stroke-opacity='.07' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 24c6-3 11-3 16 1 5-4 10-4 16-1v18c-6-3-11-3-16 1-5-4-10-4-16-1zM34 25v18'/%3E%3Cpath d='M104 40l20-20 6 6-20 20-8 2z'/%3E%3Cpath d='M22 108l18-8 18 8-18 8zM29 112v9c7 5 15 5 22 0v-9'/%3E%3Ccircle cx='122' cy='112' r='12'/%3E%3Cpath d='M122 104v8l6 4M78 74l2.500 5 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8zM74 138h14'/%3E%3C/svg%3E");
 }
 /* فقاعتي ملوّنة: لون التفاعل داخلها يتبع لون بياناتها ليبقى مقروءاً */

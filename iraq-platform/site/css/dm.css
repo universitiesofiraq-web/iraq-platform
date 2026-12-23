@@ -106,7 +106,7 @@
 .dm-txt:dir(rtl) .dm-meta { margin-left: 0; margin-right: var(--space-3); }
 .dm-txt:dir(ltr) .dm-meta { margin-right: 0; margin-left: var(--space-3); }
 .dm-edited { font-style: italic; margin-inline-end: 2px; }
-/* اقتباس الرد داخل الفقاعة: شريط ملوّن واسم ونص سطر واحد (كتلغرام) */
+/* اقتباس الرد داخل الفقاعة: شريط ملوّن واسم ونص سطر واحد */
 .dm-quote { display: grid; gap: 0; width: 100%; min-width: 140px; margin-bottom: var(--space-1); padding: 3px var(--space-2); border: 0; border-inline-start: 3px solid var(--tg-accent); border-radius: 6px; background: var(--cq-in); color: inherit; font: inherit; text-align: start; line-height: 1.3; cursor: pointer; }
 .dm-msg.is-mine .dm-quote { border-inline-start-color: var(--cb-meta-out); background: var(--cq-out); }
 .dm-quote strong { font-size: var(--text-sm); font-weight: 600; color: var(--tg-accent); }
@@ -225,4 +225,6 @@
   .dm-wrap:has(> .dm-app[data-view="thread"]) { position: fixed; inset-inline: 0; top: var(--app-top, 0px); height: 100vh; height: var(--app-h, 100dvh); }
   .dm-form { flex: none; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 480px) { .dm-new-t { display: none; } .dm-new { width: 44px; padding: 0; justify-content: center; } }
+@media (max-width: 480px), (min-width: 901px) { .dm-new-t { display: none; } .dm-new { width: 44px; padding: 0; justify-content: center; } }
+.dm-row.is-active .dm-tick { color: var(--tg-on); }
+.dm-side-title { white-space: nowrap; }
