@@ -17,6 +17,7 @@ for (const id of [1, 2, 3, 5, 6, 8]) signedRequest(sql, "/", id);
 const today = (i) => new Date(Date.now() + 108e5 - i * 864e5).toISOString().slice(0, 10);
 for (const [i, a, b] of [[0, 1500, 600], [1, 4200, 1800], [3, 900, 0], [6, 5400, 3000], [12, 2400, 1200]]) sql.prepare("INSERT INTO user_activity VALUES (3,?,?,?,?)").run(today(i), a, b, Date.now() - i * 864e5);
 sql.exec(`INSERT INTO problem_reports (user_id,name,category,body,page,university_id,college_id,department_id,stage_id,created_at) VALUES (3,'طالب أول','content','ملف المحاضرة الثالثة لا يفتح','/course.html?id=s11',1,1,1,11,${Date.now() - 36e5}),(5,'طالب ثان','staff','شكوى سرية','/chat.html',2,2,2,21,${Date.now() - 72e5});`);
+sql.prepare("INSERT INTO ai_limit_requests(user_id,day_key,note,status,created_at) VALUES(3,'2026-01-01','عندي امتحان غداً','open',?)").run(Date.now());
 sql.exec("UPDATE sessions SET expires_at=" + (Date.now() + 864e5));
 const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]), b64 = (b) => Buffer.from(b).toString("base64url");
 const env = { DB, ADMIN_EMAILS: "owner@example.test", VAPID_PUBLIC_KEY: b64(await crypto.subtle.exportKey("raw", kp.publicKey)), VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey("jwk", kp.privateKey)).d };

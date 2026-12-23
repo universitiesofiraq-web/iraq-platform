@@ -126,7 +126,7 @@ async function reconcile(env, scope) {
   return { added: fresh.length, removed: gone.length, updated: moved.length };
 }
 
-async function indexOne(env, scope, deps, doc, now) {
+export async function indexOne(env, scope, deps, doc, now) {
   const f = scope.files.get(doc.file_id), key = "d" + scope.ctx.department_id;
   // حجز الملف حتى لا تقرأه نسختان من الخادم معاً
   const got = await env.DB.prepare("UPDATE ai_index_files SET status='working', next_try_at=? WHERE file_id=? AND status IN ('pending','retry')").bind(now + 10 * 60000, doc.file_id).run();

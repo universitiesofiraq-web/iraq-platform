@@ -93,6 +93,16 @@ body.ai-modal-open { overflow: hidden; }
 .ai-mi-t small { color: var(--color-muted); font-size: var(--text-xs); }
 .ai-mi-danger, .ai-mi-danger .ai-ico { color: var(--color-danger); }
 .ai-mi-danger.is-confirm { background: var(--color-danger-soft); }
+.ai-mi-t { flex: 1; min-width: 0; }
+.ai-mi .ai-mi-end { width: 18px; height: 18px; }
+.ai-mi[aria-checked="true"], .ai-mi[aria-checked="true"] .ai-ico { color: var(--color-secondary-ink); font-weight: 600; }
+/* سهم الدخول إلى صفحة داخل القائمة وسهم الرجوع منها: مع اتجاه الصفحة */
+[dir="ltr"] .ai-mi-go, [dir="rtl"] .ai-mi-prev { transform: scaleX(-1); }
+.ai-menu .ai-mi { min-height: 46px; }
+.ai-mi-back { border-block-end: 1px solid var(--color-border); border-end-start-radius: 0; border-end-end-radius: 0; }
+.ai-menu-sep { height: 1px; margin: var(--space-1) var(--space-3); background: var(--color-border); }
+.ai-admin { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-muted); font: inherit; font-size: var(--text-sm); text-align: start; cursor: pointer; }
+.ai-admin:hover { background: var(--color-surface-alt); color: var(--color-text); }
 .ai-menu-h { margin: var(--space-2) var(--space-3) 2px; color: var(--color-muted); font-size: var(--text-xs); font-weight: 600; }
 
 /* ---------- المحادثة ---------- */
@@ -223,6 +233,11 @@ body.ai-modal-open { overflow: hidden; }
 .ai-app .ai-err { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); align-self: stretch; padding: var(--space-3) var(--space-4); border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-text); font-size: var(--text-sm); line-height: 1.7; }
 .ai-err > .ai-ico { color: var(--color-danger); }
 .ai-err-t { flex: 1; min-width: 12em; }
+/* طلب زيادة حد الأسئلة داخل بطاقة «انتهت حصتك» */
+.ai-limit-req { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-block-start: var(--space-2); border-block-start: 1px solid color-mix(in srgb, var(--color-danger) 20%, transparent); }
+.ai-limit-btn { min-height: 44px; border-color: var(--color-secondary); background: var(--color-surface); font-weight: 600; }
+.ai-limit-btn:disabled { opacity: .6; cursor: default; }
+.ai-limit-st { flex: 1; min-width: 14em; margin: 0; color: var(--color-muted); font-size: var(--text-xs); line-height: 1.7; }
 .ai-retry { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-xs); cursor: pointer; }
 .ai-retry .ai-ico { width: 15px; height: 15px; }
 .ai-retry:hover { border-color: var(--color-secondary); }
@@ -329,7 +344,7 @@ body.ai-modal-open { overflow: hidden; }
 .ai-pic-x { position: absolute; inset-block-start: -6px; inset-inline-end: -6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font-size: 12px; line-height: 1; cursor: pointer; }
 
 /* قائمة الأدوات واختيار المحاضرة */
-.ai-menu { position: absolute; inset-block-end: 116px; inset-inline-start: max(var(--space-4), calc(50% - var(--ai-col) / 2 + var(--space-4))); width: min(320px, calc(100% - 2 * var(--space-4))); max-height: calc(100% - 140px); overflow-y: auto; animation: ai-pop .18s ease-out; }
+.ai-menu { position: absolute; inset-block-end: var(--ai-menu-b, 116px); inset-inline-start: max(var(--space-4), calc(50% - var(--ai-col) / 2 + var(--space-4))); width: min(320px, calc(100% - 2 * var(--space-4))); max-height: calc(100% - var(--ai-menu-b, 116px) - 58px); overflow-y: auto; animation: ai-pop .18s ease-out; }
 .ai-menu[hidden], .ai-pickbox[hidden] { display: none; }
 .ai-pickbox { position: absolute; inset: auto var(--space-3) 110px; z-index: 30; display: flex; flex-direction: column; max-width: calc(var(--ai-col) - 2 * var(--space-4)); max-height: 70%; margin-inline: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 12px 40px color-mix(in srgb, var(--ai-ink) 16%, transparent); animation: ai-pop .18s ease-out; }
 .ai-pick-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-block-end: 1px solid var(--color-border); }
@@ -356,7 +371,7 @@ body.ai-modal-open { overflow: hidden; }
 @media (max-width: 600px) {
   .ai-app .ai-log { padding-inline: var(--space-4); gap: var(--space-5); }
   .ai-dock { padding-inline: var(--space-2); }
-  .ai-menu { inset-block-end: 108px; inset-inline-start: var(--space-2); }
+  .ai-menu { inset-inline-start: var(--space-2); }
   .ai-pickbox { inset-inline: var(--space-2); }
   .ai-app .ai-user { max-width: 90%; }
   .ai-app .ai-input { font-size: 16px; } /* iOS لا يكبّر الصفحة عند الكتابة */
@@ -365,8 +380,10 @@ body.ai-modal-open { overflow: hidden; }
   .ai-start { margin-block-start: var(--space-4); gap: var(--space-4); }
 }
 
-/* صفحة المساعد الكاملة */
-body.ai-page { margin: 0; padding: 0; background: var(--color-bg); overflow: hidden; }
+/* صفحة المساعد الكاملة: مثبتة على الجزء الظاهر من الشاشة (--app-h و--app-top من js/assistant-page.js)،
+   فلا تُزاح ولا تزحف عند فتح لوحة المفاتيح */
+html:has(> body.ai-page) { scroll-behavior: auto; background: var(--color-bg); }
+body.ai-page { position: fixed; inset-inline: 0; top: var(--app-top, 0px); height: 100vh; height: var(--app-h, 100dvh); margin: 0; padding: 0; background: var(--color-bg); overflow: hidden; }
 
 /* الحركة */
 @keyframes ai-rise { from { opacity: 0; transform: translateY(8px); } }
@@ -442,8 +459,12 @@ body.ai-page { margin: 0; padding: 0; background: var(--color-bg); overflow: hid
 .ai-save .btn { min-height: 34px; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-xs); }
 .ai-cite-w { white-space: nowrap; }
 
+/* وضع المعرفة الحالي تحت مربع السؤال: ظاهر دائماً، والضغط يفتح القائمة */
+.ai-app .ai-mode { display: block; margin: var(--space-2) auto 0; padding: 4px 12px; min-height: 32px; border: 1px solid var(--color-border, rgba(0,0,0,.12)); border-radius: 999px; background: transparent; color: var(--color-muted); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+.ai-app .ai-mode:hover, .ai-app .ai-mode:focus-visible { color: var(--color-text, inherit); border-color: currentColor; }
+.ai-app .ai-mode[hidden] { display: none; }
+
 /* ---------- تسجيل الدخول، الخريطة الذهنية، ونافذتا «درجاتي» و«قسمي» (js/assistant-more.js) ---------- */
-body.ai-page { margin: 0; padding: 0; overflow: hidden; background: var(--color-bg); }
 .ai-signin { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-secondary-ink); font-weight: 600; }
 .ai-map { display: grid; gap: var(--space-3); }
 .ai-branch { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-inline-start: 4px solid var(--h-ink, var(--color-secondary)); border-radius: var(--radius-md); background: var(--color-surface); }

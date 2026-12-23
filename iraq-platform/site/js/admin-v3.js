@@ -942,7 +942,7 @@ async function showCenter(view, scope) {
     ["نشاط الطلبة", "admin.html?" + new URLSearchParams({ view: "accounts", ...scope })], ["بلاغات المشكلات", "admin.html?" + new URLSearchParams({ view: "problems", ...scope })],
     ...(me.admin ? [["الإدارة العامة", "admin.html"]] : [])],
     { accounts: me.admin && !scope ? "الحسابات" : "نشاط الطلبة", problems: "بلاغات المشكلات", log: "سجل الإدارة والإشعارات" }[view]);
-  const center = await import("./admin-center.js?v=1");
+  const center = await import("./admin-center.js?v=2");
   await center.show(view, scope, { api, element, link, button, field, empty, number, date, confirmAction, showNotice, me,
     content: $("content"), title: $("title"), description: $("description"), actions: $("page-actions") });
 }

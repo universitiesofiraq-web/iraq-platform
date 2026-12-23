@@ -44,6 +44,13 @@ try:
     g.click(".ac-x"); g.fill(".ac-tools input", "لاشيء"); g.wait_for_timeout(700); ok("حالة فارغة", "لا حساب يطابق" in g.inner_text(".ac-list")); g.fill(".ac-tools input", ""); g.wait_for_timeout(700)
     g.locator(".ac-places select").first.select_option("2"); g.wait_for_timeout(700); ok("تصفية بالجامعة", g.locator(".ac-row").count() == 1 and g.locator(".ac-places select").count() == 2); c.close()
     c, g = ctx(1, "/admin.html?view=accounts", ".ac-row"); g.route("**/center/accounts*", lambda r: r.abort()); g.select_option("select[aria-label='الصفة']", "student"); g.wait_for_selector("text=إعادة المحاولة"); g.unroute("**/center/accounts*"); g.click("text=إعادة المحاولة"); g.wait_for_selector(".ac-row"); ok("خطأ ثم إعادة المحاولة", True); c.close()
+    # حدود أسئلة المساعد: طلب ينتظر القرار، وحد خاص من نافذة الحساب
+    c, g = ctx(1, "/admin.html?view=accounts", ".ac-row")
+    g.wait_for_selector("text=طلبات زيادة أسئلة المساعد"); ok("طلب الزيادة يظهر للمشرف", "عندي امتحان غداً" in g.inner_text("#content") and fits(g)); shot(g, "limit-request", True)
+    g.click("text=اقبل 100"); g.click("#dialog-confirm"); g.wait_for_timeout(900); ok("بعد القبول يختفي الطلب", g.locator("text=طلبات زيادة أسئلة المساعد").count() == 0)
+    g.locator(".ac-row", has_text="student@example.test").click(); g.wait_for_selector(".ac-acts"); g.click(".ac-acts >> text=حد أسئلة المساعد"); g.wait_for_selector("#dialog[open]")
+    ok("نافذة الحد تعرض الحالي", "سؤالاً يومياً" in g.inner_text("#dialog")); g.select_option("#dialog select", "open"); g.click("#dialog-confirm"); g.wait_for_timeout(700)
+    g.click(".ac-acts >> text=حد أسئلة المساعد"); g.wait_for_selector("#dialog[open]"); ok("حُفظ الحد المفتوح", "بلا حد شخصي" in g.inner_text("#dialog")); shot(g, "limit-dialog"); c.close()
     # البلاغات
     c, g = ctx(1, "/admin.html?view=problems", ".ac-rep"); ok("المشرف يرى كل البلاغات", g.locator(".ac-rep").count() == 4 and fits(g)); shot(g, "problems-390", True); n = g.locator(".ac-rep").count()
     g.locator(".ac-rep", has_text="شكوى سرية").get_by_text("رد وإغلاق").click(); g.locator("#dialog textarea").fill("راجعنا الموضوع"); g.click("#dialog-confirm"); g.wait_for_timeout(700); ok("الرد يغلق البلاغ", g.locator(".ac-rep").count() == n - 1); c.close()

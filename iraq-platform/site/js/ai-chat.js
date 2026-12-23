@@ -175,7 +175,100 @@
     "اختر محاضرة أولاً.": ["Choose a lecture first."],
     "يعرف موادك ويذكر المحاضرة والصفحة. قد يخطئ، فراجع الملف.": ["Knows your subjects and cites the lecture and page. It can be wrong, so check the file."],
     "اسأل عن هذا الملف…": ["Ask about this file…"],
-    "يقرأ الملف ويجيب مع رقم الصفحة. قد يخطئ، فراجع الملف.": ["Reads the file and answers with the page number. It can be wrong, so check the file."]
+    "يقرأ الملف ويجيب مع رقم الصفحة. قد يخطئ، فراجع الملف.": ["Reads the file and answers with the page number. It can be wrong, so check the file."],
+    "محاضراتي فقط": ["My lectures only"],
+    "المعرفة الطبية": ["Medical knowledge"],
+    "المعرفة العامة": ["General knowledge"],
+    "محاضراتي + المعرفة الطبية": ["My lectures + medical knowledge"],
+    "محاضراتي + المعرفة العامة": ["My lectures + general knowledge"],
+    "المصدر: ": ["Source: "],
+    "مصدر المعرفة: ": ["Knowledge source: "],
+    "، اضغط للتغيير": [", press to change"],
+    "ما في محاضراتك أولاً، ثم المعرفة الطبية في قسم منفصل": ["Your lectures first, then medical knowledge in a separate section"],
+    "ما في محاضراتك أولاً، ثم المعرفة العامة في قسم منفصل": ["Your lectures first, then general knowledge in a separate section"],
+    "يجيب من المحاضرات المرفوعة فقط، ويقول إن لم يجد": ["Answers from the uploaded lectures only, and says when it finds nothing"],
+    "المعرفة الطبية العامة، بلا بحث في المحاضرات": ["General medical knowledge, without searching lectures"],
+    "معرفة المساعد العامة، بلا بحث في المحاضرات": ["The assistant's general knowledge, without searching lectures"],
+    "من أين يجيب؟": ["Where should answers come from?"],
+    "المصدر ولغة الشرح": ["Source and explanation language"],
+    "رجوع": ["Back"],
+    "ثم اختبار أو بطاقات أو ورقة مذاكرة منها": ["Then a quiz, cards or a study sheet from it"],
+    "جلسة مذاكرة": ["Study session"],
+    "يشرح المحاضرة جزءاً جزءاً، ويختبرك، ويعيد عليك ما أخطأت فيه": ["Explains the lecture part by part, quizzes you, and repeats what you missed"],
+    "هذا الملف صور بلا نص قابل للقراءة، فلا أستطيع بناء جلسة منه.": ["This file is images with no readable text, so I can't build a session from it."],
+    "تعذّرت قراءة الملف.": ["The file couldn't be read."],
+    "الجزء": ["Part"],
+    "الصفحات": ["Pages"],
+    "إلى": ["to"],
+    "الصفحة": ["Page"],
+    "الجزء التالي": ["Next part"],
+    "أنهِ الجلسة": ["End session"],
+    "انتهت جلسة المذاكرة": ["Study session finished"],
+    "الأجزاء": ["Parts"],
+    "أجبت صحيحاً عن": ["Correct answers:"],
+    "هذه الأسئلة التي أخطأت فيها، أجب عنها مرة أخرى:": ["These are the questions you missed. Answer them again:"],
+    "لم تخطئ في أي سؤال في هذه الجلسة.": ["You didn't miss any question in this session."],
+    "راجع كل أخطائي": ["Review all my mistakes"],
+    "تعذّر الاتصال. حاول مرة أخرى.": ["Connection failed. Try again."],
+    "أسئلتك اليوم بلا حد شخصي": ["No personal question limit for you today"],
+    "أُرسل طلبك لزيادة الحد، وينتظر قرار المشرف.": ["Your request for a higher limit was sent and awaits the admin's decision."],
+    "قُبل طلبك: أسئلتك الآن بلا حد شخصي.": ["Request approved: you now have no personal limit."],
+    "قُبل طلبك: صار حدك": ["Request approved: your limit is now"],
+    "سؤالاً يومياً.": ["questions a day."],
+    "لم يُقبل طلب زيادة الحد هذه المرة، ويبقى حدك كما هو.": ["Your request wasn't approved this time; your limit is unchanged."],
+    "اطلب زيادة حد الأسئلة": ["Ask for a higher question limit"],
+    "يصل طلبك إلى المشرف، وهو يقرر. لا يتغير حدك قبل قراره.": ["Your request goes to the admin, who decides. Your limit doesn't change until then."],
+    "أرسل الطلب…": ["Sending the request…"],
+    "تعذر إرسال الطلب، حاول مرة أخرى.": ["The request couldn't be sent. Try again."],
+    "انتهت حصتك اليومية من الأسئلة. عد غداً، أو اطلب من المشرف زيادة حدك.": ["You've used today's questions. Come back tomorrow, or ask the admin for a higher limit."],
+    "انتهت الحصة المجانية للمساعد لهذا اليوم، ويعود حين تتجدد بعد ساعات. الموقع والمحاضرات والملفات تعمل كالعادة.": ["The assistant's free allowance is used up for today and returns in a few hours. The site, lectures and files work as usual."],
+    "أدوات المشرف": ["Admin tools"],
+    "اقرأ الملفات المصوّرة": ["Read scanned files"],
+    "قارن النماذج": ["Compare models"],
+    "العقد والاستهلاك": ["Providers and usage"],
+    "حدود الأسئلة للطلاب": ["Students' question limits"],
+    "من صفحة الحسابات": ["On the accounts page"],
+    "طلبات": ["requests"],
+    "أخطاء": ["errors"],
+    "متوسط": ["average"],
+    "الحد اليومي": ["Daily cap"],
+    "بلغ حده": ["Cap reached"],
+    "لا استهلاك مسجّل اليوم": ["No usage recorded today"],
+    "متوقف مؤقتاً": ["Paused"],
+    "مقارنة النماذج": ["Model comparison"],
+    "أسئلة": ["questions"],
+    "أقارن النماذج…": ["Comparing models…"],
+    "أُوقف": ["Stopped"],
+    "أبطأ من": ["Slower than"],
+    "أخطأ أو لم يُجب": ["Wrong or no answer"],
+    "ث": ["s"],
+    "تستهلك المقارنة من الحصة المجانية لليوم.": ["The comparison uses today's free allowance."],
+    "الملفات المصوّرة": ["Scanned files"],
+    "قراءات اليوم": ["Reads today"],
+    "القراءة غير مفعّلة على الخادم": ["Reading isn't enabled on the server"],
+    "قُرئ وينتظر مراجعتك": ["Read, awaiting your review"],
+    "محفوظ في الفهرس": ["Saved to the index"],
+    "مستبعد": ["Excluded"],
+    "بلا نص": ["No text"],
+    "صفحات الملف": ["File pages"],
+    "قُرئ": ["Read"],
+    "ناقصة": ["Missing"],
+    "شبه فارغة": ["Nearly empty"],
+    "حرفاً": ["characters"],
+    "انقطع قبل النهاية": ["Cut off before the end"],
+    "انتظر…": ["Please wait…"],
+    "القراءة قد تأخذ دقيقة أو دقيقتين": ["Reading can take a minute or two"],
+    "تعذر": ["Failed"],
+    "تعذر الاتصال": ["Connection failed"],
+    "عينة من كل صفحة": ["A sample of each page"],
+    "اقرأ": ["Read"],
+    "اقرأ من جديد": ["Read again"],
+    "احفظ في الفهرس": ["Save to the index"],
+    "استبعد": ["Exclude"],
+    "أوقف الكل: أخرج كل ما قُرئ بالصور من الفهرس": ["Stop all: remove everything read from images from the index"],
+    "اضغط مرة أخرى للتأكيد": ["Press again to confirm"],
+    "يُرسل الملف إلى Google Gemini لقراءته. النص لا يصل للطلاب إلا بعد «احفظ».": ["The file is sent to Google Gemini to be read. Students see the text only after you press Save."],
+    "لا توجد ملفات مصوّرة.": ["No scanned files."]
   };
   function T(s) { var l = lang(), x = STR[s]; return x && l !== "ar" ? x[0] : s; }
 
@@ -189,6 +282,13 @@
   // لغة شرح المساعد: لغة المحادثة نفسها (الأصل)، أو العربية، أو الإنجليزية
   function explainLang() { try { var v = JSON.parse(localStorage.getItem("ms.explain")); return v === "ar" || v === "en" ? v : "auto"; } catch (e) { return "auto"; } }
   function setExplain(v) { if (window.MS && MS.save) MS.save("ms.explain", v); else try { localStorage.setItem("ms.explain", JSON.stringify(v)); } catch (e) { /* لا شيء */ } }
+
+  // مصدر المعرفة (يلتزم به الخادم): محاضراتي، أو المعرفة، أو الاثنان. الاسم «طبية» لطلاب الطب المؤكَّدين فقط
+  function kmode() { try { var v = JSON.parse(localStorage.getItem("ms.kmode")); return v === "source" || v === "medical" ? v : "both"; } catch (e) { return "both"; } }
+  function setKmode(v) { try { localStorage.setItem("ms.kmode", JSON.stringify(v === "source" || v === "medical" ? v : "both")); } catch (e) { /* لا شيء */ } }
+  var KMODE_LABEL = { source: ["محاضراتي فقط", "محاضراتي فقط"], medical: ["المعرفة العامة", "المعرفة الطبية"], both: ["محاضراتي + المعرفة العامة", "محاضراتي + المعرفة الطبية"] };
+  var KMODE_HINT = { source: ["يجيب من المحاضرات المرفوعة فقط، ويقول إن لم يجد", "يجيب من المحاضرات المرفوعة فقط، ويقول إن لم يجد"], medical: ["معرفة المساعد العامة، بلا بحث في المحاضرات", "المعرفة الطبية العامة، بلا بحث في المحاضرات"], both: ["ما في محاضراتك أولاً، ثم المعرفة العامة في قسم منفصل", "ما في محاضراتك أولاً، ثم المعرفة الطبية في قسم منفصل"] };
+  var EXPLAIN_LABEL = { auto: "لغة المحادثة", ar: "العربية", en: "English" };
 
   /* ما يعرفه الخادم عن الطالب: موادّه وملفاتها، وحصته. طلب واحد للصفحة */
   var meP = null;
@@ -385,6 +485,30 @@
     });
   }
 
+  /* هل في السؤال كلمة من الملف؟ «اعد الشرح» و«كمل» لا: نرسل معها صفحات السؤال السابق */
+  function pickHit(pages, question) {
+    var total = pages.reduce(function (n, x) { return n + x.t.length; }, 0);
+    if (total <= BUDGET) return true;
+    var words = String(question || "").toLowerCase().split(/[^a-z0-9؀-ۿ]+/).filter(function (w) { return w.length > 2 && !STOP.test(w); });
+    return pages.some(function (x) { var low = x.t.toLowerCase(); return words.some(function (w) { return low.indexOf(w) !== -1; }); });
+  }
+  /* session-parts: جلسة المذاكرة تمر على الملف أجزاءً متتالية، كل جزء صفحات متجاورة حتى نحو 4500 حرف (أربع صفحات على الأكثر)،
+     والصفحات بلا نص تُتخطى. كل جزء طلب واحد. */
+  function sessionParts(pages, budget, most) {
+    budget = budget || 4500; most = most || 4;
+    var parts = [], cur = [], used = 0;
+    (pages || []).forEach(function (x) {
+      var t = String(x && x.t || "").trim();
+      if (t.length < 40) return;
+      t = t.slice(0, budget);
+      if (cur.length && (used + t.length > budget || cur.length >= most)) { parts.push(cur); cur = []; used = 0; }
+      cur.push({ p: x.p, t: t }); used += t.length;
+    });
+    if (cur.length) parts.push(cur);
+    return parts.slice(0, 40);
+  }
+  /* /session-parts */
+
   /* الصفحات الأقرب للسؤال أولاً حتى سقف الحجم؛ بلا تطابق (سؤال عربي عن ملف إنجليزي) تُرسل كل الصفحات مختصرة بالتساوي */
   var STOP = /^(the|and|for|with|what|which|from|that|this|are|how|why|ما|ماذا|هل|كيف|لماذا|في|من|على|عن|الى|إلى|هو|هي|اشرح|لي)$/i;
   function pickPages(pages, question, whole) {
@@ -504,6 +628,9 @@
     var history = [];
     var current = opts.file ? { url: opts.file, course: opts.courseName || "", courseId: opts.course || null, title: opts.lectureTitle || "" } : null;
     var conv = null, busy = false, ctl = null, picked = null, convs = [], convsLoaded = false, gen = 0;
+    var lastPick = null; // صفحات السؤال السابق من الملف نفسه، لـ«اعد الشرح» و«كمل»
+    // من /me: المساعد المحسَّن (v14) مغلق للبقية حتى يُقاس، و«طبية» لطلاب الطب المؤكَّدين، وأدوات المشرف لمشرف المنصة (والخادم يتحقق دائماً)
+    var v14On = false, medOn = false, adminOn = false;
     // جواب جارٍ ثم «محادثة جديدة» أو فتح محادثة أخرى: نوقفه ولا نترك نتيجته تدخل المحادثة الجديدة
     function dropCurrent() { setQueued(null); if (!busy) return; gen++; if (ctl) ctl.abort(); ctl = null; setBusy(false); }
     var queued = null;
@@ -513,7 +640,7 @@
         queuedBox.appendChild(el("span", "ai-queued-h", T("يُرسل بعد الجواب:")));
         var qt = el("span", "ai-queued-t", queued); qt.dir = "auto"; queuedBox.appendChild(qt);
         var qx = el("button", "ai-queued-x"); qx.type = "button"; qx.setAttribute("aria-label", T("إلغاء السؤال المنتظر")); qx.title = T("إلغاء"); qx.appendChild(ico("close"));
-        qx.addEventListener("click", function () { var back = queued; setQueued(null); if (!input.value.trim()) { input.value = back; grow(); } input.focus(); });
+        qx.addEventListener("click", function () { var back = queued; setQueued(null); if (!input.value.trim()) { input.value = back; grow(); } focusInput(); });
         queuedBox.appendChild(qx);
       }
       queuedBox.hidden = !queued; busyRow.hidden = stop.hidden && queuedBox.hidden;
@@ -539,6 +666,9 @@
     searchWrap.appendChild(search);
     var list = el("div", "ai-convs"); list.setAttribute("role", "list");
     side.appendChild(sideHead); side.appendChild(newBtn); side.appendChild(searchWrap); side.appendChild(list);
+    var adminBtn = el("button", "ai-admin"); adminBtn.type = "button"; adminBtn.hidden = true; adminBtn.appendChild(ico("gauge")); adminBtn.appendChild(el("span", "", T("أدوات المشرف")));
+    adminBtn.addEventListener("click", function (e) { e.stopPropagation(); openSide(false); showMenu(true, e.detail === 0, "admin"); });
+    side.appendChild(adminBtn);
     if (opts.home) {
       var foot = el("div", "ai-side-foot");
       var av = el("span", "ai-av"), nm = el("span", "ai-me"); nm.dir = "auto"; av.hidden = true; foot.appendChild(av); foot.appendChild(nm);
@@ -600,7 +730,12 @@
     var fileIn = el("input"); fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.hidden = true;
     form.appendChild(label); form.appendChild(input); form.appendChild(toolsBtn); form.appendChild(lecChip); form.appendChild(send); form.appendChild(fileIn);
     var note = el("p", "ai-note", T(opts.note || "قد يخطئ المساعد؛ راجع الملف للتأكد."));
-    dock.appendChild(busyRow); dock.appendChild(ctxRow); dock.appendChild(form); dock.appendChild(note);
+    // الوضع الحالي ظاهر دائماً (للمشمولين)، والضغط عليه يفتح القائمة لتغييره
+    var modeBtn = el("button", "ai-mode"); modeBtn.type = "button"; modeBtn.hidden = true;
+    function kLabel(k) { return T(KMODE_LABEL[k][medOn ? 1 : 0]); }
+    function showMode() { modeBtn.textContent = T("المصدر: ") + kLabel(kmode()); modeBtn.setAttribute("aria-label", T("مصدر المعرفة: ") + kLabel(kmode()) + T("، اضغط للتغيير")); }
+    modeBtn.addEventListener("click", function (e) { e.stopPropagation(); if (menu.hidden || view !== "answer") showMenu(true, e.detail === 0, "answer"); else showMenu(false); });
+    dock.appendChild(busyRow); dock.appendChild(ctxRow); dock.appendChild(form); dock.appendChild(modeBtn); dock.appendChild(note);
     main.appendChild(dock);
 
     // قائمة الأدوات (زر +)
@@ -617,7 +752,38 @@
     main.appendChild(jump);
     function jumpShow() { jump.hidden = app.classList.contains("ai-empty") || nearEnd(); }
     jump.addEventListener("click", function () { scroller.scrollTop = scroller.scrollHeight; jumpShow(); });
-    function setQuota(q) { if (!q) return; note.textContent = T("المتبقي اليوم:") + " " + q.remaining + " / " + q.limit; note.classList.toggle("is-quota", q.remaining <= 5); }
+    function setQuota(q) { if (!q) return; if (q.open) { note.textContent = T("أسئلتك اليوم بلا حد شخصي"); note.classList.remove("is-quota"); return; } note.textContent = T("المتبقي اليوم:") + " " + q.remaining + " / " + q.limit; note.classList.toggle("is-quota", q.remaining <= 5); }
+    /* طلب زيادة حد الأسئلة: نص حالته، وزر الطلب حين تنفد الأسئلة. المشرف وحده يقرر */
+    function reqText(r) {
+      if (r.status === "open") return T("أُرسل طلبك لزيادة الحد، وينتظر قرار المشرف.");
+      if (r.status === "approved") return r.open ? T("قُبل طلبك: أسئلتك الآن بلا حد شخصي.") : T("قُبل طلبك: صار حدك") + " " + r.granted + " " + T("سؤالاً يومياً.");
+      return T("لم يُقبل طلب زيادة الحد هذه المرة، ويبقى حدك كما هو.");
+    }
+    function limitAsk(m, j) {
+      if (!j.request && !j.can_request) return;
+      var box = el("div", "ai-limit-req"); box.dir = "auto";
+      if (j.request && !j.can_request) { box.appendChild(el("p", "ai-limit-st", reqText(j.request))); m.appendChild(box); return; }
+      var b = el("button", "ai-chip ai-limit-btn", T("اطلب زيادة حد الأسئلة")); b.type = "button";
+      var st = el("p", "ai-limit-st", T("يصل طلبك إلى المشرف، وهو يقرر. لا يتغير حدك قبل قراره."));
+      b.addEventListener("click", function () {
+        b.disabled = true; st.textContent = T("أرسل الطلب…");
+        fetch("api/assistant/limit-request", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })
+          .then(function (r) { return r.json().catch(function () { return {}; }); })
+          .then(function (r) {
+            if (r && r.ok && r.request) { b.remove(); st.textContent = reqText(r.request); }
+            else { b.disabled = false; st.textContent = (r && r.message) || T("تعذر إرسال الطلب، حاول مرة أخرى."); }
+          }, function () { b.disabled = false; st.textContent = T("تعذر الاتصال، تحقق من الإنترنت."); });
+      });
+      box.appendChild(b); box.appendChild(st); m.appendChild(box);
+    }
+    // قرار المشرف في طلب حديث: يظهر سطراً تحت مربع الكتابة مرة واحدة
+    function showRequest(r) {
+      var key = "ms.aiLimitSeen", seen = ""; try { seen = localStorage.getItem(key) || ""; } catch (e) { /* خاص */ }
+      if (r.status === "open" || (r.handled_at && r.handled_at > Date.now() - 3 * 864e5 && seen !== String(r.id))) {
+        note.textContent = reqText(r); note.classList.toggle("is-quota", r.status === "refused");
+        if (r.status !== "open") try { localStorage.setItem(key, String(r.id)); } catch (e) { /* خاص */ }
+      }
+    }
     function hasLecture() { return !!(current || opts.context); }
     function showHero(on) { hero.hidden = !on; starters.hidden = !on; app.classList.toggle("ai-empty", on); if (on) drawRecent(); }
     /* آخر المحادثات في شاشة البداية: تكمل من حيث توقفت بضغطة */
@@ -756,13 +922,13 @@
     }
     function newChat() {
       dropCurrent();
-      conv = null; history = []; log.textContent = ""; titleEl.textContent = "";
+      conv = null; history = []; lastPick = null; log.textContent = ""; titleEl.textContent = "";
       showHero(true); markOn(); setUrl(); openSide(false);
-      input.focus();
+      focusInput();
     }
     newBtn.addEventListener("click", newChat); newTop.addEventListener("click", newChat);
     function openConv(id, title) {
-      dropCurrent();
+      dropCurrent(); lastPick = null;
       var mine = ++gen;
       openSide(false);
       return fetch("api/assistant/conversations/" + encodeURIComponent(id), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
@@ -805,51 +971,309 @@
       if (!m.ok) { if (m.message) note.textContent = T(m.message); return; }
       if (m.name) { hello.textContent = hi + T("، ") + m.name; if (opts.home) { av.textContent = m.name.charAt(0); av.hidden = false; nm.textContent = m.name; } }
       if (!m.ready) { note.textContent = T("المساعد غير مفعّل بعد على الخادم."); note.classList.add("is-quota"); }
-      else if (m.quota.remaining <= 5) setQuota(m.quota);
+      else if (m.quota.open || m.quota.remaining <= 5) setQuota(m.quota);
+      v14On = !!m.v14; medOn = !!m.medConfirmed; adminOn = !!m.admin;
+      adminBtn.hidden = !adminOn; modeBtn.hidden = !v14On; showMode();
+      if (m.request) showRequest(m.request);
       if (!m.stage && opts.picker) { var a = el("a", "", T("أكمل قسمك ومرحلتك ليعرف المساعد موادك")); a.href = "index.html"; sub.textContent = ""; sub.appendChild(a); }
       if (opts.picker) { files = lectureFiles(m); privateFiles().then(function (p) { files = files.concat(p); }); }
     });
     function signIn(box) { box.textContent = ""; var a = el("a", "ai-signin", T("سجّل الدخول لتستخدم المساعد الذكي")); a.href = "login.html?next=" + encodeURIComponent(opts.back || location.pathname.split("/").pop() + location.search); box.appendChild(a); }
     function menuHead(text) { menu.appendChild(el("div", "ai-menu-h", T(text))); }
-    function menuItem(icon, label, hint, fn, enabled) {
-      var b = el("button", "ai-mi"); b.type = "button"; b.setAttribute("role", "menuitem");
+    /* القائمة قصيرة: ما يُستعمل الآن فقط، والباقي في صفحتين داخلها («مذاكرتي» والمصدر واللغة).
+       لا صفوف معطّلة: أدوات المحاضرة تظهر بعد اختيارها. أدوات المشرف من زرها في القائمة الجانبية وحدها. */
+    var view = "";
+    function menuItem(icon, label, hint, fn, o) {
+      o = o || {};
+      var b = el("button", "ai-mi"); b.type = "button"; b.setAttribute("role", o.checked == null ? "menuitem" : "menuitemradio");
       b.appendChild(ico(icon));
-      var tx = el("span", "ai-mi-t"); tx.appendChild(el("span", "", T(label))); if (hint && enabled === false) tx.appendChild(el("small", "", T(hint))); else if (hint) b.title = T(hint);
+      var tx = el("span", "ai-mi-t"); tx.appendChild(el("span", "", T(label))); if (o.sub) tx.appendChild(el("small", "", o.sub)); if (hint) b.title = T(hint);
       b.appendChild(tx);
-      b.disabled = enabled === false;
-      b.addEventListener("click", function () { showMenu(false); fn(); });
+      if (o.checked != null) { b.setAttribute("aria-checked", o.checked ? "true" : "false"); if (o.checked) { var ck = ico("check"); ck.classList.add("ai-mi-end"); b.appendChild(ck); } }
+      if (o.open) { var ar = ico("arrow"); ar.classList.add("ai-mi-end", "ai-mi-go"); b.appendChild(ar); }
+      b.addEventListener("click", function (e) {
+        if (o.open) { e.stopPropagation(); showMenu(true, e.detail === 0, o.open); return; } // تبقى مفتوحة وتنتقل إلى الصفحة الداخلية
+        showMenu(false); fn();
+      });
       menu.appendChild(b);
       return b;
     }
+    function menuBack(title) {
+      var b = el("button", "ai-mi ai-mi-back"); b.type = "button"; b.setAttribute("role", "menuitem"); b.setAttribute("aria-label", T("رجوع"));
+      var ar = ico("arrow"); ar.classList.add("ai-mi-prev"); b.appendChild(ar); b.appendChild(el("strong", "", T(title)));
+      b.addEventListener("click", function (e) { e.stopPropagation(); showMenu(true, e.detail === 0); });
+      menu.appendChild(b);
+    }
     function buildMenu() {
       menu.textContent = "";
+      if (view === "study") return studyMenu();
+      if (view === "answer") return answerMenu();
+      if (view === "admin" && adminOn) return adminMenu();
       var lec = hasLecture();
-      if (files.length) menuItem("book", current ? "غيّر المحاضرة" : "اختر محاضرة", "يجيب من ملفها مع رقم الصفحة", openPicker);
-      menuItem("image", "أرفق صورة", "سؤال امتحان أو شكل أو جدول", function () { fileIn.click(); });
-      menuHead("من المحاضرة");
-      if (opts.page && lec) menuItem("book", "اشرح الصفحة التي أمامي", "", askPage);
-      menuItem("quiz", "اختبرني من المحاضرة", lec ? "" : "اختر محاضرة أولاً", function () { ask(T("اصنع 5 أسئلة اختيار من متعدد من هذه المحاضرة."), "quiz"); }, lec);
-      menuItem("cards", "بطاقات مراجعة", lec ? "" : "اختر محاضرة أولاً", function () { ask(T("اصنع 8 بطاقات مراجعة من هذه المحاضرة."), "cards"); }, lec);
-      menuItem("sheet", "ورقة مذاكرة", lec ? "المصطلح والنطق والشرح وحيلة الحفظ" : "اختر محاضرة أولاً", function () { ask(T("اكتب لي ورقة مذاكرة لهذه المحاضرة."), "sheet"); }, lec);
-      menuItem("map", "خريطة ذهنية", lec ? "" : "اختر محاضرة أولاً", function () { ask(T("ارسم لي خريطة ذهنية لهذه المحاضرة."), "map"); }, lec);
-      menuHead("لغة الشرح");
-      var ex = explainLang();
-      [["auto", "لغة المحادثة"], ["ar", "العربية"], ["en", "English"]].forEach(function (x) { menuItem(ex === x[0] ? "check" : "chat", x[1], "", function () { setExplain(x[0]); }).setAttribute("aria-checked", ex === x[0] ? "true" : "false"); });
-      menuHead("مذاكرتي");
-      menuItem("mistakes", "راجع أخطائي", "الأسئلة التي أخطأت فيها", reviewMistakes);
-      if (opts.picker) {
-        menuItem("plan", "خطة مذاكرة للمادة", "تغطي كل المحاضرات حتى الامتحان", function () {
-          ask(current ? T("ابنِ لي خطة مذاكرة تغطي كل محاضرات مادة") + " " + current.course + " " + T("حتى الامتحان.") : T("ابنِ لي خطة مذاكرة تغطي كل محاضرات موادي حتى الامتحان."), "ask", { noFile: true });
-        });
-        menuItem("past", "أسئلة الأساتذة السابقة", "ماذا يُسأل عادة", function () {
-          ask(current ? T("ماذا يسأل الأساتذة عادة في مادة") + " " + current.course + T("؟") : T("ماذا يسأل الأساتذة عادة في موادي؟"), "ask", { noFile: true });
-        });
-        menuItem("today", "ماذا أراجع اليوم؟", "", function () { ask(T("ماذا أراجع اليوم؟"), "ask", { noFile: true }); });
-        if (window.AIMore) {
-          menuItem("gauge", "سجل درجاتي", "تكتبها أنت، ويراها المساعد معك فقط", function () { AIMore.grades(root); });
-          menuItem("sheet", "معلومات قسمي", "ملاحظات القسم وفهرس المحاضرات", function () { AIMore.dept(root); });
-        }
+      if (lec) {
+        if (opts.page) menuItem("book", "اشرح الصفحة التي أمامي", "", askPage);
+        menuItem("quiz", "اختبرني من المحاضرة", "", function () { ask(T("اصنع 5 أسئلة اختيار من متعدد من هذه المحاضرة."), "quiz"); });
+        menuItem("cards", "بطاقات مراجعة", "", function () { ask(T("اصنع 8 بطاقات مراجعة من هذه المحاضرة."), "cards"); });
+        menuItem("sheet", "ورقة مذاكرة", "المصطلح والنطق والشرح وحيلة الحفظ", function () { ask(T("اكتب لي ورقة مذاكرة لهذه المحاضرة."), "sheet"); });
+        menuItem("map", "خريطة ذهنية", "", function () { ask(T("ارسم لي خريطة ذهنية لهذه المحاضرة."), "map"); });
+        if (current && v14On) menuItem("plan", "جلسة مذاكرة", "يشرح المحاضرة جزءاً جزءاً، ويختبرك، ويعيد عليك ما أخطأت فيه", startSession);
+        menu.appendChild(el("div", "ai-menu-sep"));
       }
+      if (files.length) menuItem("book", current ? "غيّر المحاضرة" : "اختر محاضرة", "يجيب من ملفها مع رقم الصفحة", openPicker, { sub: lec ? "" : T("ثم اختبار أو بطاقات أو ورقة مذاكرة منها") });
+      menuItem("image", "أرفق صورة", "سؤال امتحان أو شكل أو جدول", function () { fileIn.click(); });
+      if (opts.picker) menuItem("plan", "مذاكرتي", "", null, { open: "study" });
+      else menuItem("mistakes", "راجع أخطائي", "الأسئلة التي أخطأت فيها", reviewMistakes);
+      menuItem("chat", v14On ? "المصدر ولغة الشرح" : "لغة الشرح", "", null, { open: "answer", sub: T(EXPLAIN_LABEL[explainLang()]) });
+    }
+    function studyMenu() {
+      menuBack("مذاكرتي");
+      menuItem("today", "ماذا أراجع اليوم؟", "", function () { ask(T("ماذا أراجع اليوم؟"), "ask", { noFile: true }); });
+      menuItem("mistakes", "راجع أخطائي", "الأسئلة التي أخطأت فيها", reviewMistakes);
+      menuItem("plan", "خطة مذاكرة للمادة", "تغطي كل المحاضرات حتى الامتحان", function () {
+        ask(current ? T("ابنِ لي خطة مذاكرة تغطي كل محاضرات مادة") + " " + current.course + " " + T("حتى الامتحان.") : T("ابنِ لي خطة مذاكرة تغطي كل محاضرات موادي حتى الامتحان."), "ask", { noFile: true });
+      });
+      menuItem("past", "أسئلة الأساتذة السابقة", "ماذا يُسأل عادة", function () {
+        ask(current ? T("ماذا يسأل الأساتذة عادة في مادة") + " " + current.course + T("؟") : T("ماذا يسأل الأساتذة عادة في موادي؟"), "ask", { noFile: true });
+      });
+      if (window.AIMore) {
+        menuItem("gauge", "سجل درجاتي", "تكتبها أنت، ويراها المساعد معك فقط", function () { AIMore.grades(root); });
+        menuItem("sheet", "معلومات قسمي", "ملاحظات القسم وفهرس المحاضرات", function () { AIMore.dept(root); });
+      }
+    }
+    function answerMenu() {
+      menuBack(v14On ? "المصدر ولغة الشرح" : "لغة الشرح");
+      if (v14On) {
+        menuHead("من أين يجيب؟");
+        ["both", "source", "medical"].forEach(function (k) {
+          menuItem("book", KMODE_LABEL[k][medOn ? 1 : 0], KMODE_HINT[k][medOn ? 1 : 0], function () { setKmode(k); showMode(); }, { checked: kmode() === k });
+        });
+        menuHead("لغة الشرح");
+      }
+      var ex = explainLang();
+      ["auto", "ar", "en"].forEach(function (k) { menuItem("chat", EXPLAIN_LABEL[k], "", function () { setExplain(k); }, { checked: ex === k }); });
+    }
+    /* أدوات المشرف: تُفتح من زرها في القائمة الجانبية، ولا تظهر بين صفوف الطالب. الخادم يرفضها لغير مشرف المنصة */
+    function adminMenu() {
+      menu.appendChild(el("div", "ai-menu-h", T("أدوات المشرف")));
+      menuItem("book", "اقرأ الملفات المصوّرة", "", runOcr);
+      menuItem("gauge", "قارن النماذج", "", runCompare);
+      menuItem("search", "العقد والاستهلاك", "", runNodes);
+      menuItem("mistakes", "حدود الأسئلة للطلاب", "", function () { location.href = "admin.html?view=accounts"; }, { sub: T("من صفحة الحسابات") });
+    }
+    function adminCall(u, method) {
+      return fetch(u, { method: method || "GET", credentials: "same-origin" }).then(function (r) {
+        return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, error: "HTTP " + r.status + " · " + String(t).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) }; } });
+      });
+    }
+    function chipBtn(text, fn) { var c = el("button", "ai-chip", T(text)); c.type = "button"; c.addEventListener("click", fn); return c; }
+    function actRow() { var row = el("div", "ai-acts"); row.style.flexWrap = "wrap"; row.style.gap = "6px"; row.style.marginInlineStart = "0"; return row; }
+    function sec(ms) { return ms == null ? "—" : Math.round(ms / 100) / 10 + " " + T("ث"); }
+    function errText(r) { return String((r && (r.message || r.error)) || "error"); }
+    function runNodes() {
+      if (busy) return;
+      showHero(false);
+      var b = add("ai-bot", T("جارٍ التحميل…"));
+      adminCall("api/assistant/nodes").then(function (j) {
+        b.textContent = "";
+        if (!j || !j.ok) { fail(b, T("حدث خطأ، حاول مرة أخرى.")); return; }
+        b.appendChild(el("p", "ai-sheet-h", T("العقد والاستهلاك") + " · " + j.day));
+        var ul = el("ul", "ai-eval"); ul.dir = "ltr"; b.appendChild(ul);
+        j.nodes.forEach(function (n) {
+          var li = el("li", n.over ? "is-fail" : "is-pass");
+          li.appendChild(el("p", "ai-eval-q", n.provider + " · " + n.models.join(", ")));
+          li.appendChild(el("small", "", n.over ? T("بلغ حده") + " · " + n.over : T("الحد اليومي") + " " + (n.cap && typeof n.cap === "object" ? Object.keys(n.cap).map(function (k) { return n.cap[k] + " " + k; }).join(" ") : n.cap)));
+          ul.appendChild(li);
+        });
+        if (!j.usage.length) b.appendChild(el("p", "ai-p", T("لا استهلاك مسجّل اليوم")));
+        var ul2 = el("ul", "ai-eval"); ul2.dir = "ltr"; b.appendChild(ul2);
+        j.usage.forEach(function (u) { ul2.appendChild(el("li", "", u.provider + " · " + u.model + " · " + u.requests + " " + T("طلبات") + " · " + u.errors + " " + T("أخطاء") + " · " + T("متوسط") + " " + sec(u.avg_ms))); });
+        (j.cooldown || []).forEach(function (c) { ul2.appendChild(el("li", "is-fail", T("متوقف مؤقتاً") + " · " + c.k + " · " + String(c.until).slice(11, 16) + " UTC")); });
+        toEnd();
+      }, function () { fail(b, T("تعذر الاتصال، تحقق من الإنترنت.")); });
+    }
+    /* مقارنة النماذج: كل نموذج وحده، سؤال معروف الإجابة لكل طلب. النموذج الأبطأ من الحد يُوقف.
+       ?cmp=نموذج1,نموذج2 في رابط الصفحة يقصرها على هذه، و&cmpn=4 على أول أربعة أسئلة */
+    function runCompare() {
+      if (busy) return;
+      showHero(false); setBusy(true);
+      var b = add("ai-bot", T("أقارن النماذج…"));
+      var qs = new URLSearchParams(location.search), only = (qs.get("cmp") || "").split(",").filter(Boolean), cmpn = Number(qs.get("cmpn")) || 0;
+      adminCall("api/assistant/eval").then(function (j) {
+        if (!j || !j.ok) { fail(b, T("حدث خطأ، حاول مرة أخرى.")); return; }
+        var targets = j.targets.filter(function (t) { return !only.length || only.indexOf(t.id) !== -1; }), lim = Math.min(j.list.length, cmpn || j.list.length), slow = j.slow_ms || 30000, i = 0;
+        b.textContent = "";
+        b.appendChild(el("p", "ai-sheet-h", T("مقارنة النماذج") + " · " + lim + " " + T("أسئلة")));
+        b.appendChild(el("small", "", T("تستهلك المقارنة من الحصة المجانية لليوم.")));
+        var ul = el("ul", "ai-eval"); b.appendChild(ul);
+        function nextTarget() {
+          if (i >= targets.length) return Promise.resolve();
+          var tg = targets[i++], k = 0, items = [], stop = "";
+          var li = el("li", "", tg.id + " …"); li.dir = "ltr"; ul.appendChild(li); toEnd();
+          function draw(done) {
+            li.textContent = "";
+            var ok = items.filter(function (x) { return x.correct; }).length, own = items.filter(function (x) { return !x.error; });
+            var avg = own.length ? Math.round(own.reduce(function (n, x) { return n + x.ms; }, 0) / own.length) : null;
+            li.className = done ? (ok >= Math.ceil(lim * 0.75) && !stop ? "is-pass" : "is-fail") : "";
+            li.appendChild(el("p", "ai-eval-q", tg.id + " · " + ok + "/" + items.length + (done ? "" : " …") + " · " + sec(avg)));
+            if (stop) li.appendChild(el("small", "", T("أُوقف") + ": " + stop));
+            var wrong = items.filter(function (x) { return !x.correct; });
+            if (done && wrong.length) { var d = el("small", "", T("أخطأ أو لم يُجب") + ": " + wrong.map(function (x) { return x.id + (x.error ? " (" + x.error + ")" : x.wrong ? " (" + x.wrong.join(", ") + ")" : x.letter ? " (" + x.letter + ")" : ""); }).join(", ")); d.dir = "auto"; li.appendChild(d); }
+          }
+          function nextQ() {
+            if (k >= lim || stop) { draw(true); return nextTarget(); }
+            var q = j.list[k++].id;
+            return adminCall("api/assistant/eval?target=" + encodeURIComponent(tg.id) + "&qid=" + encodeURIComponent(q), "POST").then(function (r) {
+              if (!r || !r.ok) { stop = errText(r).slice(0, 200); return nextQ(); }
+              if (r.skipped) { stop = r.skipped; return nextQ(); }
+              items.push(r.item); if (r.item.ms > slow) stop = T("أبطأ من") + " " + sec(slow);
+              draw(false); toEnd();
+              return nextQ();
+            }, function () { stop = T("تعذر الاتصال"); return nextQ(); });
+          }
+          return nextQ();
+        }
+        return nextTarget();
+      }).catch(function () { fail(b, T("تعذر الاتصال، تحقق من الإنترنت.")); })
+        .then(function () { setBusy(false); toEnd(); });
+    }
+    /* قراءة الملفات المصوّرة: كل قراءة طلب واحد ينتظره المشرف. النص لا يصل للطلاب إلا بعد «احفظ».
+       «استبعد» يخرج الملف من الفهرس، و«أوقف الكل» يخرج كل ما قُرئ بالصور. */
+    function ocrState(d) {
+      if (d.staged) return T("قُرئ وينتظر مراجعتك");
+      if (d.error === "ocr_excluded") return T("مستبعد");
+      if (d.status !== "empty") return T("محفوظ في الفهرس") + " · " + d.pages + " " + T("صفحات الملف");
+      return T("بلا نص");
+    }
+    function ocrReportText(r) {
+      var rp = r.report || {};
+      return [T("صفحات الملف") + " " + (rp.filePages != null ? rp.filePages : "—"), T("قُرئ") + " " + rp.pagesRead, rp.missing && rp.missing.length ? T("ناقصة") + ": " + rp.missing.join(", ") : "", rp.thin && rp.thin.length ? T("شبه فارغة") + ": " + rp.thin.join(", ") : "", rp.chars + " " + T("حرفاً"), rp.truncated ? T("انقطع قبل النهاية") : "", r.ms != null ? sec(r.ms) : ""].filter(Boolean).join(" · ");
+    }
+    function runOcr() {
+      if (busy) return;
+      showHero(false);
+      var b = add("ai-bot", T("جارٍ التحميل…"));
+      function draw() {
+        return adminCall("api/assistant/kb/ocr").then(function (j) {
+          b.textContent = "";
+          if (!j || !j.ok) { fail(b, T("حدث خطأ، حاول مرة أخرى.")); return; }
+          b.appendChild(el("p", "ai-sheet-h", T("الملفات المصوّرة") + " · " + T("قراءات اليوم") + " " + j.readsToday + "/" + j.cap));
+          b.appendChild(el("small", "", j.ready ? T("يُرسل الملف إلى Google Gemini لقراءته. النص لا يصل للطلاب إلا بعد «احفظ».") : T("القراءة غير مفعّلة على الخادم")));
+          var ul = el("ul", "ai-eval"); b.appendChild(ul);
+          if (!j.docs.length) ul.appendChild(el("li", "", T("لا توجد ملفات مصوّرة.")));
+          j.docs.forEach(function (d) {
+            var li = el("li", d.error === "ocr_excluded" ? "is-fail" : d.status !== "empty" && !d.staged ? "is-pass" : "");
+            var h = el("p", "ai-eval-q", [d.department, d.subject, d.number, d.title].filter(Boolean).join(" · ")); h.dir = "auto"; li.appendChild(h);
+            var st = el("small", "", ocrState(d)); li.appendChild(st);
+            var out = el("div"); li.appendChild(out);
+            var row = actRow(); li.appendChild(row);
+            function act(what, label) {
+              return chipBtn(label, function () {
+                if (busy) return;
+                setBusy(true); st.textContent = T("انتظر…") + (what === "read" ? " " + T("القراءة قد تأخذ دقيقة أو دقيقتين") : "");
+                adminCall("api/assistant/kb/ocr?id=" + encodeURIComponent(d.id) + "&do=" + what, "POST").then(function (r) {
+                  setBusy(false);
+                  if (!r || !r.ok) { st.textContent = T("تعذر") + ": " + errText(r); return; }
+                  if (what !== "read") { draw(); return; }
+                  d.staged = { at: Date.now() };
+                  st.textContent = ocrReportText(r);
+                  var det = el("details"); det.appendChild(el("summary", "", T("عينة من كل صفحة")));
+                  ((r.report && r.report.samples) || []).forEach(function (x) { var pp = el("p", "", (x.p ? T("ص") + " " + x.p + " (" + x.n + "): " : "") + x.head); pp.dir = "auto"; det.appendChild(pp); });
+                  out.textContent = ""; out.appendChild(det); buttons();
+                }, function () { setBusy(false); st.textContent = T("تعذر الاتصال"); });
+              });
+            }
+            function buttons() {
+              row.textContent = "";
+              if (d.staged) { row.appendChild(act("save", "احفظ في الفهرس")); row.appendChild(act("exclude", "استبعد")); if (j.ready) row.appendChild(act("read", "اقرأ من جديد")); }
+              else if (d.status !== "empty") row.appendChild(act("exclude", "استبعد"));
+              else if (j.ready) row.appendChild(act("read", "اقرأ"));
+            }
+            buttons(); ul.appendChild(li);
+          });
+          var off = chipBtn("أوقف الكل: أخرج كل ما قُرئ بالصور من الفهرس", function () {
+            if (off.dataset.sure !== "1") { off.dataset.sure = "1"; off.textContent = T("اضغط مرة أخرى للتأكيد"); return; }
+            adminCall("api/assistant/kb/ocr?do=off", "POST").then(function () { draw(); });
+          });
+          var pr = el("p"); pr.appendChild(off); b.appendChild(pr); toEnd();
+        }, function () { fail(b, T("تعذر الاتصال، تحقق من الإنترنت.")); });
+      }
+      draw();
+    }
+    /* جلسة مذاكرة يقودها المساعد (للمشمولين بالمساعد المحسَّن): يشرح جزءاً من الملف، ثم أسئلة عنه، ثم الجزء التالي.
+       الأخطاء تُحفظ في «راجع أخطائي» كالاختبار العادي، وفي النهاية تُعاد بلا طلب جديد. */
+    function startSession() {
+      if (busy || !current) return;
+      showMenu(false); showHero(false);
+      var file = current;
+      var ub = add("ai-user"); ub.dir = "auto"; ub.appendChild(document.createTextNode(T("جلسة مذاكرة") + ": " + (file.title || "")));
+      var wait = add("ai-bot ai-pending", T("أقرأ ملف المحاضرة…"));
+      var mine = ++gen;
+      setBusy(true); toEnd(true);
+      pdfText(file.url).then(function (pg) {
+        if (mine !== gen) return;
+        setBusy(false);
+        var parts = sessionParts(pg || []);
+        if (!parts.length) { fail(wait, T("هذا الملف صور بلا نص قابل للقراءة، فلا أستطيع بناء جلسة منه.")); return; }
+        wait.remove();
+        sessionStep({ file: file, parts: parts, k: 0, missed: [], wrong: [], right: 0, total: 0 });
+      }, function () { if (mine !== gen) return; setBusy(false); fail(wait, T("تعذّرت قراءة الملف.")); });
+    }
+    function sessionStep(ss) {
+      if (busy) return;
+      var n = ss.k + 1, of = ss.parts.length, pages = ss.parts[ss.k];
+      var head = T("الجزء") + " " + n + " " + T("من") + " " + of + " · " + (pages.length > 1 ? T("الصفحات") + " " + pages[0].p + " " + T("إلى") + " " + pages[pages.length - 1].p : T("الصفحة") + " " + pages[0].p); // «1–3» تنقلب في سطر عربي
+      var wait = add("ai-bot ai-pending", head + "…");
+      var mine = ++gen;
+      setBusy(true); toEnd(true);
+      ctl = window.AbortController ? new AbortController() : null;
+      function retry(msg) { wait._retry = function () { if (wait.parentNode) wait.remove(); sessionStep(ss); }; fail(wait, msg); }
+      fetch("api/assistant/ask", {
+        method: "POST", credentials: "same-origin", signal: ctl ? ctl.signal : undefined, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "session", question: "", lang: lang(), explain: explainLang(), courseName: ss.file.course, lectureTitle: ss.file.title, pages: pages, part: { n: n, of: of }, missed: ss.missed.slice(-4) })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: {} }; }); })
+        .then(function (res) {
+          if (mine !== gen) return;
+          ctl = null; setBusy(false);
+          wait.classList.remove("ai-pending");
+          if (res.j && res.j.quota) setQuota(res.j.quota);
+          if (!res.ok || !res.j.explain) {
+            if (res.j && res.j.error === "quota") { fail(wait, T(res.j.message)); limitAsk(wait, res.j); return; }
+            retry(T((res.j && res.j.message) || "حدث خطأ، حاول مرة أخرى."));
+            return;
+          }
+          wait.textContent = "";
+          wait.appendChild(el("p", "ai-sheet-h", head));
+          if (res.j.title) { var tt = el("p", "ai-sheet-h", String(res.j.title)); tt.dir = "auto"; wait.appendChild(tt); } // العنوان الإنجليزي في سطر وحده
+          var body = el("div", "ai-body"); wait.appendChild(body); render(body, String(res.j.explain));
+          var qb = add("ai-bot");
+          showItems(qb, "quiz", res.j.items, ss.file.url, { course: ss.file.courseId, noSave: true, onAnswer: function (it, right) {
+            ss.total++; if (right) ss.right++; else { ss.missed.push(it.q); ss.wrong.push(it); }
+          } });
+          var row = el("div", "ai-save");
+          if (n < of) {
+            var go = el("button", "btn btn-primary btn-sm", T("الجزء التالي") + " (" + (n + 1) + " " + T("من") + " " + of + ")"); go.type = "button";
+            go.addEventListener("click", function () { if (busy) return; row.remove(); ss.k++; sessionStep(ss); });
+            row.appendChild(go);
+          }
+          var end = el("button", n < of ? "btn btn-secondary btn-sm" : "btn btn-primary btn-sm", T("أنهِ الجلسة")); end.type = "button";
+          end.addEventListener("click", function () { if (busy) return; row.remove(); sessionEnd(ss); });
+          row.appendChild(end);
+          qb.appendChild(row);
+          toEnd();
+        }).catch(function () { if (mine !== gen) return; ctl = null; setBusy(false); wait.classList.remove("ai-pending"); retry(T("تعذّر الاتصال. حاول مرة أخرى.")); });
+    }
+    function sessionEnd(ss) {
+      var b = add("ai-bot");
+      b.appendChild(el("p", "ai-sheet-h", T("انتهت جلسة المذاكرة")));
+      b.appendChild(el("p", "ai-p", T("الأجزاء") + ": " + (ss.k + 1) + " " + T("من") + " " + ss.parts.length + " · " + T("أجبت صحيحاً عن") + " " + ss.right + " " + T("من") + " " + ss.total));
+      if (ss.wrong.length) {
+        b.appendChild(el("p", "ai-p", T("هذه الأسئلة التي أخطأت فيها، أجب عنها مرة أخرى:")));
+        showItems(add("ai-bot"), "quiz", ss.wrong.slice(), ss.file.url, { review: true, course: ss.file.courseId, noSave: true });
+      } else if (ss.total) b.appendChild(el("p", "ai-p", T("لم تخطئ في أي سؤال في هذه الجلسة.")));
+      var row = el("div", "ai-save"), mb = el("button", "btn btn-secondary btn-sm", T("راجع كل أخطائي")); mb.type = "button";
+      mb.addEventListener("click", reviewMistakes); row.appendChild(mb);
+      add("ai-bot").appendChild(row);
+      toEnd();
     }
     function reviewMistakes() {
       if (busy) return;
@@ -867,10 +1291,14 @@
         .catch(function () { fail(b, T("تعذر الاتصال، تحقق من الإنترنت.")); })
         .then(toEnd);
     }
-    function showMenu(on, byKey) {
-      if (on) buildMenu();
+    function showMenu(on, byKey, page) {
+      view = (on && page) || "";
+      if (on) {
+        buildMenu(); menu.scrollTop = 0;
+        app.style.setProperty("--ai-menu-b", Math.max(8, main.clientHeight - form.offsetTop + 8) + "px"); // فوق صندوق الكتابة مباشرة
+      }
       menu.hidden = !on; toolsBtn.setAttribute("aria-expanded", on ? "true" : "false");
-      if (on && byKey) { var f = menu.querySelector(".ai-mi:not(:disabled)"); if (f) f.focus(); } // بلوحة المفاتيح فقط
+      if (on && byKey) { var f = menu.querySelector(".ai-mi"); if (f) f.focus(); } // بلوحة المفاتيح فقط
     }
     toolsBtn.addEventListener("click", function (e) { e.stopPropagation(); showMenu(menu.hidden, e.detail === 0); });
     document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target)) showMenu(false); });
@@ -930,7 +1358,7 @@
       f.addEventListener("input", draw); x.addEventListener("click", pickClose);
       draw(); pickSheet.hidden = false; f.focus();
     }
-    function pickClose() { pickSheet.hidden = true; input.focus(); }
+    function pickClose() { pickSheet.hidden = true; focusInput(); }
     function setLecture(it) {
       current = it;
       lecChip.textContent = "";
@@ -955,9 +1383,22 @@
         var im = el("img"); im.src = url; im.alt = T("الصورة المرفقة"); chip.appendChild(im);
         var x = el("button", "ai-pic-x", "✕"); x.type = "button"; x.setAttribute("aria-label", T("احذف الصورة"));
         x.addEventListener("click", clearPic); chip.appendChild(x);
-        chip.hidden = false; input.focus();
+        chip.hidden = false; focusInput();
       }, function () { clearPic(); });
     });
+
+    /* صفحة المساعد المثبتة (pinned) على iPhone وiPad: لمس مربع السؤال الفارغ يفتح لوحة المفاتيح دون أن يزيح iOS الصفحة ليُظهره؛
+       الصفحة نفسها تصغر فوق لوحة المفاتيح. مع نص مكتوب يبقى اللمس كما هو ليضع الطالب المؤشر حيث يريد. */
+    function focusInput() { if (opts.pinned) input.focus({ preventScroll: true }); else input.focus(); }
+    if (opts.pinned && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) {
+      var tap = null;
+      input.addEventListener("touchstart", function (e) { var t = e.touches[0]; tap = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
+      input.addEventListener("touchend", function (e) {
+        var t = e.changedTouches[0], a = tap; tap = null;
+        if (!a || !e.cancelable || input.value || document.activeElement === input || Date.now() - a.at > 450 || Math.abs(t.clientX - a.x) > 10 || Math.abs(t.clientY - a.y) > 10) return;
+        e.preventDefault(); if (!menu.hidden) showMenu(false); focusInput();
+      });
+    }
 
     // صندوق يكبر مع النص حتى حد
     function grow() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; }
@@ -1018,6 +1459,7 @@
               c.classList.add(i === it.correct ? "is-right" : "is-wrong");
               why.hidden = false;
               noteAnswer(it, i === it.correct, fileRef, course);
+              if (extra.onAnswer) extra.onAnswer(it, i === it.correct);
               answered++; if (i === it.correct) right++;
               if (answered === total) {
                 score.hidden = false; score.textContent = "";
@@ -1036,7 +1478,7 @@
         box.appendChild(c);
       });
       if (mode !== "cards") box.appendChild(score);
-      if (fileNow && fileNow.url) {
+      if (fileNow && fileNow.url && !extra.noSave) {
         var row = el("div", "ai-save");
         var sv = el("button", "btn btn-primary btn-sm", T("احفظها في أدوات الدراسة لهذا الملف")); sv.type = "button";
         var openA = el("a", "btn btn-secondary btn-sm", T("افتح الملف في القارئ"));
@@ -1232,7 +1674,8 @@
         history = history.slice(-6);
       } else if (res.status === 401) {
         wait.className = "ai-msg ai-err"; signIn(wait);
-      } else fail(wait, T(res.j.message || "حدث خطأ، حاول مرة أخرى."));
+      } else if (res.j && res.j.error === "quota") { wait._retry = null; fail(wait, T(res.j.message)); limitAsk(wait, res.j); } // إعادة المحاولة لا تفيد قبل الغد أو قرار المشرف
+      else fail(wait, T(res.j.message || "حدث خطأ، حاول مرة أخرى."));
       if (res.j && res.j.quota) setQuota(res.j.quota);
     }
 
@@ -1346,7 +1789,13 @@
       if (!img) wait._retry = function () { if (ub.parentNode) ub.remove(); if (wait.parentNode) wait.remove(); ask(q, mode, how); };
       toEnd();
       ctl = window.AbortController ? new AbortController() : null;
-      var pagesP = file ? pdfText(file.url).then(function (pg) { return pickPages(pg, q, mode !== "ask"); }, function () { return null; }) : Promise.resolve(null);
+      // «اعد الشرح» و«كمل» بلا رقم صفحة ولا كلمة من الملف: نرسل صفحات السؤال السابق نفسها
+      var pagesP = file ? pdfText(file.url).then(function (pg) {
+        var got = pickPages(pg, q, mode !== "ask");
+        if (mode === "ask" && lastPick && lastPick.url === file.url && !pageNamed(q) && !pickHit(pg, q)) got = lastPick.pages;
+        if (mode === "ask") lastPick = { url: file.url, pages: got };
+        return got;
+      }, function () { return null; }) : Promise.resolve(null);
       var pageNo = !img && file && mode === "ask" ? pageAsked(q) : 0;
       var imgP = pageNo ? pageImage(file.url, pageNo).catch(function () { return null; }) : Promise.resolve(img);
       // «اشرح لي الصفحة 7» وهي صورة بلا نص: نرسل صورتها
@@ -1365,7 +1814,7 @@
           method: "POST", credentials: "same-origin", signal: ctl ? ctl.signal : undefined,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            question: q, mode: mode, explain: explainLang(), stream: streamIt, conversation: mode === "ask" ? conv : null, replaceLast: replaceLast || undefined,
+            question: q, mode: mode, explain: explainLang(), kmode: v14On ? kmode() : undefined, stream: streamIt, conversation: mode === "ask" ? conv : null, replaceLast: replaceLast || undefined,
             courseName: file ? file.course : (noFile ? "" : opts.courseName),
             lectureTitle: file ? file.title : (noFile ? "" : opts.lectureTitle),
             pages: pages || [], context: (pages && pages.length) || noFile ? "" : opts.context,
@@ -1433,5 +1882,5 @@
     trigger.addEventListener("click", function (e) { e.preventDefault(); show(); });
   }
 
-  window.AIChat = { mount: mount, me: me, popup: popup, _pickPages: pickPages, _saveToStudy: saveToStudy, _pdfText: pdfText };
+  window.AIChat = { mount: mount, me: me, popup: popup, _pickPages: pickPages, _sessionParts: sessionParts, _saveToStudy: saveToStudy, _pdfText: pdfText };
 })();
