@@ -18,7 +18,8 @@
 <body class="ai-page">
   <noscript><p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript. <span lang="en" dir="ltr">Please enable JavaScript.</span></p></noscript>
   <main id="aiRoot" aria-label="المساعد الذكي"></main>
-  <script src="js/auth.js?v=mr3"></script>
+  <!-- داخل لوحة القارئ (iframe) يتولى القارئ الحساب؛ auth.js هنا قد يعيد تحميل اللوحة فتضيع المحادثة -->
+<script>if (window.top === window) document.write('<script src="js/auth.js?v=mr3"><\/script>');</script>
 <script src="js/ai-chat.js?v=as1"></script>
   <script src="js/assistant-more.js?v=as1"></script>
   <script src="js/assistant-page.js?v=as1"></script>
