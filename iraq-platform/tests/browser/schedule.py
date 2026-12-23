@@ -90,6 +90,8 @@ try:
     g = page(5); go(g, "platform.html", 1500); ok("جدول فارغ: سطر واحد", g.locator("#ttHome.is-empty").count() == 1 and "لا محاضرات منشورة" in g.inner_text("#ttHome")); shot(g, "homeEmpty", True); g.context.close()
 
     # ---------- الأدوات والمخطط ----------
+    g = page(3, 390, "en"); go(g, "platform.html", 1500); g.evaluate("new Promise(r=>{var s=document.createElement('script');s.src='js/quick.js?v=1';s.onload=r;document.head.append(s)})"); g.evaluate("IqQuick.ask()")
+    ar = g.evaluate("[...document.querySelectorAll('dialog[open] *')].filter(e=>!e.children.length&&/[\\u0600-\\u06ff]/.test(e.textContent)).map(e=>e.textContent)"); ok("ابحث واسأل بالإنجليزية من الرئيسية " + str(ar[:2]), not ar); g.context.close()
     g = page(3); go(g, "workspace.html"); hrefs = g.eval_on_selector_all(".qt", "e=>e.map(a=>a.getAttribute('href'))")
     ok("بطاقات الأدوات بلا مختبر لغير الطب", len(hrefs) == 9 and not any("anatomy" in h for h in hrefs) and "بعد" not in g.inner_text(".qt-pill"))
     g.route("**/api/anatomy/access", lambda r: r.fulfill(json={"ok": True})); g.reload(); g.wait_for_timeout(900); ok("المختبر لطالب الطب", g.locator('.qt[href="anatomy/index.html"]').count() == 1)

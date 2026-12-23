@@ -158,3 +158,17 @@ test("الامتحانات: صفحة الطالب لمرحلته، والتعد�
   assert.equal((await ex(6, "/api/exams/delete", { id })).status, 200);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM exam_details WHERE exam_id=?").get(id).n, 0);
 });
+
+test("الإشعارات: عند النشر أو تعديل المنشور فقط، والمسودة صامتة", async () => {
+  const { sql, env } = fx(); let sent = 0;
+  const call = (h, path, body) => h(signedRequest(sql, path, 6, body), env, { now: () => NOW, waitUntil: () => { sent++; } });
+  const tt = async (action, body) => { sent = 0; const r = await call(handleTimetable, "/api/timetable/admin/" + action + "?stage_id=11", body); assert.equal(r.status, 200, action); return sent; };
+  assert.equal(await tt("save", L()), 0);
+  assert.equal(await tt("publish", {}), 1);
+  assert.equal(await tt("save", L({ id: 1, topic: "عنوان آخر" })), 0); // العنوان وحده لا يستحق إشعاراً
+  assert.equal(await tt("save", L({ id: 1, room: "B" })), 1);
+  assert.equal(await tt("exception", { lecture_id: 1, date: "2026-10-19", action: "cancel" }), 1);
+  const exam = { department_id: 1, stage: 1, title: "امتحان", exam_date: "2026-10-25" };
+  sent = 0; await call(handleExams, "/api/exams", exam); assert.equal(sent, 1);
+  sent = 0; await call(handleExams, "/api/exams", { ...exam, notify: false }); assert.equal(sent, 0);
+});

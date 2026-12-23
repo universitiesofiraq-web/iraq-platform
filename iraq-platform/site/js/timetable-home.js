@@ -36,7 +36,8 @@
     h2.id = "ttTitle"; sub.id = "ttSub"; sub.appendChild(when); sub.appendChild(stage); tile.appendChild(M.svg("calendar"));
     words.appendChild(h2); words.appendChild(sub); title.appendChild(tile); title.appendChild(words);
     var bar = el("div", "tt-toolbar"), hide = el("button", "tt-btn", t("إخفاء الجدول")), week = link("tt-btn tt-arrow", "ttWeekLink", "عرض الأسبوع كامل", "timetable.html");
-    hide.id = "ttHide"; hide.type = "button";
+    var arrow = el("span"); arrow.appendChild(M.svg("arrow")); week.insertBefore(arrow, week.firstChild); week.setAttribute("aria-label", t("عرض الأسبوع كامل"));
+    hide.id = "ttHide"; hide.type = "button"; hide.setAttribute("aria-label", t("إخفاء الجدول"));
     if (a.canManage) bar.appendChild(link("tt-btn", "ttManage", "إدارة الجدول", "timetable-admin.html?stage_id=" + a.stage.id));
     bar.appendChild(hide); bar.appendChild(week);
     var note = el("p", "tt-note"), cards = el("div", "tt-cards"); note.hidden = true; cards.setAttribute("aria-live", "polite");

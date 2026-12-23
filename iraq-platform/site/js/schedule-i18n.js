@@ -248,9 +248,12 @@
   T.page = function () {
     if (at < 0) return;
     document.title = document.title.replace(/^(.*?) \| /, function (m, a) { return T(a) + " | "; });
-    var main = document.getElementById("main"), w = main && document.createTreeWalker(main, 4), n;
-    while (w && (n = w.nextNode())) if (D[n.nodeValue.trim()] && !(n.parentNode.closest && n.parentNode.closest("[data-i18n-skip],script"))) n.nodeValue = T(n.nodeValue);
-    if (main) ["aria-label", "placeholder", "title", "alt"].forEach(function (a) { main.querySelectorAll("[" + a + "]").forEach(function (e) { if (D[e.getAttribute(a).trim()]) e.setAttribute(a, T(e.getAttribute(a))); }); });
+    [document.getElementById("main"), document.querySelector(".footer")].forEach(function (box) {
+      if (!box) return;
+      var w = document.createTreeWalker(box, 4), n;
+      while ((n = w.nextNode())) if (D[n.nodeValue.trim()] && !(n.parentNode.closest && n.parentNode.closest("[data-i18n-skip],script"))) n.nodeValue = T(n.nodeValue);
+      ["aria-label", "placeholder", "title", "alt"].forEach(function (a) { box.querySelectorAll("[" + a + "]").forEach(function (e) { if (D[e.getAttribute(a).trim()]) e.setAttribute(a, T(e.getAttribute(a))); }); });
+    });
   };
   window.SchedT = T;
 })();

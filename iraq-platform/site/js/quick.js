@@ -5,7 +5,24 @@
   "use strict";
   if (!window.MS) return;
   var MS = window.MS, el = MS.el;
-  function t(s) { return window.SchedT ? SchedT(s) : window.I18N && I18N.t ? I18N.t(s) : s; }
+  // نصوص اللوحتين هنا لأن الملف يُحمَّل وحده من أي صفحة
+  var W = {
+    "اسأل المساعد الذكي": ["Ask the AI assistant", "از دستیار هوشمند بپرسید"],
+    "ماذا أراجع اليوم؟": ["What should I review today?", "امروز چه چیزی را مرور کنم؟"],
+    "متى امتحاني القادم؟": ["When is my next exam?", "امتحان بعدی من کی است؟"],
+    "ابنِ لي خطة مذاكرة": ["Build me a study plan", "یک برنامه مطالعه برایم بساز"],
+    "افتح المساعد الذكي": ["Open the AI assistant", "باز کردن دستیار هوشمند"],
+    "محادثاتك وأدواته كلها": ["Your chats and all its tools", "گفتگوها و همه ابزارهایش"],
+    "كل نتائج البحث": ["All search results", "همه نتایج جستجو"],
+    "ابحث في موادك أو اسأل المساعد": ["Search your subjects or ask", "در درس‌ها بگردید یا از دستیار بپرسید"],
+    "ابحث أو اسأل": ["Search or ask", "جستجو یا پرسش"],
+    "لا مادة ولا محاضرة بهذا الاسم. اضغط على سؤالك ليجيبك المساعد.": ["No subject or lecture by that name. Tap your question and the assistant will answer.", "درس یا جلسه‌ای با این نام نیست. روی پرسش خود بزنید تا دستیار پاسخ دهد."],
+    "ابحث في الجامعات والأقسام والمواد": ["Search universities, departments and subjects", "جستجو در دانشگاه‌ها، رشته‌ها و درس‌ها"],
+    "أدوات الدراسة": ["Study tools", "ابزارهای مطالعه"],
+    "التقويم والامتحانات": ["Calendar and exams", "تقویم و امتحانات"],
+    "مخطط الدراسة": ["Study planner", "برنامه مطالعه"]
+  };
+  function t(s) { var w = W[s]; return w && MS.lang !== "ar" ? w[MS.lang === "en" ? 0 : 1] : window.I18N && I18N.t ? I18N.t(s) : s; }
   function name(c) { return MS.lang === "en" ? c.name : MS.lang === "fa" ? (c.nameFa || c.name) : c.nameAr; }
 
   /* ---------- أدوات الدراسة: كل بطاقة ترسم حالة الأداة نفسها من بيانات الطالب (لا أرقام مفترضة) ----------

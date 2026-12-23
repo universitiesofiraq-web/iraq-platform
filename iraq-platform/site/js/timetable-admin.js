@@ -233,7 +233,7 @@
   }
   function readPdf(file) {
     return pdfjs().then(function (lib) {
-      return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; }).then(function (doc) {
+      return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise; }).then(function (doc) {
         var pages = [], chars = 0, n = Math.min(doc.numPages, 10);
         var chain = Promise.resolve();
         for (var i = 1; i <= n; i++) (function (i) {

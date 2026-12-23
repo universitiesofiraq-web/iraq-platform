@@ -75,6 +75,19 @@ const MATRIX = [
   ["GET", "/api/exams?department_id=1", 200, 200, 200, 200, 200, null],
   ["POST", "/api/exams", 401, 400, 400, 400, 400, 403],
   ["POST", "/api/exams/delete", 401, 404, 404, 404, 404, 403],
+  ["GET", "/api/exams/access", 200, 200, 200, 200, 200, null],
+  ["POST", "/api/exams/update", 401, 404, 404, 404, 404, 403],
+  ["POST", "/api/exams/remind", 401, 404, 404, 404, 404, 403],
+  ["GET", "/api/timetable/access", 200, 200, 200, 200, 200, null],
+  ["GET", "/api/timetable?from=2026-10-18&to=2026-10-24&stage_id=1", 401, 403, 403, 200, 200, null],
+  ["GET", "/api/timetable/admin/stages", 401, 403, 403, 200, 200, null],
+  ["GET", "/api/timetable/admin/list?stage_id=1", 401, 403, 403, 200, 200, null],
+  ["POST", "/api/timetable/admin/save?stage_id=1", 401, 403, 403, 400, 400, 403],
+  ["POST", "/api/timetable/admin/delete?stage_id=1", 401, 403, 403, 400, 400, 403],
+  ["POST", "/api/timetable/admin/exception?stage_id=1", 401, 403, 403, 400, 400, 403],
+  ["POST", "/api/timetable/admin/import?stage_id=1", 401, 403, 403, 400, 400, 403],
+  ["POST", "/api/timetable/admin/check?stage_id=1", 401, 403, 403, 400, 400, 403],
+  ["POST", "/api/timetable/admin/copyweek?stage_id=1", 401, 403, 403, 400, 400, 403],
   ["GET", "/api/college-logo/1", 404, 404, 404, 404, 404, null],
   ["POST", "/api/college-logo/1", 401, 403, 403, 403, 400, 403],
   ["GET", "/api/university-logo/1", 404, 404, 404, 404, 404, null],
@@ -202,7 +215,7 @@ test("route permission matrix pins the current status per role", async () => {
 const PUBLIC_WITHOUT_SESSION = new Set([
   "GET /api/auth/config", "POST /api/auth/logout", "GET /api/announcements", "GET /api/catalog/index",
   "GET /api/catalog/universities", "GET /api/catalog/colleges?university_id=1", "GET /api/catalog/search",
-  "GET /api/exams?department_id=1", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/uploads.js", "GET /api/uploads"
+  "GET /api/exams?department_id=1", "GET /api/exams/access", "GET /api/timetable/access", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/uploads.js", "GET /api/uploads"
 ]);
 test("only the intended public routes answer 200 without a session", () => {
   const open = MATRIX.filter((r) => r[2] === 200).map((r) => `${r[0]} ${r[1]}`);
@@ -273,6 +286,7 @@ const AZ_SETUP = {
   noInvites: () => az.sql.prepare("DELETE FROM invitations WHERE type='department' AND node_id=1").run(),
   exam: () => az.sql.prepare("INSERT OR REPLACE INTO exams (id,department_id,stage,title,exam_date,created_by,created_at) VALUES (9001,1,3,'امتحان',?,?,?)").run(examDay, az.ids.root, Date.now()),
 };
+const LECTURE = { subject: "مادة", repeat: "weekly", weekday: 1, start: "09:00", end: "10:00", force: true };
 const AUTHZ = [
   ["POST", "/api/admin/stage-representative", { stage_id: 1, expected_user_id: 0, user_id: az.ids.st2 }, "noStageRep", 403, 403, 200, 200],
   ["POST", "/api/admin/stage-students?stage_id=1", { action: "verify_all" }, null, 403, 403, 200, 200],
@@ -281,6 +295,10 @@ const AUTHZ = [
   ["POST", "/api/admin/invites", { action: "create", type: "department", id: 1 }, "noInvites", 403, 403, 200, 200],
   ["POST", "/api/exams", { department_id: 1, stage: 3, title: "امتحان", exam_date: examDay }, null, 403, 403, 200, 200],
   ["POST", "/api/exams/delete", { id: 9001 }, "exam", 403, 403, 200, 200],
+  ["POST", "/api/exams/update", { id: 9001, stage: 3, title: "امتحان", exam_date: examDay }, "exam", 403, 403, 200, 200],
+  ["POST", "/api/timetable/admin/save?stage_id=1", LECTURE, null, 403, 403, 200, 200],
+  ["POST", "/api/timetable/admin/publish?stage_id=1", {}, null, 403, 403, 200, 200],
+  ["POST", "/api/timetable/admin/save?stage_id=2", LECTURE, null, 403, 403, 403, 200],
   ["POST", "/api/league/decision", { submission_id: 9001, state: "approved", reason: "مقبول" }, null, 403, 403, 200, 200],
   // نطاق آخر: ممثل القسم 1 لا يدير القسم/المرحلة 2 (يثبت فحص النطاق لا الدور فقط).
   ["POST", "/api/admin/stage-announcements?stage_id=2", { title: "تبليغ", body: "نص" }, null, 403, 403, 403, 200],
