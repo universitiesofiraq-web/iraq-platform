@@ -7,6 +7,8 @@
   if (!window.MS) return;
   var MS = window.MS, el = MS.el, $ = MS.$;
   var T = function (s) { return window.I18N && I18N.t ? I18N.t(s) : s; };
+  var L = function (ar, en, fa) { return MS.lang === "en" ? en : MS.lang === "fa" ? fa : ar; };
+  var userText = function (n) { n.setAttribute("data-i18n-skip", ""); n.dir = "auto"; return n; }; // أسماء من البيانات لا تُترجم
   var VIEWS = { home: "home", semesters: "subjects", subjects: "subjects", favorites: "subjects", latest: "lectures", lectures: "lectures",
     tools: "tools", review: "tools", professors: "tools", help: "tools" };
   var body = document.body;
@@ -18,7 +20,6 @@
     var d = window.IQ_DEPT && IQ_DEPT.id;
     BASE = "platform.html" + (d ? "?dept=" + d + (window.IQ_STAGE ? "&stage=" + IQ_STAGE : "") : "");
   }
-  var SUB = /\/(course|semester)(\.html)?$/.test(location.pathname) ? "semesters" : null;
 
   function view() {
     if (!isHome) return "";
@@ -28,10 +29,12 @@
   function apply() {
     var v = view();
     body.setAttribute("data-mv", v || "page");
-    var cur = isHome ? { home: "home", subjects: "semesters", lectures: "latest", tools: "tools" }[v] : SUB;
+    var cur = isHome ? (v === "home" ? "home" : "") : { dafter: "dafter", "group-chat": "chat", dm: "chat", workspace: "tools", exams: "tools", timetable: "tools", grades: "tools" }[here] || "";
     var links = document.querySelectorAll(".mv-nav [data-v]");
     for (var i = 0; i < links.length; i++) {
-      if (links[i].getAttribute("data-v") === cur) links[i].setAttribute("aria-current", "page"); else links[i].removeAttribute("aria-current");
+      var on = links[i].getAttribute("data-v") === cur, mark = links[i].querySelector(".dock-mark");
+      if (on) { links[i].setAttribute("aria-current", "page"); if (!mark) links[i].appendChild(el("i", "dock-mark")); }
+      else { links[i].removeAttribute("aria-current"); if (mark) mark.remove(); }
     }
   }
   window.addEventListener("hashchange", function () { apply(); window.scrollTo(0, 0); });
@@ -40,9 +43,17 @@
   var inner = document.querySelector(".header-inner");
   if (inner && !inner.querySelector(".mv-title")) {
     var tt = el("span", "mv-title");
-    tt.textContent = (window.IQ_DEPT && IQ_DEPT.name) || "دفعتنا";
+    userText(tt); tt.textContent = (window.IQ_DEPT && IQ_DEPT.name) || "دفعتنا";
     var sb = $("searchBtn");
     inner.insertBefore(tt, sb || null);
+  }
+  /* «حسابي» في الرأس على الهاتف (كان في الشريط السفلي) */
+  if (inner) {
+    var me = el("button", "icon-btn mv-me"); me.type = "button";
+    me.setAttribute("aria-label", T("حسابي")); me.setAttribute("aria-haspopup", "dialog");
+    me.appendChild(MS.icon("user", 22));
+    me.addEventListener("click", function () { openSheet(); });
+    inner.appendChild(me);
   }
 
   if (isHome) {
@@ -54,10 +65,10 @@
     var seen = {}; seen[head] = 1;
     var parts = String((window.SITE && SITE.subtitle) || "").split(" · ").map(function (p) { return p.trim(); })
       .filter(function (p) { if (!p || seen[p]) return false; seen[p] = 1; return true; });
-    if (window.IQ_STAGE) parts.push("المرحلة " + IQ_STAGE);
+    if (window.IQ_STAGE) parts.push(L("المرحلة ", "Stage ", "مقطع ") + IQ_STAGE);
     var meta = el("p", "mv-meta");
     meta.appendChild(MS.icon("cap", 16));
-    meta.appendChild(el("span", "", parts.join(" · ")));
+    meta.appendChild(userText(el("span", "", parts.join(" · "))));
     if (parts.length) text.appendChild(meta);
   }
 
@@ -65,8 +76,8 @@
   var host = el("section", "mv-home");
   host.setAttribute("aria-label", "الصفحة الرئيسية");
   var welcome = el("p", "mv-welcome");
-  var wName = el("strong", "", "مرحباً");
-  var wDate = el("small", "", new Date().toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" }));
+  var wName = userText(el("strong", "", L("مرحباً", "Hello", "سلام")));
+  var wDate = el("small", "", new Date().toLocaleDateString(L("ar-IQ", "en-GB", "fa-IR"), { weekday: "long", day: "numeric", month: "long" }));
   welcome.appendChild(wName); welcome.appendChild(wDate);
   var search = el("button", "mv-search", "ابحث عن مادة أو محاضرة…");
   search.type = "button"; search.insertBefore(MS.icon("search", 20), search.firstChild);
@@ -78,19 +89,17 @@
     if (opts.href) t.href = opts.href; else t.type = "button";
     var ic = el("span", "mv-ic"); ic.setAttribute("aria-hidden", "true"); ic.appendChild(MS.icon(ico, 22)); t.appendChild(ic);
     var tx = el("span", "mv-tx"); tx.appendChild(el("strong", "", label)); tx.appendChild(el("small", opts.soon ? "mv-soon" : "", opts.soon ? "قريباً" : sub)); t.appendChild(tx);
-    if (opts.app) t.classList.add("mv-app");
     if (opts.soon) { t.classList.add("is-soon"); t.setAttribute("aria-disabled", "true"); t.tabIndex = -1; }
     if (opts.click) t.addEventListener("click", opts.click);
     return t;
   }
   var openGuide = function () { var g = document.querySelector("[data-open-guide]"); if (g) g.click(); };
   var grid = el("div", "mv-grid");
-  /* المواد الدراسية مع «أحدث المحاضرات» في خانة واحدة (بطلب محمد)، وفي أعلى الشبكة */
-  grid.appendChild(tile("المواد الدراسية", "المواد وأحدث المحاضرات", "book", 1, { href: "#semesters" }));
-  /* «دفتري»: وضع اكتب وظلّل بشكل تطبيق، بعرض الشبكة كله */
-  grid.appendChild(tile("دفتري", "محاضراتك في تطبيق واحد", "quill", 2, { href: "dafter.html", app: true }));
+  /* دفتري والدردشة وأدوات الدراسة في الشريط السفلي والقائمة، فلا تتكرر هنا */
+  grid.appendChild(tile("المواد الدراسية", "كل مواد مرحلتك", "book", 1, { href: "#semesters" }));
   grid.appendChild(tile("المرشد الذكي", "اسأل ولخّص", "sparkles", 4, { click: openGuide }));
-  grid.appendChild(tile("دردشة مجموعتي", "زملاء مرحلتك", "users", 5, { href: "group-chat.html" }));
+  grid.appendChild(tile("بنك الأسئلة", "تدرّب واختبر نفسك", "help", 2, { href: "qbank.html" }));
+  grid.appendChild(tile("جدول المحاضرات", "أسبوعك الدراسي", "calendar", 5, { href: "timetable.html" }));
 
   /* «تابع دراستك»: آخر مادة فتحها الطالب + تقدّمه المحفوظ في هذا المتصفح (لا بيانات وهمية) */
   var cont = el("a", "mv-continue"); cont.hidden = true;
@@ -99,20 +108,20 @@
   if (last) {
     cont.href = "course.html?id=" + encodeURIComponent(last.id);
     var ci = el("span", "mv-ic hue-1"); ci.setAttribute("aria-hidden", "true"); ci.appendChild(MS.icon("book", 22)); cont.appendChild(ci);
-    var ct = el("span", "mv-ctx"); ct.appendChild(el("small", "", "تابع دراستك")); ct.appendChild(el("strong", "", last.name || ""));
+    var ct = el("span", "mv-ctx"); ct.appendChild(el("small", "", L("تابع دراستك", "Continue studying", "ادامهٔ مطالعه"))); ct.appendChild(userText(el("strong", "", last.name || "")));
     var total = (last.lectures || []).length, done = 0;
     try { done = MS.progress.done(last); } catch (e) { done = 0; }
     if (total) {
       var bar = el("span", "mv-bar"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", String(total)); bar.setAttribute("aria-valuenow", String(done));
       bar.setAttribute("aria-label", "التقدّم في المادة");
       var fillBar = el("span"); fillBar.style.width = Math.round(done / total * 100) + "%"; bar.appendChild(fillBar);
-      ct.appendChild(bar); ct.appendChild(el("small", "", done + " من " + total + " محاضرة مقروءة"));
+      ct.appendChild(bar); ct.appendChild(el("small", "", L(done + " من " + total + " محاضرة مقروءة", done + " of " + total + " lectures read", done + " از " + total + " جلسه خوانده شد")));
     }
     cont.appendChild(ct);
     var go = el("span", "mv-go"); go.setAttribute("aria-hidden", "true"); go.appendChild(MS.icon("chevron", 18)); cont.appendChild(go);
     cont.hidden = false;
   }
-  host.appendChild(welcome); host.appendChild(search); host.appendChild(grid); host.appendChild(cont);
+  host.appendChild(welcome); host.appendChild(search); host.appendChild(cont); host.appendChild(grid);
   var hero = $("home");
   hero.parentNode.insertBefore(host, hero.nextSibling);
 
@@ -131,19 +140,47 @@
 
   }
 
-  /* ---- M2: شريط التنقل السفلي ---- */
-  var nav = el("nav", "mv-nav"); nav.setAttribute("aria-label", "التنقل الرئيسي");
-  function item(label, ico, v, href, click) {
-    var a = el(href ? "a" : "button", ""); if (href) a.href = href; else a.type = "button";
-    a.setAttribute("data-v", v); a.appendChild(MS.icon(ico, 22)); a.appendChild(el("span", "", label));
-    if (click) a.addEventListener("click", click);
+  /* ---- M2: شريط التنقل السفلي ----
+     ملتصق بحافة الشاشة، وفي وسطه تجويف فيه زر «ابحث واسأل». اللوحتان من js/quick.js (تُحمَّل عند أول ضغط)،
+     والرابط بديل يعمل إن لم تصل. الشكل: shape يمتلئ في الصفحة الحالية، وline التفصيل المحفور داخله. */
+  var DOCK_ICONS = {
+    home: '<path class="shape" d="M4 10.9a2 2 0 0 1 .74-1.55l6-4.9a2 2 0 0 1 2.52 0l6 4.9A2 2 0 0 1 20 10.9V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path class="line" d="M9.25 16h5.5"/>',
+    book: '<rect class="shape" x="5" y="3.5" width="14" height="17" rx="2.5"/><path class="line" d="M9 3.5v17M12.5 8.5h3M12.5 12h3"/>',
+    chat: '<path class="shape" d="M12 4.5c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.15-2.9-.4L5 20l.9-3.4c-1.5-1.3-2.4-3.1-2.4-5.1 0-3.9 3.8-7 8.5-7z"/><path class="line dot" d="M8.4 11.5h.01M12 11.5h.01M15.6 11.5h.01"/>',
+    tools: '<rect class="shape" x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect class="shape" x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect class="shape" x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/><circle class="shape" cx="16.75" cy="7.25" r="3.4"/>',
+    ask: '<circle cx="10.5" cy="10.5" r="7"/><path d="M15.6 15.6l4.9 4.9"/><path class="solid" d="M10.5 6.5c.4 2.6 1.4 3.6 4 4-2.6.4-3.6 1.4-4 4-.4-2.6-1.4-3.6-4-4 2.6-.4 3.6-1.4 4-4z"/>'
+  };
+  // التجويف: قوس نصف قطره 26 حول الزر، متمركز على نصف العرض، وكتفاه ينسابان من الخط المستقيم
+  var DOCK_NOTCH = "C-35 .5-28.8 .5-24.4 12.4A26 26 0 0 0 24.4 12.4C28.8 .5 35 .5 41 .5";
+  var here = (location.pathname.split("/").pop() || "platform").replace(/\.html$/, "");
+  var nav = el("nav", "mv-nav"); nav.setAttribute("aria-label", T("التنقل الرئيسي"));
+  nav.innerHTML = '<svg class="dock-shape" aria-hidden="true"><svg x="50%" overflow="visible"><path class="gap" d="M-41 .5' + DOCK_NOTCH + 'z"/><path d="M-700 .5H-41' + DOCK_NOTCH + 'H700V200H-700z"/></svg></svg>';
+  function quick(name) {
+    var run = function () { var q = window.IqQuick || MS.quick; if (!q || typeof q[name] !== "function") return false; q[name](); return true; };
+    if (run()) return Promise.resolve(true);
+    return MS.lazy ? MS.lazy("js/quick.js?v=1", "css/quick.css?v=1").then(run) : Promise.resolve(false);
+  }
+  MS.openQuick = quick;
+  function item(v, label, ico, href, panel) {
+    var a = el("a", v === "ask" ? "is-ask" : ""); a.href = href; a.setAttribute("data-v", v);
+    var i = el("span", "ico"); i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + DOCK_ICONS[ico] + "</svg>";
+    a.appendChild(i); a.appendChild(el("span", "", label));
+    if (panel) {
+      a.setAttribute("aria-haspopup", "dialog");
+      a.addEventListener("click", function (e) {
+        if (e.ctrlKey || e.metaKey) return;
+        e.preventDefault(); if (a.getAttribute("aria-busy")) return;
+        a.setAttribute("aria-busy", "true");
+        quick(panel).catch(function () { return false; }).then(function (ok) { a.removeAttribute("aria-busy"); if (!ok) location.href = href; });
+      });
+    }
     return a;
   }
-  nav.appendChild(item("الرئيسية", "home", "home", BASE + "#home"));
-  nav.appendChild(item("المواد", "book", "semesters", BASE + "#semesters"));
-  nav.appendChild(item("المحاضرات", "file", "latest", BASE + "#latest"));
-  nav.appendChild(item("الدردشة", "users", "chat", "group-chat.html"));
-  nav.appendChild(item("حسابي", "user", "me", null, function () { openSheet(); }));
+  nav.appendChild(item("home", "الرئيسية", "home", BASE + "#home"));
+  nav.appendChild(item("dafter", "دفتري", "book", "dafter.html"));
+  nav.appendChild(item("ask", "ابحث واسأل", "ask", "assistant.html", "ask"));
+  nav.appendChild(item("chat", "الدردشة", "chat", "group-chat.html"));
+  nav.appendChild(item("tools", "أدوات الدراسة", "tools", "workspace.html?view=tools", "tools"));
   body.appendChild(nav);
 
   /* لوحة المفاتيح: نخفي الشريط حين تنكمش نافذة العرض كثيراً */
@@ -294,7 +331,7 @@
 
   fetch("/api/auth/me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (m) {
     who = m || null;
-    if (m && m.user && m.user.name) wName.textContent = "مرحباً، " + String(m.user.name).split(" ")[0];
+    if (m && m.user && m.user.name) wName.textContent = L("مرحباً، ", "Hello, ", "سلام، ") + String(m.user.name).split(" ")[0];
   }).catch(function () {});
 
   apply();
