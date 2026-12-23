@@ -99,7 +99,7 @@
     seg("termSeg", function (v) { TERM = Number(v); });
     $("pickFile").onclick = function () { $("f").click(); };
     /* كل ملف يُجهَّز ويُفحص قبل الرفع (js/convert.js): لا يُرفع إلا ما نجح فحصه، وناتج Office بعد مراجعة صفحاته */
-    var prep = null, CV = window.MSConvert, PICK = "اضغط لاختيار الملف";
+    var prep = null, CV = typeof MSConvert === "undefined" ? null : MSConvert, PICK = "اضغط لاختيار الملف";
     function show() {
       var p = prep, el = $("prep");
       el.hidden = !p; el.textContent = p ? p.note : "";
