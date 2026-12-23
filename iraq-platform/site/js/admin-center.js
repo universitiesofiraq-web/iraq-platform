@@ -1,7 +1,7 @@
 /* js/admin-center.js — صفحات مركز الإدارة داخل admin.html: ?view=accounts الحسابات، problems بلاغات المشكلات، log السجل.
    يحمّلها admin-v3.js عند الحاجة ويمرّر أدواته (kit). النطاق (type وid) يُتحقق منه في الخادم؛ الممثل يرى نسخة محدودة. */
 let K, scope, root;
-const L = (r) => "المرحلة " + r;
+const L = (n) => "المرحلة " + K.number(n);
 const day = (t) => t ? new Intl.DateTimeFormat("ar-IQ", { dateStyle: "medium", timeZone: "Asia/Baghdad" }).format(typeof t === "string" ? new Date(t + "T09:00:00Z") : t) : "";
 const hours = (s) => s >= 3600 ? K.number(Math.round(s / 360) / 10) + " ساعة" : s >= 60 ? K.number(Math.round(s / 60)) + " دقيقة" : "—";
 function ago(t) {
@@ -63,7 +63,7 @@ function accounts() {
     choose("النشاط", f.activity, [["", "أي نشاط"], ["week", "نشط هذا الأسبوع"], ["away", "غائب أسبوعين"]], set("activity")),
     choose("الترتيب", f.sort + ":" + f.dir, [["created:desc", "الأحدث تسجيلاً"], ["active:desc", "الأحدث نشاطاً"], ["name:asc", "الاسم"], ...(full ? [["hours:desc", "الأكثر استخداماً"]] : [])], (v) => { [f.sort, f.dir] = v.split(":"); f.page = 1; refresh(); }));
   if (full) places(tools, refresh, f);
-  const acts = [K.button("إشعار لهذا النطاق", () => notifyForm(null))];
+  const acts = [K.button("إرسال إشعار", () => notifyForm(null))];
   if (full) acts.push(K.button("تنزيل CSV", () => K.confirmAction("تنزيل الحسابات", "الملف فيه أسماء الطلاب وبريدهم حسب التصفية الحالية. احفظه في مكان آمن ولا ترسله في المجموعات.", [], async () => { location.href = "/api/admin/center/export?" + params(f); })));
   K.actions.replaceChildren(...acts);
   if (full && !scope) root.append(summary(set));

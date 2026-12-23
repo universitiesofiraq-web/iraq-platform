@@ -1,6 +1,6 @@
 // functions/_lib/push.js — الإشعارات على الهاتف (Web Push) بلا مكتبات: Web Crypto فقط (RFC 8291 وRFC 8292).
 // متغيرات Cloudflare: VAPID_PUBLIC_KEY، VAPID_PRIVATE_KEY (سرّ)، VAPID_SUBJECT (mailto: أو https:).
-//   اختياري: PUSH_BATCH (حجم الدفعة، الأصل 20 والحد 40)، PUSH_DRAIN_KEY (سرّ لمجدول خارجي يفرّغ الطابور).
+//   اختياري: PUSH_BATCH (حجم الدفعة، الأصل 8 لأن الخطة المجانية تعطي 10ms معالجة للطلب والحد 40)، PUSH_DRAIN_KEY (سرّ لمجدول خارجي يفرّغ الطابور).
 // المسارات: GET key | GET,POST prefs | POST subscribe, unsubscribe, test, drain (كلها تحت /api/push/).
 //
 // حدود الخطة المجانية: 50 طلباً خارجياً و10ms معالجة لكل استدعاء. لذلك كل إشعار يُسجَّل في push_jobs ثم تُرسل
@@ -21,7 +21,7 @@ const HOUR = 3600 * 1000;
 const MAX_DEVICES = 10;
 const EXPIRES = { message: 12 * HOUR };
 const DEDUPE = 10 * 60 * 1000;
-const batchSize = (env) => Math.min(40, Math.max(1, Math.floor(Number(env.PUSH_BATCH)) || 20));
+const batchSize = (env) => Math.min(40, Math.max(1, Math.floor(Number(env.PUSH_BATCH)) || 8));
 const cut = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 async function sha(s) {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
