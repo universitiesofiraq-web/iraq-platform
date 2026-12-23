@@ -15,6 +15,7 @@ import { handleDm } from "../functions/_lib/dm.js";
 import { handleExams } from "../functions/_lib/exams.js";
 import { handlePdfNotes } from "../functions/_lib/pdfnotes.js";
 import { handleQb } from "../functions/_lib/qb.js";
+import { handleAssistant } from "../functions/_lib/assistant.js";
 import { handleStudyAssistant } from "../functions/_lib/study_assistant.js";
 import { handleGroupChat } from "../functions/_lib/group_chat.js";
 import { handleActivation } from "../functions/_lib/activation.js";
@@ -75,6 +76,7 @@ const LENIENT = [
   { name: "dm.js", path: "/api/dm/send", call: withUser(handleDm) },
   { name: "exams.js", path: "/api/exams", call: handleExams },
   { name: "pdfnotes.js", path: "/api/pdfnotes", call: handlePdfNotes },
+  { name: "assistant.js", path: "/api/assistant/ask", call: withUser(handleAssistant) },
   { name: "study_assistant.js", path: "/api/study-assistant/ask", call: handleStudyAssistant },
   { name: "qb.js (qb_util.sameOrigin)", path: "/api/qb/attempts", run: qbRun }
 ];

@@ -170,7 +170,7 @@ async function deleteAccount(req, env, user) {
     ["DELETE FROM ai_messages WHERE user_id = ?", sid], ["DELETE FROM ai_conversations WHERE user_id = ?", sid],
     ["DELETE FROM ai_document_chunks WHERE user_id = ?", sid], ["DELETE FROM ai_documents WHERE user_id = ?", sid],
     ["DELETE FROM ai_artifacts WHERE user_id = ?", sid], ["DELETE FROM ai_quiz_attempts WHERE user_id = ?", sid],
-    ["DELETE FROM ai_notebook_notes WHERE user_id = ?", sid],
+    ["DELETE FROM ai_notebook_notes WHERE user_id = ?", sid], ["DELETE FROM ai_mistakes WHERE user_id = ?", sid],
     // الرسائل الخاصة: يُمسح نص رسائل الحساب (ونسخها في قائمة المحادثات)، وتبقى رسائل الطرف الآخر له.
     // نسخة الرسالة المبلَّغ عنها في dm_reports تبقى للإشراف كما تنص سياسة الخصوصية.
     ["UPDATE dm_messages SET body='', deleted_at=COALESCE(deleted_at, strftime('%s','now')*1000) WHERE sender_id = ?", id],
