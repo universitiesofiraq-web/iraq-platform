@@ -15,6 +15,8 @@
   var id = null;
   try { id = new URL(location.href).searchParams.get("c"); } catch (e) {}
   if (reader()) return;
+  // وقت الاستعمال لصاحب الحساب (داخل القارئ تعدّه صفحة القارئ نفسها)
+  AIChat.me().then(function (m) { if (!m.ok || window.IqActivity) return; var a = document.createElement("script"); a.src = "js/activity.js?v=1"; document.head.appendChild(a); });
   var chat = AIChat.mount(root, {
     full: true, picker: true, home: "platform.html#home",
     conversation: id && /^[A-Za-z0-9-]{8,40}$/.test(id) ? id : null,
