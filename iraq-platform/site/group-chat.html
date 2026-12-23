@@ -2,68 +2,67 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><script src="js/theme.js?v=5"></script><script>try{var l=JSON.parse(localStorage.getItem("ms.lang"));if(l==="en"||l==="fa"){document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl"}}catch(e){}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#0b1831">
   <meta name="description" content="دردشة خاصة وآمنة بمجموعتك الدراسية في دفعتنا">
   <title>دردشة مجموعتي | دفعتنا</title>
   <link rel="icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="css/group-chat.css?v=ds2"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/dfa.css?v=8"><link rel="stylesheet" href="css/msgx.css?v=1"><link rel="stylesheet" href="css/chat.css?v=1">
 </head>
-<body>
+<body class="mx-page chat-page">
   <div class="dfa-splash" id="chatSplash" role="status" aria-label="جارٍ التحميل"><div class="dfa-load"><span class="dfa-ring"><img src="assets/brand.svg" alt=""></span><span>دفعتنا</span></div></div>
-  <div class="chat-app">
-    <header class="chat-top">
-      <a class="brand" href="platform.html" aria-label="العودة إلى المنصة"><img class="dfa-mark" src="assets/brand.svg" width="32" height="32" alt=""><span>دفعتنا</span></a>
-      <div class="top-meta"><span class="top-badge">المجموعات الدراسية</span><a class="top-back" href="platform.html">العودة للمنصة ←</a></div>
-    </header>
-    <main class="chat-layout" id="chatLayout">
-      <aside class="rooms-pane" aria-label="المجموعات">
-        <div class="pane-title"><div><small>المساحة الجامعية</small><h1>دردشة مجموعتي</h1></div><span id="roomCount" class="count">0</span></div>
-        <a class="dm-link" href="dm.html">✉ الرسائل الخاصة <small>تواصل مع زميل أو ممثلك</small></a>
-        <div id="authBanner" class="notice" hidden></div>
-        <div id="profileBanner" class="notice profile-banner" hidden></div>
-        <div id="roomList" class="rooms-list" role="group" aria-label="غرف الدردشة"><div class="dfa-load" role="status"><span class="dfa-ring"><img src="assets/brand.svg" alt=""></span><span>جارٍ تحميل مجموعاتك…</span></div></div>
-        <details class="group-panel" id="joinPanel" hidden>
-          <summary>+ اطلب الانضمام برمز الدعوة</summary>
-          <form id="joinForm" class="form-stack">
-            <label for="joinCode">رمز المجموعة</label>
-            <input id="joinCode" name="invite_code" dir="ltr" autocomplete="off" spellcheck="false" minlength="36" maxlength="36" placeholder="أدخل الرمز المرسل من ممثل المجموعة" required>
-            <button class="primary" type="submit">إرسال الطلب</button>
-          </form>
-        </details>
-        <p id="joinStatus" class="muted" role="status"></p>
-        <ul id="requestList" class="request-list" aria-label="حالة طلبات الانضمام" hidden></ul>
-        <div class="room-footer">محادثات المجموعات خاصة بأعضائها فقط، وتنضم تلقائياً إلى مجموعة مرحلتك.</div>
-      </aside>
-      <section class="thread-pane" aria-label="المحادثة">
-        <div class="thread-head"><button id="backToRooms" type="button" class="ghost back-to-rooms">المجموعات</button><div class="avatar">✦</div><div class="thread-head-text"><h2 id="activeTitle" tabindex="-1">اختر مجموعتك</h2><p id="activeSubtitle">ستظهر هنا رسائل مجموعتك الدراسية</p></div>
-          <button id="muteBtn" class="ghost" type="button" hidden aria-label="كتم إشعارات المجموعة">إشعارات</button>
-          <a id="manageLink" class="ghost" href="admin.html" hidden>إدارة</a>
-        </div>
-        <div id="pinnedBar" class="pinned" hidden></div>
-        <div id="conversation" class="conversation" role="log" aria-label="الرسائل" aria-live="polite" aria-relevant="additions text">
-          <div class="empty-thread"><div class="empty-icon">✦</div><h3>مجموعتك، مساحتك</h3><p>اختر مجموعة مرحلتك من القائمة.</p></div>
-        </div>
-        <div class="older-wrap"><button id="olderBtn" type="button" hidden>تحميل رسائل سابقة</button></div>
-        <div id="replyBar" class="reply-bar" hidden><span id="replyText"></span><button id="cancelReply" type="button" aria-label="إلغاء الرد">×</button></div>
-        <div id="attachBar" class="reply-bar" hidden><span id="attachText"></span><button id="cancelAttach" type="button" aria-label="إلغاء المرفق">×</button></div>
-        <form id="sendForm" class="composer" hidden>
-          <button id="attachBtn" class="attach-btn" type="button" aria-label="إرفاق ملف أو تبليغ">📎</button>
-          <label class="sr-only" for="messageInput">نص الرسالة</label>
-          <textarea id="messageInput" placeholder="اكتب رسالة لمجموعتك..." maxlength="1800" rows="1"></textarea>
-          <button class="send" id="sendBtn" type="submit" aria-label="إرسال الرسالة">إرسال <span aria-hidden="true">➤</span></button>
+  <main class="chat-layout" id="chatLayout">
+    <aside class="rooms-pane" aria-label="المجموعات">
+      <div class="rooms-top"><a class="chat-back" href="platform.html"><span>العودة للمنصة</span></a><a class="chat-dm" id="dmLink" href="dm.html"><span class="chat-dm-ico" aria-hidden="true"></span><span>الرسائل الخاصة</span><span class="chat-dm-n" id="dmLinkN" hidden></span></a></div>
+      <div class="pane-title"><h1>دردشة مجموعتي</h1><span id="roomCount" class="count">0</span></div>
+      <div id="authBanner" class="notice" hidden></div>
+      <div id="profileBanner" class="notice profile-banner" hidden></div>
+      <div id="roomList" class="rooms-list" role="group" aria-label="غرف الدردشة"><div class="dfa-load" role="status"><span class="dfa-ring"><img src="assets/brand.svg" alt=""></span><span>جارٍ تحميل مجموعاتك…</span></div></div>
+      <details class="group-panel" id="joinPanel" hidden>
+        <summary>+ اطلب الانضمام برمز الدعوة</summary>
+        <form id="joinForm" class="form-stack">
+          <label for="joinCode">رمز المجموعة</label>
+          <input id="joinCode" name="invite_code" type="text" dir="ltr" autocomplete="off" spellcheck="false" minlength="36" maxlength="36" placeholder="أدخل الرمز المرسل من ممثل المجموعة" required>
+          <button class="btn btn-primary" type="submit">إرسال الطلب</button>
         </form>
-        <p id="status" class="status" role="status" aria-live="polite"></p>
-      </section>
-    </main>
-  </div>
-  <div id="attachSheet" class="sheet" hidden>
-    <div class="sheet-card" role="dialog" aria-modal="true" aria-label="إرفاق">
-      <div class="sheet-head"><strong>إرفاق في الرسالة</strong><button id="sheetClose" type="button" aria-label="إغلاق">×</button></div>
-      <div class="sheet-tabs"><button type="button" data-tab="files">ملفات القسم</button><button type="button" data-tab="ann">التبليغات</button></div>
-      <div id="sheetList" class="sheet-list"></div>
-    </div>
-  </div>
-  <script src="js/group-chat.js?v=11" defer></script>
+      </details>
+      <p id="joinStatus" class="muted" role="status"></p>
+      <ul id="requestList" class="request-list" aria-label="حالة طلبات الانضمام" hidden></ul>
+      <p class="room-footer">محادثات المجموعات خاصة بأعضائها فقط، وتنضم تلقائياً إلى مجموعة مرحلتك.</p>
+    </aside>
+    <section class="chat-shell" aria-label="المحادثة">
+      <div class="chat-head">
+        <button id="backToRooms" type="button" class="chat-icon back-to-rooms" aria-label="المجموعات"><span class="chat-back-ico" aria-hidden="true"></span></button>
+        <span class="chat-head-av" id="roomAv" aria-hidden="true"></span>
+        <div class="chat-head-txt"><strong id="activeTitle">اختر مجموعتك</strong><small id="activeSubtitle">ستظهر هنا رسائل مجموعتك الدراسية</small></div>
+        <button class="mx-find-btn" type="button" id="findBtn" aria-label="البحث في المحادثة" aria-expanded="false" hidden></button>
+        <button class="chat-icon" id="muteBtn" type="button" aria-label="كتم إشعارات المجموعة" hidden></button>
+        <a class="chat-icon chat-manage" id="manageLink" href="group-chat-admin.html" aria-label="إدارة المجموعة" title="إدارة المجموعة" hidden></a>
+      </div>
+      <p class="chat-note" id="chatNote" role="status" hidden></p>
+      <div class="mx-find" id="findBar" hidden></div>
+      <div class="mx-pin" id="pinBar" hidden></div>
+      <div class="chat-logwrap">
+        <div class="chat-log" id="conversation" role="log" aria-label="الرسائل" aria-live="polite" tabindex="0"></div>
+        <button class="chat-down" id="toBottom" type="button" aria-label="انتقل إلى آخر الرسائل"><span class="chat-down-n" id="toBottomN" hidden></span></button>
+      </div>
+      <div class="chat-pending" id="attachBar" hidden></div>
+      <form class="chat-form" id="sendForm" autocomplete="off" hidden>
+        <button class="chat-attach" type="button" id="attachBtn" aria-label="إرفاق" aria-haspopup="dialog"></button>
+        <label class="visually-hidden" for="messageInput">اكتب رسالتك</label>
+        <div class="chat-emoji" id="emojiPanel" role="group" aria-label="إيموجي" hidden></div>
+        <div class="chat-field">
+          <textarea class="chat-input" id="messageInput" rows="1" maxlength="1800" placeholder="اكتب رسالتك"></textarea>
+          <button class="chat-emoji-btn" type="button" id="emojiBtn" aria-label="إيموجي"></button>
+        </div>
+        <button class="chat-send is-empty" type="submit" id="sendBtn" aria-label="إرسال"></button>
+        <button class="mx-mic" type="button" id="micBtn" aria-label="تسجيل رسالة صوتية"></button>
+      </form>
+    </section>
+  </main>
+  <div class="chat-sheet" id="attachSheet" hidden><div class="chat-sheet-box" role="dialog" aria-modal="true" aria-label="إرفاق"><div class="chat-sheet-head"><button class="chat-sheet-back" id="sheetBack" type="button" aria-label="رجوع" hidden></button><strong id="sheetTitle">إرفاق</strong><button class="chat-sheet-x" id="sheetX" type="button" aria-label="إغلاق">✕</button></div><div class="chat-sheet-list" id="sheetList"></div></div></div>
+  <div class="chat-ctx" id="ctx" role="menu" aria-label="خيارات الرسالة" hidden></div>
+  <div class="chat-sheet" id="seenSheet" hidden><div class="chat-sheet-box" role="dialog" aria-modal="true" aria-label="شوهدت بواسطة"><div class="chat-sheet-head"><strong>شوهدت بواسطة</strong><span class="chat-seen-n" id="seenCount"></span><button class="chat-sheet-x" id="seenX" type="button" aria-label="إغلاق">✕</button></div><div class="chat-sheet-list" id="seenList"></div></div></div>
+  <script src="js/msgx.js?v=1"></script><script src="js/group-chat.js?v=12"></script>
 </body>
 </html>

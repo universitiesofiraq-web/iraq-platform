@@ -2,40 +2,63 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><script src="js/theme.js?v=5"></script><script>try{var l=JSON.parse(localStorage.getItem("ms.lang"));if(l==="en"||l==="fa"){document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl"}}catch(e){}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#0b1831">
+  <meta name="description" content="رسائل خاصة بينك وبين زملائك وممثليك في دفعتنا">
   <title>الرسائل الخاصة | دفعتنا</title>
   <link rel="icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="css/group-chat.css?v=ds2"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/dfa.css?v=8"><link rel="stylesheet" href="css/msgx.css?v=1"><link rel="stylesheet" href="css/dm.css?v=1">
 </head>
-<body>
-  <div class="chat-app dm-app">
-    <section class="thread-pane dm-pane" aria-label="الرسائل الخاصة">
-      <div class="thread-head">
-        <a id="dmBack" class="ghost dm-back" href="group-chat.html" aria-label="رجوع">→</a>
-        <span id="dmAv" class="m-av hue-1" aria-hidden="true">✉</span>
-        <div class="thread-head-text"><h2 id="dmTitle">الرسائل الخاصة</h2><p id="dmSub">محادثات بينك وبين زملائك وممثليك</p></div>
-        <button id="dmNew" class="ghost" type="button">+ محادثة</button>
-        <button id="dmBlock" class="ghost" type="button" hidden>حظر</button>
-      </div>
-      <p id="dmNote" class="notice" hidden></p>
-      <div id="dmList" class="dm-list"></div>
-      <p id="dmPrivacy" class="dm-privacy">الرسائل الخاصة بين الطرفين فقط، ولا تُراجَع إلا إذا أبلغ عنها أحدهما.</p>
-      <div id="log" class="conversation" role="log" aria-live="polite" hidden></div>
-      <p id="dmBlocked" class="dm-blocked" hidden>حظرتَ هذا الحساب. ارفع الحظر لتتراسلا.</p>
-      <form id="form" class="composer" hidden>
-        <label class="sr-only" for="msg">نص الرسالة</label>
-        <textarea id="msg" rows="1" maxlength="1000" placeholder="اكتب رسالة خاصة..."></textarea>
-        <button id="send" class="send" type="submit">إرسال <span aria-hidden="true">➤</span></button>
-      </form>
-    </section>
-  </div>
-  <div id="sheet" class="sheet" hidden>
-    <div class="sheet-card" role="dialog" aria-modal="true" aria-label="محادثة جديدة">
-      <div class="sheet-head"><strong>محادثة جديدة</strong><button id="sheetX" type="button" aria-label="إغلاق">×</button></div>
-      <div id="sheetList" class="sheet-list"></div>
+<body class="mx-page dm-page">
+  <main class="dm-wrap" id="content">
+    <p class="dm-note" id="dmNote" role="status" hidden></p>
+    <div class="dm-app" id="dmApp" data-view="list">
+      <aside class="dm-side" aria-label="المحادثات">
+        <div class="dm-side-top">
+          <a class="dm-home" href="group-chat.html"><span class="dm-ico dm-ico-back" aria-hidden="true"></span><span>المجموعات</span></a>
+          <strong class="dm-side-title">الرسائل الخاصة</strong>
+          <button class="dm-new" id="dmNew" type="button" aria-label="محادثة جديدة" title="محادثة جديدة"><span class="dm-ico dm-ico-edit" aria-hidden="true"></span><span class="dm-new-t">محادثة جديدة</span></button>
+        </div>
+        <div class="dm-search"><input class="dm-search-in" id="dmFilter" type="search" placeholder="بحث في المحادثات" aria-label="بحث في المحادثات" autocomplete="off"></div>
+        <div class="dm-list" id="dmList"></div>
+        <p class="dm-privacy" id="dmPrivacy">الرسائل الخاصة بين الطرفين فقط، ولا تُراجَع إلا إذا أبلغ عنها أحدهما.</p>
+      </aside>
+      <section class="dm-pane" id="dmPane" aria-label="المحادثة">
+        <div class="dm-empty-pane" id="dmEmptyPane"><span class="dm-ico dm-ico-chat" aria-hidden="true"></span><strong>اختر محادثة للبدء</strong><span>أو ابدأ محادثة جديدة مع زميل أو ممثلك.</span></div>
+        <div class="dm-conv" id="dmConv" hidden>
+          <header class="dm-head">
+            <button class="dm-back" id="dmBack" type="button" aria-label="رجوع"><span class="dm-ico dm-ico-back" aria-hidden="true"></span></button>
+            <span class="dm-head-av" id="dmAv" aria-hidden="true"></span>
+            <div class="dm-head-txt"><strong id="dmTitle">…</strong><small id="dmSub"></small></div>
+            <button class="mx-find-btn" type="button" id="findBtn" aria-label="البحث في المحادثة" aria-expanded="false"></button><button class="dm-menu-btn" id="dmMenuBtn" type="button" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><span class="dm-ico dm-ico-more" aria-hidden="true"></span></button>
+            <div class="dm-menu" id="dmMenu" role="menu" hidden><button class="dm-menu-item" id="dmQuiet" type="button" role="menuitem">كتم الإشعارات</button><button class="dm-menu-item" id="dmPin" type="button" role="menuitem">تثبيت المحادثة</button><button class="dm-menu-item" id="dmClear" type="button" role="menuitem">حذف المحادثة</button><button class="dm-menu-item" id="dmBlock" type="button" role="menuitem">حظر</button></div>
+          </header>
+          <div class="mx-find" id="findBar" hidden></div>
+      <div class="mx-pin" id="pinBar" hidden></div>
+          <div class="dm-log-wrap">
+            <div class="dm-log" id="log" role="log"></div>
+            <button class="dm-down" id="dmDown" type="button" aria-label="الانتقال إلى آخر الرسائل" hidden><span class="dm-ico dm-ico-down" aria-hidden="true"></span><span class="dm-down-n" id="dmDownN" hidden></span></button>
+          </div>
+          <div class="dm-blocked" id="dmBlocked" hidden>حظرتَ هذا الحساب. ارفع الحظر لتتراسلا.</div>
+          <div class="dm-bar" id="dmBar" hidden></div>
+          <form class="dm-form" id="form" autocomplete="off">
+            <div class="dm-emoji" id="dmEmoji" role="group" aria-label="إيموجي" hidden></div>
+            <button class="mx-cam" id="dmPhoto" type="button" aria-label="إرسال صورة"></button>
+            <label class="visually-hidden" for="msg">اكتب رسالتك</label>
+            <div class="dm-field">
+              <textarea class="dm-input" id="msg" rows="1" maxlength="1000" placeholder="اكتب رسالتك"></textarea>
+              <button class="dm-emoji-btn" id="dmEmojiBtn" type="button" aria-label="إيموجي"><span class="dm-ico dm-ico-smile" aria-hidden="true"></span></button>
+            </div>
+            <button class="dm-send is-empty" type="submit" id="send" aria-label="إرسال"><span class="dm-ico dm-ico-send" aria-hidden="true"></span></button>
+        <button class="mx-mic" type="button" id="micBtn" aria-label="تسجيل رسالة صوتية"></button>
+          </form>
+        </div>
+      </section>
     </div>
-  </div>
-  <script src="js/dm.js?v=2" defer></script>
+  </main>
+
+  <div class="dm-sheet" id="sheet" hidden><div class="dm-sheet-box" role="dialog" aria-modal="true" aria-label="محادثة جديدة"><div class="dm-sheet-head"><strong>محادثة جديدة</strong><button class="dm-sheet-x" id="sheetX" type="button" aria-label="إغلاق">✕</button></div><div class="dm-sheet-list" id="sheetList"></div></div></div>
+  <div class="dm-ctx" id="dmCtx" role="menu" hidden></div>
+  <script src="js/msgx.js?v=1"></script><script src="js/dm.js?v=3"></script>
 </body>
 </html>
