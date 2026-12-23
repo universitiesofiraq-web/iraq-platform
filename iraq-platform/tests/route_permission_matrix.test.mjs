@@ -199,6 +199,15 @@ const MATRIX = [
   ["POST", "/api/league/submit", 401, 400, 400, 400, 400, 403],
   ["POST", "/api/league/appeal", 401, 400, 400, 400, 400, 403],
   ["POST", "/api/league/decision", 401, 400, 400, 400, 400, 403],
+  ["GET", "/api/assistant/status", 200, 200, 200, 200, 200, null],
+  ["GET", "/api/assistant/me", 401, 200, 200, 200, 200, null],
+  ["GET", "/api/assistant/kb", 401, 409, 409, 409, 409, null],
+  ["POST", "/api/assistant/kb/sync", 401, 409, 409, 409, 409, 403],
+  ["GET", "/api/assistant/conversations", 401, 200, 200, 200, 200, null],
+  ["DELETE", "/api/assistant/conversations/11111111-1111-4111-8111-111111111111", 401, 404, 404, 404, 404, 404],
+  ["GET", "/api/assistant/mistakes", 401, 200, 200, 200, 200, null],
+  ["POST", "/api/assistant/mistakes", 401, 400, 400, 400, 400, 403],
+  ["POST", "/api/assistant/ask", 401, 400, 400, 400, 400, 403],
   ["GET", "/api/study-assistant/health", 200, 200, 200, 200, 200, null],
   ["GET", "/api/study-assistant/session", 401, 200, 200, 200, 200, null],
   ["GET", "/api/study-assistant/me", 401, 200, 200, 200, 200, null],
@@ -287,7 +296,7 @@ test("route permission matrix pins the current status per role", async () => {
 const PUBLIC_WITHOUT_SESSION = new Set([
   "GET /api/auth/config", "POST /api/auth/logout", "GET /api/announcements", "GET /api/catalog/index",
   "GET /api/catalog/universities", "GET /api/catalog/colleges?university_id=1", "GET /api/catalog/search",
-  "GET /api/exams?department_id=1", "GET /api/exams/access", "GET /api/timetable/access", "GET /api/push/key", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/uploads.js", "GET /api/uploads"
+  "GET /api/exams?department_id=1", "GET /api/exams/access", "GET /api/timetable/access", "GET /api/push/key", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/assistant/status", "GET /api/uploads.js", "GET /api/uploads"
 ]);
 test("only the intended public routes answer 200 without a session", () => {
   const open = MATRIX.filter((r) => r[2] === 200).map((r) => `${r[0]} ${r[1]}`);
@@ -322,7 +331,7 @@ test("every /api route family found in the sources appears in the matrix", () =>
   const walk = (dir) => { for (const n of readdirSync(dir)) { const p = dir + "/" + n; statSync(p).isDirectory() ? walk(p) : /\.js$/.test(n) && !/generated/.test(n) && files.push(p); } };
   walk(fileURLToPath(new URL("../functions", import.meta.url)));
   const found = new Set();
-  for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/\/api\/([a-z][a-z0-9-]*)/g)) found.add(m[1]);
+  for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/(?<!openrouter\.ai)\/api\/([a-z][a-z0-9-]*)/g)) found.add(m[1]);
   const covered = new Set(MATRIX.map((r) => (/^\/api\/([a-z][a-z0-9-]*)/.exec(r[1]) || [])[1]));
   const EXEMPT = new Set(["avatar", "file", "platform", "study-assistant", "qb", "stages", "stage"]);
   const missing = [...found].filter((x) => !covered.has(x) && !EXEMPT.has(x));

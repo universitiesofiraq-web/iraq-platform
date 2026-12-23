@@ -57,6 +57,7 @@
     ] }
   ];
   var FOOT = [
+    { id: "notifications", label: "الإشعارات", icon: "sparkles", href: "notifications.html", enabled: true },
     { id: "settings", label: "الإعدادات", icon: "gear", href: "workspace.html?view=settings", enabled: true },
     { id: "help", label: "المساعدة", icon: "help", href: "platform.html#help", enabled: true },
     { id: "report", label: "الإبلاغ عن مشكلة", icon: "flag", href: "#report", enabled: true },

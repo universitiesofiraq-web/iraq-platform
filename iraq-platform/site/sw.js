@@ -5,13 +5,13 @@
    FILES ما حفظه الطالب بنفسه من صفحة المادة.
    لا يُحفظ أبداً: ‎/api/*‎ عدا ملفات المحاضرات المصرّح بها public، ولا القارئ ودفتري.
    A  ملفات مختبر التشريح: لا يطلبها إلا من وافق الخادم على حسابه (anatomy/index.html)، وتُمسح عند الخروج أو الرفض. */
-var V = "ms-v68";
+var V = "ms-v69";
 var S = "ms-static-1";
 var U = "ms-uploads-1";
 var A = "ms-anatomy-1";
 var FILES = "ms-files-public";
 var PAGE_TIMEOUT = 4000;
-var SHELL = ["platform.html", "course.html", "semester.html", "study.html", "catalog.html", "offline.html", "assets/logo.png", "assets/brand.svg"];
+var SHELL = ["platform.html", "course.html", "semester.html", "study.html", "catalog.html", "offline.html", "profile.html", "timetable.html", "exams.html", "workspace.html", "assistant.html", "js/ai-chat.js?v=as1", "js/assistant-more.js?v=as1", "js/assistant-page.js?v=as1", "css/ai-modal.css?v=as1", "assets/logo.png", "assets/brand.svg"];
 var HEAVY = /^\/(?:assets|fonts|vendor)\/|\.(?:woff2?|ttf|pfb|bcmap|webp|avif|png|jpe?g|svg|ico)$/i;
 
 /* الإشعارات في ملف مستقل: غيابه أو خطأ فيه لا يعطّل العمل بلا إنترنت */

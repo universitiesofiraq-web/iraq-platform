@@ -109,10 +109,11 @@
   <script src="data/courses.js?v=if6"></script>
   <script src="js/boot.js?v=1"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
-  <script type="text/iq-defer" src="js/i18n.js?v=if6"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=mr1"></script>
   <script type="text/iq-defer" src="js/app.js?v=if6"></script>
-  <script type="text/iq-defer" src="js/auth.js?v=mr1"></script>
-  <script type="text/iq-defer" src="js/nav.js?v=if6"></script>
+  <script type="text/iq-defer" src="js/auth.js?v=mr3"></script>
+  <script type="text/iq-defer" src="js/push.js?v=1"></script>
+  <script type="text/iq-defer" src="js/nav.js?v=mr1"></script>
   <script type="text/iq-defer" src="js/pdf-viewer.js?v=if6"></script>
   <script type="text/iq-defer" src="js/study-summary.js?v=if6"></script>
   <script type="text/iq-defer">
@@ -484,7 +485,7 @@
           tools.appendChild(rv);
 
           // وضع الدراسة: يظهر فقط للمحاضرات التي جُهّز لها محتوى (study: true في courses.js)
-          if (lec.study) {
+          if (lec.study || (lec.files || []).some(function (f) { return /api\/file\//.test(f.url || ""); })) {
             var sl = el("a", "mark-btn study-link");
             sl.href = "study.html?id=" + encodeURIComponent(course.id) + "&lec=" + lec.number;
             sl.appendChild(MS.icon("book", 18));

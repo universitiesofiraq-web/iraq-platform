@@ -4,7 +4,7 @@
   "use strict";
   if (window.IqActivity) return;
   window.IqActivity = true;
-  var STUDY = /\/(pdf-notes|dafter|study|study-assistant|qbank)(\.html)?$/.test(location.pathname);
+  var STUDY = /\/(pdf-notes|dafter|study|study-assistant|assistant|qbank)(\.html)?$/.test(location.pathname);
   var seconds = 0, last = Date.now(), off = false;
   function tick() {
     var now = Date.now(), d = (now - last) / 1000;

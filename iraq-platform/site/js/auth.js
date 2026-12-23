@@ -258,7 +258,7 @@
     if (swapped) { location.reload(); return; } // رُسمت الصفحة ببيانات صاحبها السابق
     paintHeader();
     if (!user) return;
-    if (!window.IqActivity) { var act = make("script"); act.src = "js/activity.js?v=1"; document.head.appendChild(act); }
+    if (!window.IqActivity) { var act = make("script"); act.src = "js/activity.js?v=2"; document.head.appendChild(act); }
     pull().then(function (changed) {
       var guard = "ms.sync.reloaded";
       var did = false; try { did = sessionStorage.getItem(guard) === "1"; } catch (e) { /* لا شيء */ }
