@@ -28,3 +28,12 @@ test("no source branding, medical motifs or innerHTML in the messaging client", 
 test("page styles use tokens only", () => {
   for (const f of ["css/chat.css", "css/dm.css"]) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(read(f).replace(/url\("data:[^"]*"\)/g, "").replace(/#[a-z][\w-]*[^{};]*\{/gi, "{")), f);
 });
+
+test("the microphone is allowed on the two messaging pages only", () => {
+  const rules = {}; let cur = "";
+  for (const l of read("_headers").split("\n")) { if (/^\//.test(l)) rules[cur = l.trim()] = []; else if (/^\s+\S/.test(l)) rules[cur].push(l.trim()); }
+  const open = Object.keys(rules).filter((k) => rules[k].some((x) => /microphone=\(self\)/.test(x)));
+  assert.deepEqual(open.sort(), ["/dm", "/dm.html", "/group-chat", "/group-chat.html"]);
+  for (const k of open) assert.ok(rules[k].includes("! Permissions-Policy"), k + " must detach the site-wide rule first");
+  assert.ok(rules["/*"].some((x) => /microphone=\(\)/.test(x)));
+});
