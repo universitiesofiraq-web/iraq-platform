@@ -15,9 +15,10 @@
     const D = window.MedixaStudyStore; if (!D) return false;
     return items.every(it => mode === 'cards' ? D.addCard({ question: it.q, answer: it.a, page: it.page || 1 }) : D.addQuiz({ question: it.q, options: it.options.slice(), correct: it.correct, page: it.page || 1, explanation: it.why || '' }));
   };
+  const name = () => { const T = M.tabs; if (!T) return document.title; const t = T.state && T.state().open.find(x => x.src === raw); return t && t.title && t.title !== 'ملف' ? t.title : T.titleFor(raw); };
   window.IqReaderAssistant = {
     file: book ? '' : raw, /* تُقرأ عند الفتح: اسم الملف يصل مع قائمة المحاضرات بعد تحميل القارئ */
-    get title() { return M.tabs && M.tabs.titleFor ? M.tabs.titleFor(raw) : document.title; },
+    get title() { return name(); },
     doc: () => (M.reader && M.reader.doc) || null, page, save, back: 'pdf-notes.html' + location.search
   };
 
