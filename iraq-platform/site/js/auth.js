@@ -14,7 +14,15 @@
   function notifyReaderTabs() {
     lsSet("iq.reader.session-change", Date.now() + ":" + Math.random());
   }
+  /* الإشعارات: يُجدَّد الاشتراك مع الجلسة الجديدة (js/push.js)، وعند الخروج يختفي ما عُرض منها على الشاشة */
+  function resetPush(close) {
+    lsDel("iq.push.t");
+    if (close && "serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(function (r) {
+      return r && r.getNotifications ? r.getNotifications().then(function (l) { l.forEach(function (n) { n.close(); }); }) : null;
+    }).catch(function () { /* لا شيء */ });
+  }
   function clearAccountData() {
+    resetPush(true);
     notifyReaderTabs();
     SYNC.concat([TKEY, "iq.dept", "iq.stage"]).forEach(lsDel);
     user = null;
@@ -126,7 +134,7 @@
     me: function () {
       return api("GET", "auth/me").then(function (r) { user = r.status === 200 ? r.data.user : null; return user; });
     },
-    afterLogin: function (u) { user = u; notifyReaderTabs(); },
+    afterLogin: function (u) { user = u; resetPush(false); notifyReaderTabs(); },
     deleteAccount: function () {
       return api("POST", "auth/delete", { confirm: "DELETE" }).then(function (r) {
         if (r.status !== 200) throw new Error(r.data.error || "delete_failed");
