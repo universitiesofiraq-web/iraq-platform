@@ -187,7 +187,18 @@
       lec.files.push(file);
     });
   };
-  if (window.UPLOADS) MS.applyUploads(window.UPLOADS);
+  /* قائمة الملفات العامة لمواد القسم المعروض: تُحفظ لآخر قسم فقط وتُستعمل حين لا يصل الخادم */
+  (function () {
+    var KEY_UP = "iq.offline.files", dept = window.IQ_DEPT && IQ_DEPT.id;
+    if (window.UPLOADS) {
+      MS.applyUploads(window.UPLOADS);
+      var mine = window.UPLOADS.filter(function (u) { return u && MS.course(u.courseId); });
+      if (dept) MS.save(KEY_UP, { id: dept, items: mine });
+      return;
+    }
+    var saved = MS.load(KEY_UP, null);
+    if (window.IQ_OFFLINE && saved && saved.id === dept && Array.isArray(saved.items)) MS.applyUploads(saved.items);
+  })();
 
   /* هل يُحتسب هذا الملف في «أحدث المحاضرات»؟ القرار الصريح (latest) أولاً.
      بلا قرار: تظهر ملفات كورس الطالب الحالي فقط، فلا تظهر مواد الكورسات القديمة. */

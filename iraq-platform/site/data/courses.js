@@ -29,12 +29,23 @@ var IQ_READY = (function () {
   var abort = typeof AbortController === "function" ? new AbortController() : null;
   var timer = abort ? setTimeout(function () { abort.abort(); }, 20000) : 0;
 
+  /* دليل القسم (عام، نفسه للزائر): آخر نسخة ناجحة تُفتح بلا إنترنت. رفض الخادم لا يُستبدل بها أبداً. */
+  var SAVED = "iq.offline.dept";
+  function savedCopy(error) {
+    if (!error || !(error.name === "AbortError" || error instanceof TypeError)) return null;
+    try {
+      var s = JSON.parse(localStorage.getItem(SAVED) || "null");
+      return s && s.id === id ? s.text : null;
+    } catch (e) { return null; }
+  }
+
   function apply(res, text) {
     var d;
     try { d = JSON.parse(text); } catch (error) { throw new Error("server"); }
     if (res.status < 200 || res.status >= 300 || !d.ok) {
       throw new Error(typeof d.error === "string" ? d.error : "server");
     }
+    try { localStorage.setItem(SAVED, JSON.stringify({ id: id, text: text })); } catch (e) { /* مساحة ممتلئة أو محجوبة */ }
     IQ_DEPT = d.dept;
     SEMESTERS = d.semesters; COURSES = d.courses;
 
@@ -68,7 +79,12 @@ var IQ_READY = (function () {
   }
 
   return Promise.resolve().then(function () {
-    return fetch(url, abort ? { signal: abort.signal } : undefined);
+    return fetch(url, abort ? { signal: abort.signal } : undefined).catch(function (error) {
+      var text = savedCopy(error);
+      if (!text) throw error;
+      window.IQ_OFFLINE = true;
+      return { status: 200, text: function () { return Promise.resolve(text); } };
+    });
   }).then(function (res) {
     return res.text().then(function (text) { return apply(res, text); });
   }).then(function (ok) {

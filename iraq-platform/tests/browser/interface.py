@@ -114,6 +114,47 @@ with sync_playwright() as p:
     ck("a new hash opens its lecture without reload", pg.evaluate("document.getElementById('lec-3').open"))
     pg.context.close()
 
+    # ---------- الخط المستضاف: ملف متغيّر واحد، ولا طلب إلى Google ----------
+    pg = page(b, 1280, 800)
+    pg.goto(B + "platform.html?dept=41&stage=2"); pg.wait_for_selector(".mv-tile")
+    ck("no request leaves for Google Fonts", not [u for u in pg.reqs if "googleapis" in u or "gstatic" in u])
+    ck("self-hosted Cairo has real weights", pg.evaluate("""async()=>{await document.fonts.load('400 40px Cairo','ا');await document.fonts.load('800 40px Cairo','ا');
+      const c=document.createElement('canvas').getContext('2d'), w=n=>{c.font=n+' 40px Cairo';return c.measureText('المواد الدراسية Subjects').width};return w(800)>w(400)+2}"""))
+    ck("session asked at most twice per page", len([u for u in pg.reqs if u.endswith("/api/auth/me")]) <= 2)
+    pg.context.close()
+    pg = page(b, reduced_motion="reduce")
+    pg.goto(B + "platform.html?dept=41&stage=2"); pg.wait_for_selector(".mv-tile")
+    ck("reduced motion hides nothing", pg.locator(".mr").count() == 0)
+    pg.context.close()
+
+    # ---------- بلا إنترنت: عامل الخدمة الحقيقي ----------
+    ctx = b.new_context(viewport={"width": 390, "height": 844})
+    mock = ui_mock.route_for("student"); state = {"off": False}
+    def net(r):
+        u = r.request.url
+        if state["off"] or not u.startswith(B): return r.abort()
+        if "/api/platform" in u: return r.fulfill(status=200, content_type="application/json", body=json.dumps(plat, ensure_ascii=False))
+        if "/api/file/" in u: return r.fulfill(status=200, content_type="application/pdf", headers={"cache-control": "public, max-age=0", "etag": '"1"'}, body=PDF)
+        if "/api/" in u: return mock(r, [])
+        return r.continue_()
+    ctx.route("**/*", net)
+    pg = ctx.new_page(); pg.goto(B + "platform.html?dept=41&stage=2"); pg.wait_for_selector(".mv-tile")
+    pg.evaluate("navigator.serviceWorker.ready.then(()=>1)")
+    pg.wait_for_function("navigator.serviceWorker.controller")
+    pg.goto(B + "platform.html?dept=41&stage=2"); pg.wait_for_selector(".mv-tile"); pg.goto(COURSE); pg.wait_for_selector(".file-link")
+    pg.wait_for_function("(JSON.parse(localStorage.getItem('ms.offlineStat')||'{}').total||0)>0 && JSON.parse(localStorage.getItem('ms.offlineStat')).done===JSON.parse(localStorage.getItem('ms.offlineStat')).total", timeout=20000)
+    keys = pg.evaluate("(async()=>{const o=[];for(const n of await caches.keys())for(const r of await (await caches.open(n)).keys())o.push(n+' '+new URL(r.url).pathname);return o})()")
+    ck("lecture files are saved in the background", len([k for k in keys if k.startswith("ms-uploads-1 /api/file/")]) >= 5)
+    ck("no private API reply is stored", not [k for k in keys if "/api/" in k and "/api/file/" not in k])
+    state["off"] = True; ctx.set_offline(True)
+    pg.goto(COURSE); pg.wait_for_selector(".file-link", timeout=15000)
+    ck("course opens offline with its lectures", pg.locator("details.lecture").count() >= 5)
+    ck("offline page keeps its styles", pg.evaluate("getComputedStyle(document.querySelector('.mv-nav')).position") == "fixed")
+    pg.locator("#lec-1 .file-peek").first.click(); pg.wait_for_selector("#viewer[open]")
+    ck("a saved file answers offline", pg.evaluate("fetch('/api/file/x1').then(r=>r.status)") == 200)
+    pg.goto(B + "league.html"); ck("an unsaved page explains itself", "لا يوجد اتصال" in pg.inner_text("body"))
+    ctx.close()
+
     # EXTRA
     b.close()
 print("%d/%d" % (sum(res), len(res)))
