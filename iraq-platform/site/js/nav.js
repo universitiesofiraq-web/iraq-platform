@@ -11,46 +11,65 @@
   var DESKTOP = "(min-width: 1081px)";
 
   /* ---------- الإعداد ----------
-   enabled: true = رابط فعلي. soon: true = صف رمادي بلا رابط وعليه «قريباً» (لا صفحة بعد، ولا يُنشأ رابط معطل).
-   بلا أي منهما = مخفي (مثل «تسجيل الخروج» لأنه لا جلسة دخول). لتفعيل عنصر: enabled: true وhref صفحته الحقيقية. ---------- */
+   مجموعات في بطاقات، ولكل وجهة مكان واحد. enabled: true = رابط فعلي.
+   medOnly: يظهر بعد أن يؤكد الخادم أن الطالب من كلية الطب (/api/anatomy/access).
+   staff: يظهر للممثلين والمشرفين فقط حسب صلاحياتهم الحقيقية من /api/auth/me (والخادم يتحقق مجدداً في كل صفحة).
+   dock: موجود في الشريط السفلي، فيختفي من القائمة حيث يظهر الشريط. ---------- */
   var NAV = [
-    { items: [{ id: "home", label: "الرئيسية", icon: "home", href: "platform.html#home", enabled: true }] },
-    { title: "دراستي", items: [
+    { items: [
+      { id: "home", label: "الرئيسية", icon: "home", href: "platform.html#home", enabled: true, dock: true },
       { id: "courses", label: "الكورسات والمواد", icon: "book", href: "platform.html#semesters", enabled: true, children: "semesters" },
       { id: "latest", label: "أحدث المحاضرات", icon: "play", href: "platform.html#latest", enabled: true },
-      { id: "group-chat", label: "دردشة مجموعتي", icon: "users", href: "group-chat.html", enabled: true },
-      { id: "representatives", label: "التمثيل الطلابي", icon: "users", href: "representatives.html", enabled: true },
-      { id: "favorites", label: "المفضلة", icon: "star", href: "platform.html#favorites", enabled: true },
       { id: "resume", label: "متابعة القراءة", icon: "file", enabled: true, dynamic: "resume" },
-      { id: "professors", label: "الأساتذة", icon: "users", href: "platform.html#professors", enabled: true }
+      { id: "dafter", label: "دفتري", icon: "quill", href: "dafter.html", enabled: true, dock: true },
+      { id: "assistant", label: "المساعد الذكي", icon: "sparkles", href: "assistant.html", enabled: true }
     ] },
     { title: "تنظيم الدراسة", items: [
-      { id: "tools", label: "أدوات الطالب", icon: "tools", href: "platform.html#tools", enabled: true },
-      { id: "plan", label: "مخطط الدراسة", icon: "list", soon: true },        // لا صفحة بعد
-      { id: "calendar", label: "التقويم والامتحانات", icon: "calendar", soon: true } // لا صفحة بعد
+      { id: "tools", label: "أدوات الدراسة", icon: "tools", href: "workspace.html?view=tools", enabled: true, dock: true },
+      { id: "timetable", label: "جدول المحاضرات", icon: "calendar", href: "timetable.html", enabled: true },
+      { id: "exams", label: "التقويم والامتحانات", icon: "bell", href: "exams.html", enabled: true },
+      { id: "plan", label: "مخطط الدراسة", icon: "list", href: "workspace.html?view=planner", enabled: true },
+      { id: "favorites", label: "المفضلة", icon: "star", href: "platform.html#favorites", enabled: true },
+      { id: "progress", label: "تقدّمي في القراءة", icon: "check", href: "platform.html#tools", enabled: true }
     ] },
     { title: "التدريب", items: [
       { id: "qbank", label: "بنك الأسئلة", icon: "help", href: "qbank.html", enabled: true },
-      { id: "anatomy", label: "مختبر التشريح", icon: "book", href: "anatomy/index.html", enabled: true, medOnly: true }, // يظهر لطلاب كلية الطب فقط (/api/anatomy/access)
-      { id: "results", label: "نتائج التدريب", icon: "chart", soon: true }
+      { id: "results", label: "نتائج التدريب", icon: "chart", href: "workspace.html?view=results", enabled: false },
+      { id: "league", label: "دوري الجامعات", icon: "star", href: "league.html", enabled: true },
+      { id: "anatomy", label: "مختبر التشريح", icon: "book", href: "anatomy/index.html", enabled: true, medOnly: true },
+      { id: "grades", label: "درجاتي الجامعية", icon: "cap", href: "grades.html", enabled: true }
     ] },
-    { title: "حسابي", items: [
-      { id: "grades", label: "درجاتي الجامعية", icon: "cap", soon: true },  // يحتاج تحقق هوية من الخادم قبل أي عرض
-      { id: "profile", label: "الملف الشخصي", icon: "user", soon: true }
+    { title: "دفعتي", items: [
+      { id: "chat", label: "دردشة مجموعتي", icon: "chat", href: "group-chat.html", enabled: true, dock: true },
+      { id: "dm", label: "الرسائل الخاصة", icon: "mail", href: "dm.html", enabled: true },
+      { id: "representatives", label: "التمثيل الطلابي", icon: "users", href: "representatives.html", enabled: true },
+      { id: "professors", label: "الأساتذة", icon: "users", href: "platform.html#professors", enabled: true }
+    ] },
+    { title: "الإدارة", staff: true, items: [
+      { id: "admin", label: "لوحة الإدارة", icon: "gear", href: "admin.html", enabled: true, staff: "rep" },
+      { id: "upload", label: "رفع ملف", icon: "file", href: "contribute.html", enabled: true, staff: "upload" },
+      { id: "upload-center", label: "مركز الرفع", icon: "file", href: "upload-center.html", enabled: true, staff: "wide" },
+      { id: "invites", label: "روابط الدعوة", icon: "share", href: "invites.html", enabled: true, staff: "rep" },
+      { id: "activation", label: "طلبات التفعيل", icon: "check", href: "activation-requests.html", enabled: true, staff: "admin" }
     ] }
   ];
   var FOOT = [
-    { id: "settings", label: "الإعدادات", icon: "gear", soon: true },        // اللغة والوضع الليلي في الرأس حالياً
+    { id: "settings", label: "الإعدادات", icon: "gear", href: "workspace.html?view=settings", enabled: true },
     { id: "help", label: "المساعدة", icon: "help", href: "platform.html#help", enabled: true },
-    { id: "logout", label: "تسجيل الخروج", icon: "logout", enabled: false }     // لا تسجيل دخول في الموقع
+    { id: "report", label: "الإبلاغ عن مشكلة", icon: "flag", href: "#report", enabled: true },
+    { id: "logout", label: "تسجيل الخروج", icon: "logout", href: "#logout", enabled: true, session: true }
   ];
   /* قسم الصفحة الرئيسية الظاهر ← عنصر القائمة */
-  var SPY = { home: "home", semesters: "courses", subjects: "courses", latest: "latest", professors: "professors", tools: "tools", help: "help" };
-  var HASH = { "": "home", "#home": "home", "#semesters": "courses", "#subjects": "courses", "#search": "courses", "#latest": "latest", "#favorites": "favorites", "#professors": "professors", "#tools": "tools", "#help": "help" };
+  var SPY = { home: "home", semesters: "courses", subjects: "courses", latest: "latest", professors: "professors", tools: "progress", help: "help" };
+  var HASH = { "": "home", "#home": "home", "#semesters": "courses", "#subjects": "courses", "#search": "courses", "#latest": "latest", "#favorites": "favorites", "#professors": "professors", "#tools": "progress", "#help": "help" };
+  var PAGE = { "dafter.html": "dafter", "assistant.html": "assistant", "timetable.html": "timetable", "exams.html": "exams", "qbank.html": "qbank", "league.html": "league",
+    "grades.html": "grades", "group-chat.html": "chat", "dm.html": "dm", "representatives.html": "representatives", "admin.html": "admin", "contribute.html": "upload",
+    "upload-center.html": "upload-center", "invites.html": "invites", "activation-requests.html": "activation" };
+  var VIEW = { planner: "plan", results: "results", settings: "settings", favorites: "favorites", help: "help", professors: "professors" };
 
   /* ---------- أدوات صغيرة ---------- */
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function page() { var p = location.pathname.split("/").pop() || "platform.html"; return p; }
+  function page() { var p = location.pathname.split("/").pop() || "platform"; return p.replace(/\.html$/, "") + ".html"; } // الاستضافة تختصر ‎.html من الرابط
   function semName(s) { return MS.lang === "en" && s.nameEn ? s.nameEn : s.name; }
   function mySem() { var v = MS.load ? MS.load(KEY_SEM, null) : null; return typeof v === "number" ? v : null; }
   function lastCourse() { try { return MS.getLast ? MS.course(MS.getLast()) : null; } catch (e) { return null; } }
@@ -65,7 +84,7 @@
   }
 
   /* ---------- الرسم ---------- */
-  var side, scroll, tip, links = {}, toggles = [], activeId = null, spyId = null;
+  var side, scroll, tip, links = {}, toggles = [], gated = [], staffSec = null, activeId = null, spyId = null;
 
   function linkNode(it, href) {
     var a = el("a", "nav-link");
@@ -77,32 +96,17 @@
     return a;
   }
 
-  function soonNode(it) {
-    var li = el("li", "nav-item");
-    var sp = el("span", "nav-link is-soon");
-    sp.setAttribute("aria-disabled", "true");
-    sp.appendChild(MS.icon(it.icon, 22));
-    sp.appendChild(el("span", "nav-label", it.label));
-    sp.appendChild(el("span", "badge badge-soon nav-badge", "قريباً"));
-    li.appendChild(sp);
-    return li;
-  }
-
   function itemNode(it) {
-    if (it.soon) return soonNode(it);
     var li = el("li", "nav-item");
+    if (it.dock) li.classList.add("in-dock");
     if (it.dynamic === "resume") {
       var c = lastCourse();
       if (!c) return null;
       li.appendChild(linkNode(it, "course.html?id=" + encodeURIComponent(c.id)));
       return li;
     }
-    if (it.medOnly) { // مخفي حتى يؤكد الخادم أن الطالب من كلية الطب
-      li.hidden = true;
-      li.appendChild(linkNode(it, it.href));
-      if (typeof fetch === "function") fetch("/api/anatomy/access", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { if (m && m.ok) li.hidden = false; }).catch(function () { /* يبقى مخفياً */ });
-      return li;
-    }
+    if (it.staff || it.session) { li.hidden = true; gated.push({ li: li, it: it }); }   // حتى تُعرف الصلاحية
+    if (it.medOnly) { li.hidden = true; MS.med().then(function (ok) { li.hidden = !ok; }); } // مخفي حتى يؤكد الخادم
     if (!it.children) { li.appendChild(linkNode(it, it.href)); return li; }
 
     // مجموعة قابلة للتوسيع: رابط مباشر إلى صفحة الكورسات + زر توسيع مستقل
@@ -142,7 +146,7 @@
   function listNode(items) {
     var ul = el("ul", "nav-list");
     items.forEach(function (it) {
-      if (!it.enabled && !it.soon) return;
+      if (!it.enabled) return;
       var n = itemNode(it);
       if (n) ul.appendChild(n);
     });
@@ -171,24 +175,24 @@
     top.appendChild(cls);
     side.appendChild(top);
 
-    // كتلة الحساب: لا حسابات للطلاب بعد، فتُعرض صفة الزائر الحقيقية بلا اسم أو درجات وهمية
-    var user = el("div", "sb-user");
+    // بطاقة الحساب: تبدأ «زائر»، ثم الاسم والصورة من الجلسة الحقيقية، وتفتح الملف الشخصي (أو الدخول للزائر)
+    var user = el("a", "sb-user");
+    user.href = "login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "platform.html") + location.search);
     var av = el("span", "sb-avatar"); av.appendChild(MS.icon("user", 22));
     user.appendChild(av);
-    var ut = el("div", "sb-user-text");
+    var ut = el("span", "sb-user-text");
     ut.appendChild(el("strong", "", "زائر"));
-    var sem = mySem(), semObj = (typeof SEMESTERS !== "undefined" ? SEMESTERS : []).filter(function (x) { return x.id === sem; })[0];
-    ut.appendChild(el("small", "", semObj ? semName(semObj) : "تقدّمك محفوظ على هذا الجهاز"));
+    ut.appendChild(el("small", "", "سجّل الدخول لحفظ تقدّمك"));
     user.appendChild(ut);
-    side.appendChild(user);
-    hydrateUser(ut.firstChild, ut.lastChild, av);
-
     scroll = el("div", "sb-scroll");
+    scroll.appendChild(user);
+    hydrateUser(ut.firstChild, ut.lastChild, av, user);
     var nav = el("nav", "nav"); nav.id = "nav"; nav.setAttribute("aria-label", T("التنقل الرئيسي"));
     NAV.forEach(function (sec, i) {
       var ul = listNode(sec.items);
       if (!ul) return;                       // مجموعة بلا عناصر فعّالة لا تُعرض
       var s = el("div", "nav-sec");
+      if (sec.staff) { s.hidden = true; staffSec = s; }
       if (sec.title) { var h = el("p", "nav-title", sec.title); h.setAttribute("aria-hidden", "true"); s.appendChild(h); ul.setAttribute("aria-label", T(sec.title)); }
       s.appendChild(ul);
       nav.appendChild(s);
@@ -202,25 +206,27 @@
       var fnav = el("nav", "nav"); fnav.setAttribute("aria-label", T("المساعدة"));
       fnav.appendChild(fl);
       foot.appendChild(fnav);
-      side.appendChild(foot);
+      scroll.appendChild(foot);   // مع القائمة في التمرير: لا يأخذ مساحة ثابتة من الشاشة القصيرة
     }
     return true;
   }
 
   /* اسم الحساب وصورته: من الجلسة الحقيقية. بلا جلسة يبقى «زائر». */
-  function hydrateUser(nameEl, subEl, av) {
+  function hydrateUser(nameEl, subEl, av, card) {
     var KEY = "iq.nav.user";
     function paint(u) {
       if (!u || !u.name) return;
-      nameEl.textContent = u.name;
+      nameEl.textContent = u.name; nameEl.setAttribute("data-i18n-skip", "");
+      card.href = "profile.html"; card.setAttribute("aria-label", T("الملف الشخصي") + ": " + u.name);
       var dep = ""; try { dep = String((JSON.parse(localStorage.getItem("iq.dept")) || {}).name || "").split(" — ")[0]; } catch (e) { /* لا شيء */ }
       subEl.textContent = dep || u.email || "";
       if (u.img) { av.textContent = ""; var im = document.createElement("img"); im.alt = ""; im.src = u.img; av.appendChild(im); }
     }
     try { paint(JSON.parse(sessionStorage.getItem(KEY))); } catch (e) { /* لا شيء */ }
     if (typeof fetch !== "function") return;
-    fetch("/api/auth/me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (m) {
+    MS.me().then(function (m) {
       var a = m && m.user;
+      applyRole(a || null);
       if (!a) { try { sessionStorage.removeItem(KEY); } catch (e) { /* لا شيء */ } return; }
       var u = { name: a.name || a.email || "", email: a.email || "", img: "" };
       paint(u);
@@ -233,6 +239,76 @@
     }).catch(function () { /* بلا اتصال: نبقي ما رُسم */ });
   }
 
+  /* عناصر الإدارة والخروج: من صلاحيات الجلسة. إظهار فقط؛ الخادم يحمي كل صفحة. */
+  function applyRole(u) {
+    var sc = (u && u.scopes) || [], rep = sc.filter(function (x) { return x.level === "rep"; });
+    var can = { admin: !!(u && u.admin), rep: !!(u && (u.admin || rep.length)),
+      upload: !!(u && (u.admin || sc.length || /^(admin|rep|uploader)$/.test(u.role || ""))),
+      wide: !!(u && (u.admin || rep.some(function (x) { return x.type === "college" || x.type === "university"; }))) };
+    gated.forEach(function (g) { g.li.hidden = g.it.session ? !u : !can[g.it.staff]; });
+    if (staffSec) staffSec.hidden = !can.upload && !can.rep;
+    signedIn = !!u;
+    if (u) MS.unread(); else { un = { chat: 0, dm: 0, t: 0 }; keepUnread(); }
+  }
+
+  /* هل يفتح الخادم مختبر التشريح لهذا الطالب؟ سؤال واحد في الصفحة تشترك فيه القائمة والبانر والبطاقة. */
+  var medAsk = null;
+  MS.med = function () {
+    if (!medAsk) medAsk = typeof fetch !== "function" ? Promise.resolve(false)
+      : fetch("/api/anatomy/access", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { return !!(m && m.ok); }).catch(function () { return false; });
+    return medAsk;
+  };
+
+  /* ---------- عدّاد غير المقروء ---------- على «الدردشة» و«الرسائل الخاصة» وأيقونة الدردشة في الشريط السفلي.
+     MS.unread() يجلب إن مضت 45 ثانية، MS.unread(true) فوراً، MS.unread({chat: 1, dm: 3}) يضبط رقماً معروفاً. الصفحات تسمع ms:unread */
+  var KEY_UN = "ms.unread", un = { chat: 0, dm: 0, t: 0 }, unBusy = false, signedIn = false;
+  function count(v) { v = Math.floor(Number(v)); return v > 0 ? Math.min(v, 100) : 0; }
+  function putCount(a, n) {
+    if (!a) return;
+    var c = a.querySelector(".nav-count");
+    if (!n) { if (c) c.remove(); return; }
+    if (!c) { c = el("span", "nav-count"); c.setAttribute("data-i18n-skip", ""); a.appendChild(c); }
+    c.textContent = n > 99 ? "99+" : String(n);
+  }
+  function paintUnread() {
+    putCount(links.chat, un.chat); putCount(links.dm, un.dm);
+    putCount(document.querySelector('.mv-nav [data-v="chat"]'), un.chat + un.dm);
+    try { document.dispatchEvent(new CustomEvent("ms:unread", { detail: { chat: un.chat, dm: un.dm } })); } catch (e) { /* متصفح قديم */ }
+  }
+  function keepUnread() { try { sessionStorage.setItem(KEY_UN, JSON.stringify(un)); } catch (e) { /* محجوب */ } paintUnread(); }
+  MS.unread = function (o) {
+    if (o && typeof o === "object") { if ("chat" in o) un.chat = count(o.chat); if ("dm" in o) un.dm = count(o.dm); keepUnread(); return; }
+    if (!signedIn || document.hidden || unBusy || (o !== true && Date.now() - un.t < 45000)) { paintUnread(); return; }
+    unBusy = true;
+    fetch("/api/msg/unread", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      unBusy = false; un.t = Date.now(); if (j) { un.chat = count(j.chat); un.dm = count(j.dm); } keepUnread();
+    }).catch(function () { unBusy = false; });
+  };
+  try { un = JSON.parse(sessionStorage.getItem(KEY_UN)) || un; } catch (e) { /* محجوب */ }
+
+  /* الإبلاغ عن مشكلة: النافذة (js/report-problem.js) تُحمَّل عند أول ضغط فقط */
+  function openReport() {
+    var api = function () { return window.IqReport || window.MedixaReport; };
+    if (api()) { api().open(); return; }
+    MS.lazy("js/report-problem.js?v=1", "css/report.css?v=1").then(function () { api().open(); }).catch(function () { MS.toast(T("تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.")); });
+  }
+  /* تحميل سكربت (وورقة أنماطه) عند الحاجة، مرة واحدة */
+  var lazy = {};
+  MS.lazy = function (js, css) {
+    if (!lazy[js]) lazy[js] = new Promise(function (ok, bad) {
+      if (css && !document.querySelector('link[href^="' + css.split("?")[0] + '"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = css; document.head.appendChild(l); }
+      var s = document.createElement("script"); s.src = js; s.onload = function () { ok(); };
+      s.onerror = function () { s.remove(); delete lazy[js]; bad(new Error("load")); }; document.head.appendChild(s);
+    });
+    return lazy[js];
+  };
+  function logout() {
+    var a = links.logout; if (!a || !window.MSAuth || a.getAttribute("aria-busy")) return;
+    a.setAttribute("aria-busy", "true");
+    MSAuth.logout().then(function () { try { sessionStorage.removeItem("iq.nav.user"); sessionStorage.removeItem(KEY_UN); localStorage.removeItem("iq.lab.ok"); if (window.caches) caches.delete("ms-anatomy-1"); } catch (e) { /* محجوب */ } location.reload(); },
+      function () { a.removeAttribute("aria-busy"); MS.toast(T("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.")); });
+  }
+
   /* ---------- الحالة النشطة ---------- */
   function resolveActive() {
     var p = page();
@@ -241,6 +317,8 @@
       if (spyId && (location.hash === "" || location.hash === "#home" || SPY[location.hash.slice(1)])) return spyId;
       return HASH[location.hash] || "home";
     }
+    if (p === "workspace.html") return VIEW[new URLSearchParams(location.search).get("view")] || "tools";
+    if (PAGE[p]) return PAGE[p];
     var s = pageSemester();
     return s ? "sem-" + s : null;
   }
@@ -370,7 +448,13 @@
       var scrim = document.getElementById("scrim");
       if (scrim) scrim.addEventListener("click", function () { setDrawer(false); });
 
-      side.addEventListener("click", function (e) { if (e.target.closest("a")) { setDrawer(false); } });
+      side.addEventListener("click", function (e) {
+        var a = e.target.closest("a"); if (!a) return;
+        var id = a.getAttribute("data-nav");
+        if (id === "report" || id === "logout") e.preventDefault();
+        setDrawer(false);
+        if (id === "report") openReport(); else if (id === "logout") logout();
+      });
       document.addEventListener("keydown", function (e) {
         if (!isOpen) return;
         if (e.key === "Escape") { e.preventDefault(); setDrawer(false); return; }
@@ -396,8 +480,41 @@
       window.addEventListener("hashchange", paint);
       paint();
       startSpy();
+      setTimeout(paintUnread, 0);                 // بعد أن يُرسم الشريط السفلي (mobile-v1.js)
+      document.addEventListener("iq:ready", paintUnread);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) MS.unread(); });
+      setInterval(function () { MS.unread(); }, 120000);
     }
   };
 
   build();
+
+  /* ---------- نسخة جديدة من الموقع ----------
+     sw.js يعرض الصفحة المحفوظة فوراً، فكانت الصفحة المفتوحة تبقى قديمة حتى تُفتح مرة ثانية.
+     حين يتسلّم العامل الجديد الصفحة نعيد تحميلها مرة واحدة، فقط إن كان الطالب لم يلمس شيئاً بعد فتحها.
+     وإن كان قد بدأ: صفحات القراءة تتجدد حين يعود إليها بعد دقيقة فأكثر خارجها. لا إعادة تحميل فوق كتابة أو نافذة مفتوحة أو تسجيل. */
+  (function () {
+    var sw = navigator.serviceWorker, KEY = "ms.swReload";
+    if (!sw || !sw.controller) return;
+    var touched = false, ready = false, left = 0, checked = Date.now();
+    var READ = /^\/(platform|semester|exams|timetable|grades|league)(\.html)?$/.test(location.pathname);
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (n) { window.addEventListener(n, function () { touched = true; }, { passive: true, capture: true }); });
+    function busy() {
+      if (document.querySelector("dialog[open], .mv-sheet-open, .sidebar.open, .mx-rec")) return true;
+      var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+      return Array.prototype.some.call(document.querySelectorAll("textarea, input[type=text], input[type=password], input[type=search], input:not([type])"), function (x) { return x.value !== x.defaultValue; });
+    }
+    function reload() {
+      if (navigator.onLine === false || busy()) return;
+      try { if (Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 60000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { return; } // بلا تخزين لا نضمن مرة واحدة
+      ready = false; location.reload();
+    }
+    sw.addEventListener("controllerchange", function () { ready = true; if (!touched) reload(); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { left = Date.now(); return; }
+      if (ready && READ && left && Date.now() - left > 60000) { reload(); return; }
+      // تطبيق الشاشة الرئيسية قد يبقى مفتوحاً أياماً: نسأل عن نسخة جديدة عند العودة إليه
+      if (Date.now() - checked > 1800000) { checked = Date.now(); sw.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {}); }
+    });
+  })();
 })();

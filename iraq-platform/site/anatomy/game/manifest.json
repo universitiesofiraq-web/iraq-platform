@@ -3,13 +3,13 @@
  "source": "url:https://speedanatomy.app",
  "imported_at": "2026-12-05T22:29:36Z",
  "game_version": "c7d9e1d751",
- "css": "game.css?v=612231ee30-m3808ff",
+ "css": "game.css?v=612231ee30-m8dfa4d",
  "scripts": [
-  "three.min.js?v=7a7802bf4f-m3808ff",
-  "data/hand.js?v=7823bea8a0-m3808ff",
-  "data/body.js?v=6bffbece4e-m3808ff",
-  "fsrs.js?v=155e1542a4-m3808ff",
-  "game.js?v=c7d9e1d751-m3808ff"
+  "three.min.js?v=7a7802bf4f-m8dfa4d",
+  "data/hand.js?v=7823bea8a0-m8dfa4d",
+  "data/body.js?v=6bffbece4e-m8dfa4d",
+  "fsrs.js?v=155e1542a4-m8dfa4d",
+  "game.js?v=c7d9e1d751-m8dfa4d-df1"
  ],
  "versions": {
   "three.min.js": "7a7802bf4f",
@@ -92,6 +92,30 @@
   },
   {
    "find": "Speed Anatomy #${",
+   "count": 1
+  },
+  {
+   "find": "LANG === \"pt\" && pt != null ? pt : en;",
+   "count": 1
+  },
+  {
+   "find": "ghost:0x9a9690, ghostOp:.085",
+   "count": 1
+  },
+  {
+   "find": "dim:0x3a3732",
+   "count": 1
+  },
+  {
+   "find": "const TOUR_STEPS = () => PH",
+   "count": 1
+  },
+  {
+   "find": "function shelvesEnter(){",
+   "count": 1
+  },
+  {
+   "find": "(!store.seenMap && !q)) enterMap();",
    "count": 1
   }
  ],
