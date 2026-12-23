@@ -6,6 +6,7 @@
 //           GET /api/announcements (عام)، POST /api/announcements وPOST /api/announcements/delete (ممثل الدفعة أو المشرف).
 // الأدوار: student (الأصل) | uploader (رفع الملفات) | rep (ممثل الدفعة: رفع + تبليغات) | admin (من ADMIN_EMAILS).
 
+import { wipeMine } from "./mine.js";
 import { handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./scope.js";
 
 import { handleGlobalAdmins } from "./global-admin.js";
@@ -155,6 +156,7 @@ async function deleteAccount(req, env, user) {
     "UPDATE users SET email=?, name=?, google_sub=?, active=0 WHERE id=? AND active=1" + ownerGuard
   ).bind(...args).run();
   if (!updated.meta.changes) return fail(owner ? "last_owner" : "account_inactive", 409);
+  await wipeMine(env, id);   // ملفاته الخاصة ودفاتره
   const stmts = [
     ["DELETE FROM sessions WHERE user_id = ?", id], ["DELETE FROM user_data WHERE user_id = ?", id],
     ["DELETE FROM user_avatars WHERE user_id = ?", id],

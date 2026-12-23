@@ -335,7 +335,7 @@
   }
   document.addEventListener('pointerdown', e => {
     if (synth) return;
-    if (e.pointerType === 'touch') { if (e.isPrimary) touches.clear(); touches.add(e.pointerId); }   /* a first finger starts afresh (a lost pointerup never sticks) */
+    if (e.pointerType === 'touch') { if (e.isPrimary) { touches.clear(); M.touchHold = false; } touches.add(e.pointerId); }   /* a first finger starts afresh (a lost pointerup never sticks) */
     const t = e.target; if (!t || !t.closest || t.closest('.st-tsel-h')) return;
     if (tp && tp.id !== e.pointerId && (tp.mode !== 'extend' || e.isPrimary)) { clearTimeout(tp.lpT); tp = null; }   /* a second finger: zoom / pan, not a tap */
     if (!t.closest('#pages') || t.closest(BLOCK)) return;
@@ -358,7 +358,7 @@
     if (synth) return;
     touches.delete(e.pointerId);
     if (!tp || e.pointerId !== tp.id) return;
-    const t = tp; tp = null; clearTimeout(t.lpT);
+    const t = tp; tp = null; clearTimeout(t.lpT); M.touchHold = false;
     if (t.mode === 'extend') { if (ts) showSel(); return; }
     if (t.moved || e.type !== 'pointerup' || notMine(e.pointerId)) return;
     tap(t, e);
@@ -379,7 +379,7 @@
     const w = wordAt(m, k);
     /* stop the pan this finger started (nothing moved yet) */
     synth = true; try { document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: t.id, pointerType: 'touch', bubbles: true, clientX: t.x0, clientY: t.y0 })); } catch {} synth = false;
-    t.mode = 'extend'; t.wa = w[0]; t.wb = w[1];
+    t.mode = 'extend'; t.wa = w[0]; t.wb = w[1]; M.touchHold = true;   /* the browser must not scroll with this finger */
     hlClose(true); hide(true); tsSet(t.p.id, w[0], w[1]);
     if (navigator.vibrate) try { navigator.vibrate(8); } catch {}
   }

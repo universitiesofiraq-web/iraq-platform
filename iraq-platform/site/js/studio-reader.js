@@ -9,19 +9,20 @@
   const DPR = () => Math.min(3, window.devicePixelRatio || 1);
   /* iPad/iPhone: Safari has a small total canvas budget; past it pages turn blank. Cap each page canvas and keep fewer. */
   const TOUCH = (navigator.maxTouchPoints || 0) > 0 || /iP(hone|ad|od)/.test(navigator.userAgent);
-  const MAX_PX = TOUCH ? 4e6 : 12e6;
+  const MAX_PX = TOUCH ? 4e6 : 12e6, KEEP_PX = Math.min(innerWidth, innerHeight) < 700 ? 14e6 : 0;
   const scaleFor = (w, h) => Math.max(0.05, Math.min(DPR(), Math.sqrt(MAX_PX / Math.max(1, w * h))));   /* never above the canvas budget (Safari blanks it) */
   /* Sharp text at any zoom (2026-10-21, بطلب محمد «النص بدقة منخفضة»): when the page canvas cannot hold full screen
      resolution, the visible part of the page is drawn again from the PDF at device resolution into one small canvas
      on top (like the native iPad note apps). It is rebuilt after scrolling / zooming stops and dropped while zooming. */
   const HD_PX = TOUCH ? 4.2e6 : 9e6;
-  const FONTS = new URL('vendor/pdfjs/standard_fonts/', location.href).href /* self-hosted: the fallback font (LiberationSans) sometimes failed to load from cdnjs, leaving pages with blank text */, CMAPS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
+  const FONTS = new URL('vendor/pdfjs/standard_fonts/', location.href).href /* self-hosted: the fallback font (LiberationSans) sometimes failed to load from cdnjs, leaving pages with blank text */, CMAPS = new URL('vendor/pdfjs/cmaps/', location.href).href;
   const R = { zoom: 1, pages: [], byId: new Map(), doc: null, bytes: null, raster: null, MAXKEEP: TOUCH ? 4 : 12, queue: [], running: 0, io: null, listeners: [], nSources: 0, notebook: null };
   R.minZoom = 0.4; R.maxZoom = 8;
   const clampZ = z => Math.min(R.maxZoom, Math.max(R.minZoom, z));
   const reduced = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains('reduced-motion') || document.body.classList.contains('reduced-motion');
   const fitWidth = () => Math.max(240, Math.min((R.root ? R.root.clientWidth : innerWidth) - 24, 960));
-  const emit = (n, d) => R.listeners.filter(l => l[0] === n).forEach(l => { try { l[1](d); } catch (e) { console.warn(e); } });
+  const emit = (n, d) => { if (n === 'zoom' || n === 'opened' || n === 'pages') M.syncNative(); send(n, d); };
+  const send = (n, d) => R.listeners.filter(l => l[0] === n).forEach(l => { try { l[1](d); } catch (e) { console.warn(e); } });
   R.on = (n, f) => R.listeners.push([n, f]);
 
   /* Page area keeps its aspect ratio; margins add room around it, and the whole sheet fits the column at 100% zoom. */
@@ -151,7 +152,9 @@
     const near = R.pages.filter(p => p.near).sort((a, b) => distance(a) - distance(b));
     near.forEach(want); R.queue.sort((a, b) => distance(a) - distance(b)); pump();
     const rendered = R.pages.filter(p => p.rendered || p.queued === false && p.pdf.width > 1);
-    if (rendered.length > R.MAXKEEP) rendered.filter(p => !p.near).sort((a, b) => distance(b) - distance(a)).slice(0, rendered.length - R.MAXKEEP).forEach(release);
+    /* the budget is pixels, not pages: slides are small on a phone, and dropping them after 4 left white pages at every swipe */
+    let px = rendered.reduce((s, p) => s + p.pdf.width * p.pdf.height, 0), left = rendered.length;
+    for (const p of rendered.filter(p => !p.near).sort((a, b) => distance(b) - distance(a))) { if (left <= R.MAXKEEP || (TOUCH && px <= KEEP_PX)) break; px -= p.pdf.width * p.pdf.height; left--; release(p); }
   }
 
   /* ---------- pinch: frozen while the fingers zoom (no renders, releases or relayouts mid-gesture) ---------- */
@@ -203,7 +206,8 @@
   R.setZoom = setZoom; R.zoomAt = zoomAt; R.zoomBy = f => setZoom(R.zoom * f); R.fit = () => setZoom(1);
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); R.zoomBy(1.15); } else if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); R.zoomBy(1 / 1.15); } else if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); R.fit(); } });
   addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); R.zoomBy(e.deltaY < 0 ? 1.08 : 1 / 1.08); } }, { passive: false });
-  let rt = 0; const relayout = () => { clearTimeout(rt); rt = setTimeout(() => { if (R.frozen) { R.relayoutPending = true; return; } const a = anchor(); R.pages.forEach(cancelHd); R.pages.forEach(layout); if (a) { const r = a.p.el.getBoundingClientRect(); scrollBy(0, r.top + a.frac * r.height - 120); } R.pages.forEach(p => { if (p.near) want(p); }); pump(); hdSoon(0); }, 150); };
+  /* Safari's address bar shrinks and grows while scrolling: the same width needs no layout, and scrolling by script then would stop or jerk the swipe */
+  let rt = 0, laidW = 0; const relayout = () => { clearTimeout(rt); rt = setTimeout(() => { if (R.frozen) { R.relayoutPending = true; return; } const w = fitWidth(); if (w === laidW) { M.syncNative(); return hdSoon(); } laidW = w; const a = anchor(); R.pages.forEach(cancelHd); R.pages.forEach(layout); if (a) { const r = a.p.el.getBoundingClientRect(); scrollBy(0, r.top + a.frac * r.height - 120); } R.pages.forEach(p => { if (p.near) want(p); }); pump(); hdSoon(0); M.syncNative(); }, 150); };
   addEventListener('resize', relayout);
   addEventListener('scroll', () => hdSoon(), { capture: true, passive: true });   /* window or the pages column */
 
@@ -299,8 +303,8 @@
       R.nSources = R.sizes.length; M.setSources(R.nSources);
       await M.init({ src, bytes: R.bytes });
       if (isNotebook && !M.S.layout.blanks.length) M.addBlank(0, 'lined');           /* a notebook always has a page to write on */
-      R.io = new IntersectionObserver(es => { for (const e of es) { const p = e.target.__p; if (p) p.near = e.isIntersecting; } if (!R.frozen) settle(); }, { rootMargin: TOUCH ? '700px 0px' : '1600px 0px' });
-      R.pages = M.pageOrder(R.nSources).map(makePage); loading.done(); root.append(...R.pages.map(p => p.el)); labels();
+      R.io = new IntersectionObserver(es => { for (const e of es) { const p = e.target.__p; if (p) p.near = e.isIntersecting; } if (!R.frozen) settle(); }, { rootMargin: TOUCH ? (Math.min(innerWidth, innerHeight) < 700 ? '1300px 0px' : '700px 0px') : '1600px 0px' });
+      R.pages = M.pageOrder(R.nSources).map(makePage); loading.done(); root.append(...R.pages.map(p => p.el)); labels(); laidW = fitWidth();
       if (window.ResizeObserver) { let w0 = root.clientWidth; new ResizeObserver(() => { if (Math.abs(root.clientWidth - w0) > 2) { w0 = root.clientWidth; relayout(); } }).observe(root); }
       M.ready(); emit('opened', R);
       return R;
