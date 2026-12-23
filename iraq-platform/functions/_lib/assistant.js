@@ -225,7 +225,7 @@ async function route(p, url, req, env, opts, user, now) {
   if (p === "/api/assistant/me" && req.method === "GET") {
     const scope = await studyScope(env, user);
     const [quota, knows, mistakes, medical] = await Promise.all([quotaNow(env, uid, now), hasIndexed(env, scope), countMistakes(env, uid).catch(() => 0), isMedicine(env, user)]);
-    return json({ ok: true, ready: providerChain(env).length > 0, vision: providerChain(env).some((x) => x.name === "gemini" || x.name === "workers"), quota, knows, mistakes, medical,
+    return json({ ok: true, ready: providerChain(env).length > 0, vision: providerChain(env).some((x) => x.name === "gemini" || x.name === "workers"), quota, knows, mistakes, medical, name: clip(String(user.name || "").trim().split(/\s+/)[0], 30),
       stage: scope.ctx ? { department: scope.ctx.department, college: scope.ctx.college, number: scope.ctx.stage, departmentId: scope.ctx.department_id } : null,
       subjects: [...scope.subjects].map(([id, s]) => ({ id, name: s.name, en: s.en })),
       files: [...scope.files].slice(0, 400).map(([id, f]) => ({ id, course: f.course, number: f.number, title: f.title, type: f.type })) });

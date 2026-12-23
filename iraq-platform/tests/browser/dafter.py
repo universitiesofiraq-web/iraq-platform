@@ -37,7 +37,7 @@ try:
         home(g); ck("guest: the shelf shows my stage's subjects as books", g.locator(".is-course").count() == 3 and g.locator(".daf-term").all_inner_texts() == ["الكورس الأول", "الكورس الثاني"])
         g.click("#dfAdd"); ck("guest is asked to sign in before uploading", g.locator('#dfMenu a[href*="login"]').count() == 1 and g.locator('#dfMenu button:has-text("PDF")').count() == 0); shot(g, "guest-390"); g.keyboard.press("Escape")
         ck("390: no horizontal overflow", flat(g)); ck("390: controls are at least 44px", g.evaluate("[...document.querySelectorAll('.daf-acts button')].every(b => b.getBoundingClientRect().height >= 44)"), g.evaluate("[...document.querySelectorAll('.daf-acts button')].map(b => b.getBoundingClientRect().height)"))
-        ck("one guide button, wired to the smart guide", g.locator("main [data-open-guide]").count() == 1); g.click("#dfGuide"); g.wait_for_timeout(500); ck("guide opens", g.locator(".gd-root:visible, .ai-guide:visible, [role=dialog]:visible").count() >= 1); g.keyboard.press("Escape")
+        ck("one guide button", g.locator("main [data-open-guide]").count() == 1); g.click("#dfGuide"); g.wait_for_url("**/assistant.html"); ck("it opens the one assistant page", g.locator(".ai-input").count() == 1); g.go_back(); g.wait_for_selector("#dfAdd")
 
         login(g, ALI); home(g); g.click("#dfAdd"); g.click('#dfMenu button:has-text("دفتر")'); g.fill("#dfName", "دفتر علي"); g.click("#dfForm .btn-primary"); opened(g)
         home(g); g.set_input_files("#dfPick", BAD); g.wait_for_selector(".daf-up.is-err"); ck("a file that is not a PDF is refused with the reason", "ليس PDF" in g.inner_text(".daf-up")); g.click(".daf-up button")
