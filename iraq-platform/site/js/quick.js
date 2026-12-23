@@ -137,8 +137,8 @@
   }
   function isQuestion(q) { return /[؟?]/.test(q) || q.split(/\s+/).length > 3; }
   function find(q) {
-    var n = MS.norm(q), r = { subjects: [], lectures: [] };
-    if (n.length < 2 || typeof COURSES === "undefined") return r;
+    var n = MS.norm(q).replace(/^ال/, ""), r = { subjects: [], lectures: [] };
+    if (n.length < 1 || q.length < 2 || typeof COURSES === "undefined") return r;
     COURSES.forEach(function (c) {
       if (MS.norm([c.name, c.nameAr, c.nameFa, c.code].concat((c.professors || []).map(function (p) { return p.name; })).join(" ")).indexOf(n) >= 0) r.subjects.push(c);
       c.lectures.forEach(function (l) { if (MS.norm([l.title, l.pron].join(" ")).indexOf(n) >= 0) r.lectures.push({ c: c, l: l }); });

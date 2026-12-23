@@ -34,7 +34,7 @@
     var sem=select(t("الفصل","Term","ترم"),[["all",t("كل الفصول","All terms","همه ترم‌ها")]].concat(SEMESTERS.map(function(s){return [String(s.id),MS.lang==="en"?(s.nameEn||s.name):s.name];})));toolbar.appendChild(sem);
     var cat=select(t("نوع المحتوى","Content type","نوع محتوا"),isLectures?[["lectures",t("المحاضرات","Lectures","درس‌ها")]]:[["all",t("الكل","All","همه")],["subjects",t("المواد","Subjects","دروس")],["lectures",t("المحاضرات","Lectures","درس‌ها")],["professors",t("الأساتذة","Professors","استادان")]]);toolbar.appendChild(cat);root.appendChild(toolbar);
     var count=el("p","subtle");count.setAttribute("role","status");root.appendChild(count);var results=el("div");root.appendChild(results);
-    function draw(){results.textContent="";var q=MS.norm(input.value),n=0;
+    function draw(){results.textContent="";var q=MS.norm(input.value).replace(/^ال/,""),n=0; // «الد» أثناء الكتابة تطابق «الدوائر»
       var courses=COURSES.filter(function(c){return sem.value==="all"||String(c.semester)===sem.value;});
       function matches(s){return !q||MS.norm(s).includes(q);}
       if(cat.value==="all"||cat.value==="subjects"){

@@ -63,7 +63,6 @@
 
 /* ---------- بطاقات المحاضرات (من اليسار لليمين بترتيب الوقت كما في المرجع) ---------- */
 .tt-cards {
-  direction: ltr;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3);
   margin-top: var(--space-4);
 }
@@ -83,18 +82,18 @@ a.tt-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 .tt-card.c-wine { --c-bg: var(--tt-wine-bg); --c-line: var(--tt-wine-line); --c-ico: var(--tt-wine-ico); }
 .tt-card.c-violet { --c-bg: var(--tt-violet-bg); --c-line: var(--tt-violet-line); --c-ico: var(--tt-violet-ico); }
 .tt-card.c-amber { --c-bg: var(--tt-amber-bg); --c-line: var(--tt-amber-line); --c-ico: var(--tt-amber-ico); }
-.tt-card-top { direction: ltr; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2) var(--space-3); }
+.tt-card-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2) var(--space-3); }
 .tt-ico { grid-row: span 2; color: var(--c-ico); display: grid; place-items: center; }
 .tt-ico svg { width: 30px; height: 30px; }
 .tt-time { font-family: Inter, var(--font-body); font-size: var(--text-sm); font-weight: 500; color: var(--tt-card-ink); unicode-bidi: isolate; direction: ltr; white-space: nowrap; }
 .tt-subj { grid-column: 2; font-family: Inter, var(--font-body); font-size: var(--text-md); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .tt-chev { grid-row: 1 / span 2; grid-column: 3; color: var(--tt-card-muted); }
 .tt-chev svg { width: 18px; height: 18px; }
-.tt-topic { margin: 0; color: var(--tt-card-muted); font-size: var(--text-sm); overflow-wrap: anywhere; direction: auto; unicode-bidi: plaintext; text-align: left; }
-.tt-meta { direction: rtl; margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--tt-card-muted); }
+.tt-topic { margin: 0; color: var(--tt-card-muted); font-size: var(--text-sm); overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
+.tt-meta { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--tt-card-muted); }
 .tt-meta span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .tt-meta svg { width: 16px; height: 16px; flex: none; }
-.tt-flag { direction: rtl; align-self: flex-start; font-size: var(--text-xs); font-weight: 700; padding: 2px var(--space-2); border-radius: var(--radius-pill); }
+.tt-flag { align-self: flex-start; font-size: var(--text-xs); font-weight: 700; padding: 2px var(--space-2); border-radius: var(--radius-pill); }
 .tt-card.is-cancelled .tt-flag { color: var(--tt-cancel); background: var(--tt-cancel-bg); }
 .tt-card.is-rescheduled .tt-flag, .tt-card.is-moved .tt-flag { color: var(--tt-move); background: var(--tt-move-bg); }
 .tt-card.is-cancelled .tt-subj, .tt-card.is-cancelled .tt-time, .tt-card.is-moved .tt-time { text-decoration: line-through; text-decoration-thickness: 1.5px; }
@@ -182,10 +181,13 @@ a.tt-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 .tt-col .tt-card-top { grid-template-columns: auto 1fr; }
 .tt-col .tt-ico { grid-row: auto; }
 .tt-col .tt-subj { grid-column: 1 / -1; overflow-wrap: break-word; }
+.tt-col .tt-time { font-size: var(--text-xs); }
+html[dir="rtl"] .tt-chev svg { transform: scaleX(-1); }
 .tt-col .tt-chev { display: none; }
 .tt-col-empty { color: var(--tt-muted); font-size: var(--text-xs); padding: var(--space-3) 0; }
+#ttMain { container-type: inline-size; } /* الأعمدة السبعة حين يتسع اللوح (القائمة الجانبية تضيّقه)، وإلا شريط أيام */
 .tt-days { display: none; }
-@media (max-width: 1100px) {
+@container (max-width: 1000px) {
   .tt-days { display: grid; }
   .tt-grid { grid-template-columns: 1fr; }
   .tt-col { display: none; }
@@ -198,7 +200,8 @@ a.tt-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
   .tt-col .tt-chev { display: block; }
 }
 @media (max-width: 520px) {
-  .tt-days { grid-template-columns: repeat(7, minmax(44px, 1fr)); overflow-x: auto; }
+  .tt-days { gap: 3px; }
+  .tt-day { padding-inline: 0; font-size: 11px; }
   .tt-week-bar .tt-btn { flex: 1 1 40%; justify-content: center; }
   .tt-week-label { order: -1; flex-basis: 100%; }
 }
@@ -241,7 +244,7 @@ a.tt-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 .tt-row-main strong { display: block; overflow-wrap: anywhere; }
 .tt-row-main small { color: var(--tt-muted); overflow-wrap: anywhere; }
 .tt-row-acts { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: flex-end; }
-.tt-row-acts .tt-btn { min-height: 36px; padding: var(--space-1) var(--space-3); }
+.tt-row-acts .tt-btn { min-height: 44px; padding: var(--space-1) var(--space-3); }
 .tt-chip { display: inline-block; margin-inline-start: var(--space-2); font-size: var(--text-xs); font-weight: 600; padding: 1px var(--space-2); border-radius: var(--radius-pill); vertical-align: middle; }
 .tt-chip.is-draft { color: var(--tt-move); background: var(--tt-move-bg); }
 .tt-chip.is-pub { color: var(--tt-pill-ink); background: var(--tt-pill-bg); }
@@ -253,7 +256,7 @@ a.tt-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 .tt-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .tt-form .full { grid-column: 1 / -1; }
 .tt-form label, .tt-field { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--tt-muted); }
-.tt-form input, .tt-form select, .tt-form textarea, .tt-imp input, .tt-imp select, .tt-paste {
+.tt-input, .tt-form input, .tt-form select, .tt-form textarea, .tt-imp input, .tt-imp select, .tt-paste {
   font: inherit; font-size: var(--text-base); color: var(--tt-ink); background: var(--tt-day-bg);
   border: 1px solid var(--tt-day-line); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); min-height: 44px; min-width: 0; width: 100%;
 }

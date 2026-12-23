@@ -60,6 +60,7 @@
     if (o.state === "moved") return t("نُقلت");
     return "";
   }
+  function roomName(r) { return (/^[a-z0-9 ]{1,4}$/i.test(r) ? t("القاعة") + " " : "") + r; } // «A» وحدها لا تُفهم قاعة
   function card(o, i, asLink) {
     var k = kind(o.subject || "");
     var c = el(asLink ? "a" : "button", "tt-card c-" + k.color + (o.state !== "normal" ? " is-" + o.state : ""));
@@ -79,7 +80,7 @@
     }
     var meta = el("div", "tt-meta");
     if (o.lecturer) { var u = el("span"); u.appendChild(svg("user")); u.appendChild(skip(el("span", "", o.lecturer))); meta.appendChild(u); }
-    if (o.room) { var r = el("span"); r.appendChild(svg("pin")); r.appendChild(skip(el("span", "", (/^[a-z0-9 ]{1,4}$/i.test(o.room) ? t("القاعة") + " " : "") + o.room))); meta.appendChild(r); }
+    if (o.room) { var r = el("span"); r.appendChild(svg("pin")); r.appendChild(skip(el("span", "", roomName(o.room)))); meta.appendChild(r); }
     if (meta.firstChild) c.appendChild(meta);
     var label = o.subject + "، " + dayName(o.date) + " " + o.start + "–" + o.end + (o.room ? "، " + o.room : "") + (f ? "، " + f : "");
     c.setAttribute("aria-label", label);
@@ -191,7 +192,7 @@
     load();
   }
 
-  window.MTT = { t: t, el: el, skip: skip, stageName: stageName, range: range, dayName: dayName, pickDay: pickDay, svg: svg, kind: kind, card: card, iso: iso, add: add, weekStart: weekStart, fmtDate: fmtDate, DAYS: DAYS, WEEK: WEEK, fetchJson: fetchJson };
+  window.MTT = { t: t, roomName: roomName, el: el, skip: skip, stageName: stageName, range: range, dayName: dayName, pickDay: pickDay, svg: svg, kind: kind, card: card, iso: iso, add: add, weekStart: weekStart, fmtDate: fmtDate, DAYS: DAYS, WEEK: WEEK, fetchJson: fetchJson };
   var week = document.getElementById("ttWeek"); if (week) { initWeek(week); }
   if ((week || document.getElementById("ttApp")) && window.MS && MS.initHeader) { MS.initShared(); MS.initHeader(); } // الرأس والقائمة
   document.querySelectorAll("[data-tt-ico]").forEach(function (n) { n.appendChild(svg(n.getAttribute("data-tt-ico"))); });

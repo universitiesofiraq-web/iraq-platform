@@ -77,7 +77,7 @@
     var s = el("strong"); s.appendChild(M.skip(el("bdi", "", l.subject))); s.setAttribute("dir", "auto");
     var chip = el("span", "tt-chip " + (l.status === "draft" ? "is-draft" : "is-pub"), t(l.status === "draft" ? "مسودة" : "منشورة"));
     s.appendChild(chip); m.appendChild(s);
-    var bits = [l.topic, l.lecturer, l.room && (t("القاعة") + " " + l.room), l.repeat === "once" ? whenText(l) : (l.from || l.to ? (l.from ? t("من") + " " + l.from + " " : "") + (l.to ? t("إلى") + " " + l.to : "") : "")].filter(Boolean);
+    var bits = [l.topic, l.lecturer, l.room && M.roomName(l.room), l.repeat === "once" ? whenText(l) : (l.from || l.to ? (l.from ? t("من") + " " + l.from + " " : "") + (l.to ? t("إلى") + " " + l.to : "") : "")].filter(Boolean);
     if (bits.length) m.appendChild(bitsLine(bits));
     r.appendChild(m);
     var a = el("div", "tt-row-acts");
@@ -103,7 +103,7 @@
       var s = el("strong"); s.appendChild(M.skip(el("bdi", "", l.subject))); s.setAttribute("dir", "auto");
       s.appendChild(el("span", "tt-chip " + (x.action === "cancel" ? "is-cancel" : "is-draft"), t(x.action === "cancel" ? "ملغاة" : "منقولة")));
       m.appendChild(s);
-      var info = x.action === "move" ? [t("إلى") + " " + (x.new_date || x.date), (x.new_start || l.start) + "–" + (x.new_end || l.end), x.new_room && (t("القاعة") + " " + x.new_room)] : [];
+      var info = x.action === "move" ? [t("إلى") + " " + (x.new_date || x.date), (x.new_start || l.start) + "–" + (x.new_end || l.end), x.new_room && M.roomName(x.new_room)] : [];
       if (info.length || x.note) m.appendChild(bitsLine(info.concat([x.note])));
       r.appendChild(m);
       var a = el("div", "tt-row-acts"), b = el("button", "tt-btn", t("إرجاع الموعد الأصلي")); b.type = "button";
