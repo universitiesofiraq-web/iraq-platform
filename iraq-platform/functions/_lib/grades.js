@@ -377,8 +377,8 @@ async function admin(req, env, me, action, now, opts) {
 export async function handleGrades(req, env, opts = {}) {
   const p = new URL(req.url).pathname.replace(/\/+$/, "");
   if (p !== "/api/grades" && !p.startsWith("/api/grades/")) return null;
-  if (!env.DB || env.GRADES_ENABLED !== "1" || String(env.GRADES_SECRET || "").length < 32) return fail("not_enabled", 503);
   if (req.method !== "GET" && !sameOriginOrFetchSite(req)) return fail("forbidden", 403);
+  if (!env.DB || env.GRADES_ENABLED !== "1" || String(env.GRADES_SECRET || "").length < 32) return fail("not_enabled", 503);
   const now = (opts.now || Date.now)();
   try {
     const me = await (opts.currentUser || currentUser)(req, env);

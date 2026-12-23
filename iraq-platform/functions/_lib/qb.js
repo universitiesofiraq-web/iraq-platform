@@ -312,13 +312,13 @@ async function attemptRoutes(ctx, id, sub) {
 
 /* ---------- قوائم الطالب ---------- */
 async function listSubjects(ctx) {
-  const r = await ctx.env.DB.prepare("SELECT sb.id, sb.name_ar, sb.name_en, (SELECT COUNT(*) FROM qb_questions q WHERE q.subject_id=sb.id AND q.status='published') AS questions, (SELECT COUNT(*) FROM qb_quizzes z WHERE z.subject_id=sb.id AND z.status IN ('published','scheduled')) AS quizzes FROM subjects sb WHERE sb.id IN (SELECT subject_id FROM qb_questions WHERE status='published' UNION SELECT subject_id FROM qb_quizzes WHERE status IN ('published','scheduled')) ORDER BY sb.name_ar LIMIT 500").all();
+  const r = await ctx.env.DB.prepare("SELECT sb.id, sb.name_ar, sb.name_en, (SELECT COUNT(*) FROM qb_questions q WHERE q.subject_id=sb.id AND q.status='published') AS questions, (SELECT COUNT(*) FROM qb_quizzes z WHERE z.subject_id=sb.id AND z.status IN ('published','scheduled')) AS quizzes FROM subjects sb WHERE sb.id IN (SELECT subject_id FROM qb_questions WHERE status='published' UNION SELECT subject_id FROM qb_quizzes WHERE status IN ('published','scheduled')) AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id) ORDER BY sb.name_ar LIMIT 500").all();
   return json({ subjects: r.results });
 }
 
 async function subjectDetail(ctx, sid) {
   const { env, now, user } = ctx;
-  const subject = await env.DB.prepare("SELECT id, name_ar, name_en FROM subjects WHERE id=?").bind(sid).first();
+  const subject = await env.DB.prepare("SELECT sb.id, sb.name_ar, sb.name_en FROM subjects sb WHERE sb.id=? AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id)").bind(sid).first();
   if (!subject) throw new HttpError(404, "not_found");
   const [lectures, categories, types, quizzes, due] = await Promise.all([
     env.DB.prepare("SELECT l.id, l.number, l.title, (SELECT COUNT(*) FROM qb_questions q WHERE q.lecture_id=l.id AND q.status='published') AS questions FROM lectures l WHERE l.subject_id=? ORDER BY l.number").bind(sid).all(),
@@ -481,7 +481,7 @@ async function myAttempts(ctx) {
 
 async function availableQuizzes(ctx) {
   const { env, now, user } = ctx;
-  const rows = (await env.DB.prepare("SELECT z.id, z.subject_id, z.title, z.mode, z.status, z.duration_sec, z.attempts_allowed, z.starts_at, z.ends_at, sb.name_ar AS subject, (SELECT COUNT(*) FROM qb_quiz_items i WHERE i.quiz_id=z.id AND i.kind='question') AS question_count, (SELECT COUNT(*) FROM qb_attempts a WHERE a.quiz_id=z.id AND a.user_id=?) AS used, (SELECT id FROM qb_attempts a WHERE a.quiz_id=z.id AND a.user_id=? AND a.status='in_progress' LIMIT 1) AS open_attempt FROM qb_quizzes z LEFT JOIN subjects sb ON sb.id=z.subject_id WHERE z.status IN ('published','scheduled') ORDER BY z.created_at DESC LIMIT 100").bind(user.id, user.id).all()).results;
+  const rows = (await env.DB.prepare("SELECT z.id, z.subject_id, z.title, z.mode, z.status, z.duration_sec, z.attempts_allowed, z.starts_at, z.ends_at, sb.name_ar AS subject, (SELECT COUNT(*) FROM qb_quiz_items i WHERE i.quiz_id=z.id AND i.kind='question') AS question_count, (SELECT COUNT(*) FROM qb_attempts a WHERE a.quiz_id=z.id AND a.user_id=?) AS used, (SELECT id FROM qb_attempts a WHERE a.quiz_id=z.id AND a.user_id=? AND a.status='in_progress' LIMIT 1) AS open_attempt FROM qb_quizzes z LEFT JOIN subjects sb ON sb.id=z.subject_id WHERE z.status IN ('published','scheduled') AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=z.subject_id) ORDER BY z.created_at DESC LIMIT 100").bind(user.id, user.id).all()).results;
   return json({ quizzes: rows.map((z) => ({ ...z, status: effectiveQuizStatus(z, now) })).filter((z) => z.status === "published" || z.status === "scheduled") });
 }
 

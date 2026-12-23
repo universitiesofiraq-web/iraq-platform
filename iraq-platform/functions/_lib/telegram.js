@@ -16,7 +16,7 @@ import { d1Manifest } from "./d1manifest.js";
 import { currentUser } from "./auth.js";
 import { policy } from "./scope.js";
 import { managedStages, stageRow, posInt, isStaff } from "./stage_access.js";
-import { sameOriginOrFetchSite } from "./origin.js";
+import { sameOriginOrAbsent, sameOriginOrFetchSite } from "./origin.js";
 import { serviceErrorResponse } from "./service-errors.js";
 import { notify } from "./push.js";
 
@@ -318,6 +318,8 @@ async function status(req, env, ctx, me, pol) {
 export async function handleTelegram(req, env, opts = {}) {
   const url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
   if (!p.startsWith("/api/telegram/")) return null;
+  // خوادم تلغرام لا ترسل Origin؛ وجوده من أصل آخر يعني متصفحاً
+  if (req.method !== "GET" && !(p === "/api/telegram/hook" ? sameOriginOrAbsent(req) : sameOriginOrFetchSite(req))) return fail("forbidden", 403);
   if (!env.TELEGRAM_BOT_TOKEN || !env.LECTURES || !env.DB) return fail("not_enabled", 503);
   const op = p.slice("/api/telegram/".length), ctx = { fetch: opts.fetch || ((...a) => fetch(...a)), now: opts.now || Date.now };
 
@@ -332,7 +334,6 @@ export async function handleTelegram(req, env, opts = {}) {
     return json({ ok: true });
   }
 
-  if (req.method !== "GET" && !sameOriginOrFetchSite(req)) return fail("forbidden", 403);
   try {
     const me = await (opts.currentUser || currentUser)(req, env);
     if (!me) return fail("unauthorized", 401);
