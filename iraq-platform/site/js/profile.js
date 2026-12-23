@@ -8,6 +8,7 @@
   var LANG = MS.lang || "ar", el = MS.el, $ = MS.$;
   function L(ar, en, fa) { return LANG === "en" ? en : LANG === "fa" ? fa : ar; }
   MS.initShared(); MS.initHeader(); if (window.I18N) I18N.apply();
+  [["timetable.html", L("الجدول الأسبوعي", "Timetable", "برنامه هفتگی")], ["exams.html", L("الامتحانات", "Exams", "امتحان‌ها")]].forEach(function (x) { var a = document.querySelector('.footer a[href="' + x[0] + '"]'); if (a) a.textContent = x[1]; });
   document.title = L("الملف الشخصي | دفعتنا", "Profile | Dufatna", "نمایه | دفعتنا");
 
   /* ---------- أدوات ---------- */
@@ -184,7 +185,7 @@
     var a = ov && ov.activity; if (!a) return b.appendChild(el("p", "pf-note", FAILED));
     var head = el("div", "pf-lead");
     add(head, el("p", "pf-lead-t", span(a.study) + L(" في الدراسة", " of study", " مطالعه")), el("p", "pf-lead-s", L("من أصل ", "Out of ", "از ") + span(a.site) + L(" على المنصة خلال آخر سنة", " on the platform in the last year", " در سایت طی یک سال اخیر")));
-    b.appendChild(head);
+    if (a.site) b.appendChild(head);
     var max = Math.max.apply(null, a.recent.map(function (r) { return r.site; }));
     if (max) {
       var read = el("p", "pf-read"), base = L("آخر 14 يوماً", "Last 14 days", "۱۴ روز اخیر"), plot = el("div", "pf-bars"), key = el("p", "pf-key");
