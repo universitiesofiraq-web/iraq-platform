@@ -297,13 +297,13 @@ export async function handlePush(req, env, opts = {}) {
   if (op === "key" && get) return json({ ok: true, ready, publicKey: ready ? env.VAPID_PUBLIC_KEY : "" });
   if (!["prefs", "subscribe", "unsubscribe", "test", "drain"].includes(op)) return fail("not_found", 404);
   if (get ? op !== "prefs" : req.method !== "POST") return fail("method_not_allowed", 405);
-  if (!ready) return fail("not_configured", 503);
   try {
     // مجدول خارجي (cron) بسرّ خاص، بلا حساب
-    if (op === "drain" && String(env.PUSH_DRAIN_KEY || "").length >= 16 && (await sha(req.headers.get("x-push-drain-key") || "")) === (await sha(env.PUSH_DRAIN_KEY))) return json({ ok: true, ...(await drain(env, { fetchImpl })) });
+    if (ready && op === "drain" && String(env.PUSH_DRAIN_KEY || "").length >= 16 && (await sha(req.headers.get("x-push-drain-key") || "")) === (await sha(env.PUSH_DRAIN_KEY))) return json({ ok: true, ...(await drain(env, { fetchImpl })) });
     if (!get && !sameOriginStrict(req)) return fail("forbidden", 403);
     const user = await (opts.currentUser || sessionUser)(req, env);
     if (!user) return fail("unauthorized", 401);
+    if (!ready) return fail("not_configured", 503);
     if (op === "prefs") return get ? readPrefs(env, user) : writePrefs(env, user, await readJson(req));
     const b = await readJson(req);
     if (op === "subscribe") return subscribe(req, env, user, b);

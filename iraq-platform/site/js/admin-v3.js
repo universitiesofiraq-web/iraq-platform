@@ -567,7 +567,7 @@ function fileLink(file) {
   return null;
 }
 
-function appendNoticeRows(items, target) {
+function appendNoticeRows(items, target, remove) {
   if (!items.length) {
     target.replaceChildren(empty("لا توجد إعلانات لهذه المرحلة."));
     return;
@@ -577,6 +577,7 @@ function appendNoticeRows(items, target) {
     const row = element("li");
     row.append(element("strong", entry.title), element("small", entry.by + " · " + date(entry.at)));
     if (entry.body) row.append(element("p", entry.body));
+    if (remove) row.append(button("حذف", () => remove(entry)));
     list.append(row);
   }
   target.replaceChildren(list);
@@ -685,8 +686,9 @@ function stagePanels(data) {
     const title = element("input"), body = element("textarea");
     title.required = true; title.maxLength = 120; body.maxLength = 2000;
     confirmAction("نشر إعلان لهذه المرحلة", stageLabel(scope.stage), [field("العنوان", title), field("نص الإعلان", body)], async () => {
-      await api(stageApi, { title: title.value, body: body.value });
+      const sent = await api(stageApi, { title: title.value, body: body.value });
       await loadNews();
+      window.IqPushProgress?.(sent.push, text => showNotice("نُشر الإعلان. " + text));
     });
   });
   news.head.append(publish);
@@ -756,7 +758,11 @@ function stagePanels(data) {
   }
 
   function loadNews() {
-    return guarded(newsBody, () => api(stageApi), ({ items }, target) => appendNoticeRows(items, target));
+    return guarded(newsBody, () => api(stageApi), ({ items }, target) => appendNoticeRows(items, target, entry =>
+      confirmAction("حذف الإعلان", entry.title, [], async () => {
+        await api(stageApi, { action: "delete", id: entry.id });
+        await loadNews();
+      })));
   }
 
   function loadStudents(after = 0) {

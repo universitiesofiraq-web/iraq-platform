@@ -125,6 +125,11 @@ async function stageAnnouncements(req, env, user, permission, stageId, student, 
     return json({ ok: true, items: results || [] });
   }
   const body = await req.json().catch(() => null);
+  if (body?.action === "delete") {
+    if (!positive(body.id)) return fail("bad_request", 400);
+    const gone = await env.DB.prepare("DELETE FROM stage_announcements WHERE id=? AND stage_id=?").bind(body.id, stageId).run();
+    return gone.meta.changes ? json({ ok: true }) : fail("not_found", 404);
+  }
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const content = typeof body?.body === "string" ? body.body.trim() : "";
   if (!title || title.length > 120 || content.length > 2000) return fail("bad_request", 400);

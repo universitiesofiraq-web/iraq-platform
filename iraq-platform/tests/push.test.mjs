@@ -197,5 +197,7 @@ test("التبليغات: العام للجميع، وتبليغ المرحلة 
     assert.deepEqual((await (await f.call(1, "drain", { job: r.push.job })).json()).job, { sent: 3, failed: 0, done: true });
     const s = await (await handleAdminWorkspace(signedRequest(f.sql, "/api/admin/stage-announcements?stage_id=11", 2, { title: "درس", body: "" }), f.env, { waitUntil })).json();
     await Promise.all(w); assert.equal(s.push.devices, 1); assert.deepEqual(f.got(), [5]);
+    const del = (stage, id) => handleAdminWorkspace(signedRequest(f.sql, "/api/admin/stage-announcements?stage_id=" + stage, 2, { action: "delete", id }), f.env);
+    assert.equal((await del(21, s.id)).status, 403); assert.equal((await del(12, s.id)).status, 404); assert.equal((await del(11, s.id)).status, 200);
   } finally { globalThis.fetch = real; }
 });

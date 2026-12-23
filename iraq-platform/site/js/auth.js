@@ -17,7 +17,7 @@
   /* الإشعارات: يُجدَّد الاشتراك مع الجلسة الجديدة (js/push.js)، وعند الخروج يختفي ما عُرض منها على الشاشة */
   function resetPush(close) {
     lsDel("iq.push.t");
-    if (close && "serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(function (r) {
+    if (close && typeof navigator !== "undefined" && "serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(function (r) {
       return r && r.getNotifications ? r.getNotifications().then(function (l) { l.forEach(function (n) { n.close(); }); }) : null;
     }).catch(function () { /* لا شيء */ });
   }
