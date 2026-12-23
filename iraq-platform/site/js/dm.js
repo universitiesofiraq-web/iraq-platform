@@ -512,7 +512,7 @@
   });
 
   /* ---------- قائمة الرسالة (ضغطة مطوّلة / زر أيمن) ---------- */
-  var ctxAt = 0;
+  var ctxAt = 0, ctxTop = 0;
   function closeCtx() { var c = $("dmCtx"); c.hidden = true; c.textContent = ""; }
   function copyText(s) {
     function fallback() { var ta = el("textarea"); ta.value = s; ta.className = "visually-hidden"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (x) { /* لا شيء */ } ta.remove(); }
@@ -584,7 +584,7 @@
     var w = c.offsetWidth, h = c.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
     c.style.left = Math.max(8, Math.min(x, vw - w - 8)) + "px";
     c.style.top = Math.max(8, Math.min(y, vh - h - 8)) + "px";
-    ctxAt = Date.now();
+    ctxAt = Date.now(); ctxTop = $("log").scrollTop;
     var first = c.querySelector(".dm-ctx-item"); if (first && !coarse.matches) first.focus();
   }
   function bindMenu(bub, m, mine, box) {
@@ -612,7 +612,7 @@
     var id = b.parentNode.dataset.id, m = list.filter(function (x) { return String(x.id) === id; })[0]; if (m && !m.pending) openCtx(m, m.sender_id === me.id, e.clientX, e.clientY);
   });
   document.addEventListener("click", function (e) { if (!$("dmCtx").hidden && Date.now() - ctxAt > 150 && !e.target.closest("#dmCtx")) closeCtx(); if (!e.target.closest("#dmMenu, #dmMenuBtn")) closeMenu(); });
-  $("log").addEventListener("scroll", function () { if (!$("dmCtx").hidden) closeCtx(); }, { passive: true });
+  $("log").addEventListener("scroll", function () { if (!$("dmCtx").hidden && Math.abs(this.scrollTop - ctxTop) > 24) closeCtx(); }, { passive: true });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeCtx(); closeMenu(); $("dmEmoji").hidden = true; if (replyTo || editing) cancelBar(); if (!$("sheet").hidden) closeSheet(); } });
 
   /* ---------- قائمة الرأس: حظر / رفع الحظر ---------- */

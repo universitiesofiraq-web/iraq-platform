@@ -85,8 +85,11 @@
     items.forEach(function (it, i) { var nx = items[i + 1]; it.node.classList.toggle("g-last", !(nx && nx.cont)); });
   }
   function nearBottom(px) { var log = $("conversation"); return log.scrollHeight - log.scrollTop - log.clientHeight <= (px || 80); }
+  var glide = 0, menuTop = 0; // أثناء النزول المتحرك نبقى «في الأسفل» حتى تصل رسالة ثانية بسرعة
+  function following() { return nearBottom() || Date.now() < glide; }
+  ["wheel", "touchstart"].forEach(function (e) { $("conversation").addEventListener(e, function () { glide = 0; }, { passive: true }); });
   function toEnd(smooth) {
-    var log = $("conversation");
+    var log = $("conversation"); if (smooth) glide = Date.now() + 700;
     if (smooth && window.matchMedia && !matchMedia("(prefers-reduced-motion: reduce)").matches) log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
     else log.scrollTop = log.scrollHeight;
   }
@@ -108,7 +111,7 @@
   function addMsg(m, tmp) {
     if (!tmp && seen[m.id]) return null;
     if (!fresh) clearBlank();
-    var stick = nearBottom();
+    var stick = following();
     var it = { id: m.id, m: m, mine: !!(me && m.user_id === me.id), tmp: !!tmp, st: "" };
     it.node = build(m, it);
     var idx = items.length;
@@ -200,14 +203,14 @@
     if (it.rxNode) { it.rxNode.remove(); it.rxNode = null; }
     if (it.rx && it.rx.length) { it.rxNode = MsgX.rxRow(rxOf(it)); it.bub.appendChild(it.rxNode); }
   }
-  function setRx(it, rx) { if (MsgX.same(it.rx, rx)) return; var stick = nearBottom(); it.rx = rx || []; paintRx(it); if (stick) toEnd(false); }
+  function setRx(it, rx) { if (MsgX.same(it.rx, rx)) return; var stick = following(); it.rx = rx || []; paintRx(it); if (stick) toEnd(false); }
 
   /* ---------- التصويت ---------- */
   function paintPoll(it) {
     var n = MsgX.pollBox(it.parsed.poll, { st: it.poll, off: it.tmp, sel: it.pollSel || (it.pollSel = []), vote: function (v) { return sendVote(it, v); } });
     it.pollNode.replaceWith(n); it.pollNode = n;
   }
-  function setPoll(it, st) { if (!it.pollNode || !st || JSON.stringify(it.poll) === JSON.stringify(st)) return; var stick = nearBottom(); it.poll = st; paintPoll(it); if (stick) toEnd(false); }
+  function setPoll(it, st) { if (!it.pollNode || !st || JSON.stringify(it.poll) === JSON.stringify(st)) return; var stick = following(); it.poll = st; paintPoll(it); if (stick) toEnd(false); }
   function sendVote(it, v) {
     return api("POST", "vote", { message_id: it.id, opts: v }).then(function (r) { if (r.status === 200) { if (!v.length) it.pollSel = []; setPoll(it, r.j.poll); note(""); } else { fail(r); paintPoll(it); } });
   }
@@ -270,7 +273,7 @@
     row("حذف من عندي", function () { api("POST", "hide", { message_id: it.id }).then(function (r) { r.status === 200 ? drop(it.id) : fail(r); }); }, true, "hide");
     var canDel = mod || (mine && Date.now() - it.m.created_at <= EDIT_MS); // ما يقبله الخادم فقط
     if (canDel) row("حذف للجميع", function () { if (window.confirm(t("حذف هذه الرسالة من عند الجميع؟"))) api("POST", "delete", { message_id: it.id }).then(function (r) { r.status === 200 ? drop(it.id) : fail(r); }); }, true, "delete");
-    c.hidden = false; menuFor = it; it.node.classList.add("is-picked");
+    c.hidden = false; menuFor = it; menuTop = $("conversation").scrollTop; it.node.classList.add("is-picked");
     var w = c.offsetWidth, h = c.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
     var left = Math.min(Math.max(8, x), vw - w - 8), top = y + 6 + h > vh - 8 ? Math.max(8, y - h - 6) : y + 6;
     c.style.setProperty("--cx", left + "px"); c.style.setProperty("--cy", top + "px");
@@ -278,7 +281,7 @@
   }
   document.addEventListener("pointerdown", function (e) { if (!$("ctx").hidden && !e.target.closest("#ctx")) closeMenu(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeMenu(); closeSeen(); $("emojiPanel").hidden = true; if (editing || replyTo) { if (editing) stopEdit(); replyTo = null; paintPending(); } } });
-  $("conversation").addEventListener("scroll", function () { closeMenu(); badgeUpdate(); if ($("conversation").scrollTop < 240) loadOlder(); }, { passive: true });
+  $("conversation").addEventListener("scroll", function () { if (Math.abs(this.scrollTop - menuTop) > 24) closeMenu(); badgeUpdate(); if ($("conversation").scrollTop < 240) loadOlder(); }, { passive: true });
   window.addEventListener("resize", closeMenu);
 
   function gestures(box, bub, it) {
