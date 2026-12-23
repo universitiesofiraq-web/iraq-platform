@@ -14,6 +14,13 @@
   function notifyReaderTabs() {
     lsSet("iq.reader.session-change", Date.now() + ":" + Math.random());
   }
+  /* الإشعارات: يُجدَّد الاشتراك مع الجلسة الجديدة (js/push.js)، وعند الخروج يختفي ما عُرض منها على الشاشة */
+  function resetPush(close) {
+    lsDel("iq.push.t");
+    if (close && typeof navigator !== "undefined" && "serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(function (r) {
+      return r && r.getNotifications ? r.getNotifications().then(function (l) { l.forEach(function (n) { n.close(); }); }) : null;
+    }).catch(function () { /* لا شيء */ });
+  }
   function tmap() { try { return JSON.parse(lsGet(TKEY)) || {}; } catch (e) { return {}; } }
   function localVal(k) { var s = lsGet(k); if (s === null) return undefined; try { return JSON.parse(s); } catch (e) { return undefined; } }
 
@@ -219,11 +226,12 @@
         return user;
       });
     },
-    afterLogin: function (u) { user = u; own(u); notifyReaderTabs(); },
+    afterLogin: function (u) { user = u; own(u); resetPush(false); notifyReaderTabs(); },
     deleteAccount: function (password) {
       return api("POST", "auth/delete", { confirm: "DELETE", password: password }).then(function (r) {
         if (r.status !== 200) throw new Error(r.data.error || "delete_failed");
         var pre = user ? VAULT + user.id + ":" : "";
+        resetPush(true);
         mineNow().concat(pre ? lsKeys(function (k) { return k.indexOf(pre) === 0; }) : [], [OWNER]).forEach(lsDel);
         tidy();
         user = null; notifyReaderTabs();
@@ -236,7 +244,7 @@
           // ما وصل إلى الحساب لا يبقى على الجهاز؛ وما لم يُرفع (انقطع الاتصال) يبقى في خزنة صاحبه
           if (saved) SYNC.concat([TKEY]).forEach(lsDel);
           tidy();
-          disown(); mineNow().forEach(lsDel); // حتى لو تعذّرت الكتابة في الخزنة لا يبقى شيء
+          resetPush(true); disown(); mineNow().forEach(lsDel); // حتى لو تعذّرت الكتابة في الخزنة لا يبقى شيء
           user = null; notifyReaderTabs();
         });
       });

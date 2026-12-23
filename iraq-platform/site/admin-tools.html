@@ -135,6 +135,7 @@
   <div class="ad-toast" id="toast" role="status" aria-live="polite"></div>
   <dialog class="ad-dlg" id="dlg" aria-labelledby="dlgT"><p id="dlgT"></p><div class="ad-acts"><button id="dlgNo" type="button">إلغاء</button><button id="dlgYes" type="button" class="danger">تأكيد</button></div></dialog>
 
+  <script src="js/push-progress.js?v=1"></script>
   <script>
   (function () {
     var $ = function (i) { return document.getElementById(i); };
@@ -441,7 +442,7 @@
       var t = $("aTitle").value.trim(), b = $("aBody").value.trim();
       if (!t || !b) return msg("اكتب العنوان والنص.");
       api("POST", "announcements", { title: t, body: b }).then(function (d) {
-        if (d.ok) { msg("تم النشر.", true); $("aTitle").value = ""; $("aBody").value = ""; loadAnns(); } else msg("تعذّر النشر.");
+        if (d.ok) { msg("تم النشر.", true); $("aTitle").value = ""; $("aBody").value = ""; loadAnns(); IqPushProgress(d.push, function (t) { msg("تم النشر. " + t, true); }); } else msg("تعذّر النشر.");
       });
     };
 

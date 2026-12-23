@@ -144,6 +144,26 @@ const MATRIX = [
   ["POST", "/api/mine/notebook", 401, 403, 403, 403, 403, 403],
   ["POST", "/api/mine/notebook-delete", 401, 403, 403, 403, 403, 403],
   ["PUT", "/api/mine/chunk", 401, 403, 403, 403, 403, 403],
+  ["GET", "/api/push/key", 200, 200, 200, 200, 200, null],
+  ["GET", "/api/push/prefs", 401, 503, 503, 503, 503, null],
+  ["POST", "/api/push/prefs", 401, 503, 503, 503, 503, 403],
+  ["POST", "/api/push/subscribe", 401, 503, 503, 503, 503, 403],
+  ["POST", "/api/push/unsubscribe", 401, 503, 503, 503, 503, 403],
+  ["POST", "/api/push/test", 401, 503, 503, 503, 503, 403],
+  ["POST", "/api/push/drain", 401, 503, 503, 503, 503, 403],
+  ["POST", "/api/problem-reports", 400, 400, 400, 400, 400, 403],
+  ["GET", "/api/problem-reports/mine", 401, 200, 200, 200, 200, null],
+  ["GET", "/api/problem-reports/admin", 401, 403, 403, 403, 200, null],
+  ["POST", "/api/problem-reports/admin/update", 401, 403, 403, 400, 400, 403],
+  ["POST", "/api/problem-reports/admin/delete", 401, 403, 403, 403, 400, 403],
+  ["GET", "/api/admin/center/stats", 401, 403, 403, 403, 200, null],
+  ["GET", "/api/admin/center/accounts", 401, 403, 403, 403, 200, null],
+  ["GET", "/api/admin/center/account", 401, 403, 403, 403, 400, null],
+  ["GET", "/api/admin/center/export", 401, 403, 403, 403, 200, null],
+  ["GET", "/api/admin/center/audit", 401, 403, 403, 403, 200, null],
+  ["GET", "/api/admin/center/push", 401, 403, 403, 403, 200, null],
+  ["POST", "/api/admin/center/signout", 401, 403, 403, 403, 400, 403],
+  ["POST", "/api/admin/center/notify", 401, 403, 403, 403, 503, 403],
   ["GET", "/api/ai/status", 200, 200, 200, 200, 200, null],
   ["POST", "/api/ai/translate", 401, 503, 503, 503, 503, 403],
   ["POST", "/api/ai/explain", 401, 503, 503, 503, 503, 403],
@@ -235,7 +255,7 @@ test("route permission matrix pins the current status per role", async () => {
 const PUBLIC_WITHOUT_SESSION = new Set([
   "GET /api/auth/config", "POST /api/auth/logout", "GET /api/announcements", "GET /api/catalog/index",
   "GET /api/catalog/universities", "GET /api/catalog/colleges?university_id=1", "GET /api/catalog/search",
-  "GET /api/exams?department_id=1", "GET /api/exams/access", "GET /api/timetable/access", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/uploads.js", "GET /api/uploads"
+  "GET /api/exams?department_id=1", "GET /api/exams/access", "GET /api/timetable/access", "GET /api/push/key", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/uploads.js", "GET /api/uploads"
 ]);
 test("only the intended public routes answer 200 without a session", () => {
   const open = MATRIX.filter((r) => r[2] === 200).map((r) => `${r[0]} ${r[1]}`);
