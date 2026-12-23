@@ -175,6 +175,12 @@ async function deleteAccount(req, env, user) {
     ["UPDATE dm_threads SET last_body='' WHERE last_sender = ?", id],
     ["DELETE FROM dm_reads WHERE user_id = ?1 OR peer_id = ?1", id], ["DELETE FROM dm_blocks WHERE blocker_id = ?1 OR blocked_id = ?1", id],
     ["DELETE FROM dm_reports WHERE reporter_id = ?", id],
+    // المراسلة: ملفات الحساب وتفاعلاته وأصواته وتفضيلاته
+    ["DELETE FROM msg_media_chunks WHERE owner_id = ?", id], ["DELETE FROM msg_media WHERE owner_id = ?", id],
+    ["DELETE FROM msg_reactions WHERE user_id = ?", id], ["DELETE FROM chat_poll_votes WHERE user_id = ?", id],
+    ["DELETE FROM msg_hidden WHERE user_id = ?", id], ["DELETE FROM msg_presence WHERE user_id = ?", id],
+    ["DELETE FROM msg_typing WHERE user_id = ?", id], ["DELETE FROM msg_notified WHERE user_id = ?", id],
+    ["DELETE FROM dm_prefs WHERE user_id = ?1 OR peer_id = ?1", id], ["DELETE FROM dm_pins WHERE a_id = ?1 OR b_id = ?1", id],
     ["DELETE FROM chat_join_requests WHERE user_id = ?", id], ["DELETE FROM activation_requests WHERE user_id = ?", id],
     ["DELETE FROM anatomy_progress WHERE user_id = ?", id],
     ["DELETE FROM qb_attempts WHERE user_id = ?", id], ["DELETE FROM qb_bookmarks WHERE user_id = ?", id],
