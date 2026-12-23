@@ -103,6 +103,12 @@
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    flag: '<path d="M6 21V4M6 5c4-2.5 7 2.5 12 0v9c-5 2.5-8-2.5-12 0"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    more: '<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g>',
     share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
     download: '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
     external: '<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',
@@ -121,7 +127,7 @@
     chart: '<path d="M6 20v-7M12 20V6M18 20v-10"/>',
     cap: '<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11.5V16c1.5 1.4 3.2 2 5 2s3.5-.6 5-2v-4.5"/><path d="M21 9v5"/>',
     user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/>',
+    gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.8l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.8v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     logout: '<path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M15 8l4 4-4 4M19 12H9"/>'
   };
 
@@ -181,7 +187,18 @@
       lec.files.push(file);
     });
   };
-  if (window.UPLOADS) MS.applyUploads(window.UPLOADS);
+  /* قائمة الملفات العامة لمواد القسم المعروض: تُحفظ لآخر قسم فقط وتُستعمل حين لا يصل الخادم */
+  (function () {
+    var KEY_UP = "iq.offline.files", dept = window.IQ_DEPT && IQ_DEPT.id;
+    if (window.UPLOADS) {
+      MS.applyUploads(window.UPLOADS);
+      var mine = window.UPLOADS.filter(function (u) { return u && MS.course(u.courseId); });
+      if (dept) MS.save(KEY_UP, { id: dept, items: mine });
+      return;
+    }
+    var saved = MS.load(KEY_UP, null);
+    if (window.IQ_OFFLINE && saved && saved.id === dept && Array.isArray(saved.items)) MS.applyUploads(saved.items);
+  })();
 
   /* هل يُحتسب هذا الملف في «أحدث المحاضرات»؟ القرار الصريح (latest) أولاً.
      بلا قرار: تظهر ملفات كورس الطالب الحالي فقط، فلا تظهر مواد الكورسات القديمة. */
@@ -200,6 +217,13 @@
     if (type === "quiz") return { ico: "اختبار", open: "ابدأ الاختبار", cls: "is-quiz" };
     if (type === "exam") return { ico: "أسئلة", open: f.external ? "فتح الرابط" : "فتح الأسئلة", cls: "is-exam" };
     return f.external ? { ico: "رابط", open: "فتح الرابط", cls: "is-link" } : { ico: "PDF", open: "فتح الملف", cls: "" };
+  };
+
+  /* جلسة الطالب مرة واحدة لكل صفحة: القائمة والرئيسية وصفحة المادة كانت تسأل الخادم كلٌّ على حدة */
+  var mePromise = null;
+  MS.me = function () {
+    if (!mePromise) mePromise = fetch("/api/auth/me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).catch(function (e) { mePromise = null; throw e; });
+    return mePromise;
   };
 
   MS.orderedCourses = function () {
