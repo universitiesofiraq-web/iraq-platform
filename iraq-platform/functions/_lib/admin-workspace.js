@@ -1,4 +1,4 @@
-import { currentUser } from "./auth.js";
+import { announcePush, currentUser } from "./auth.js";
 import { chainOf, policy } from "./scope.js";
 import { ACTIVE_UNIVERSITY } from "./onboarding.js";
 import { sameOriginStrict } from "./origin.js";
@@ -96,7 +96,7 @@ async function stageRep(env, user, body) {
   return result.meta.changes === 1 ? json({ ok: true }) : fail("assignment_conflict", 409);
 }
 
-async function stageAnnouncements(req, env, user, permission, stageId, student) {
+async function stageAnnouncements(req, env, user, permission, stageId, student, waitUntil) {
   if (student) {
     const requested = stageId;
     const member = await env.DB.prepare(
@@ -125,6 +125,11 @@ async function stageAnnouncements(req, env, user, permission, stageId, student) 
     return json({ ok: true, items: results || [] });
   }
   const body = await req.json().catch(() => null);
+  if (body?.action === "delete") {
+    if (!positive(body.id)) return fail("bad_request", 400);
+    const gone = await env.DB.prepare("DELETE FROM stage_announcements WHERE id=? AND stage_id=?").bind(body.id, stageId).run();
+    return gone.meta.changes ? json({ ok: true }) : fail("not_found", 404);
+  }
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const content = typeof body?.body === "string" ? body.body.trim() : "";
   if (!title || title.length > 120 || content.length > 2000) return fail("bad_request", 400);
@@ -132,7 +137,9 @@ async function stageAnnouncements(req, env, user, permission, stageId, student) 
   const result = await env.DB.prepare(
     "INSERT INTO stage_announcements(stage_id,author_id,title,body,created_at) VALUES(?,?,?,?,?)"
   ).bind(stageId, user.id, title, content, Date.now()).run();
-  return json({ ok: true, id: result.meta.last_row_id });
+  const id = result.meta.last_row_id;
+  const push = await announcePush(env, { kind: "announcement", title: "تبليغ مرحلتك · " + title, body: content, url: "platform.html#announcements", tag: "stage-announcement-" + id, audience: { stage_ids: [stageId] }, exclude: user.id, by: user.id }, waitUntil);
+  return json({ ok: true, id, ...(push ? { push } : {}) });
 }
 
 // تأكيد الممثل لطلاب مرحلته: verify / unverify لطالب بمعرّفه، و verify_all لكل غير المؤكدين
@@ -208,7 +215,7 @@ async function changeStageMembership(req, env, actor, permission, stageId) {
   return result.meta.changes === 1 ? json({ ok: true }) : fail("membership_conflict", 409);
 }
 
-export async function handleAdminWorkspace(req, env) {
+export async function handleAdminWorkspace(req, env, opts = {}) {
   const url = new URL(req.url);
   const route = url.pathname;
   if (!["/api/admin/workspace", "/api/admin/stage-representative",
@@ -248,5 +255,5 @@ export async function handleAdminWorkspace(req, env) {
   const student = route === "/api/stage-announcements";
   if (req.method !== "GET" && (student || req.method !== "POST")) return fail("method_not_allowed", 405);
   const stageId = url.searchParams.get("stage_id");
-  return stageAnnouncements(req, env, user, permission, stageId === null ? null : Number(stageId), student);
+  return stageAnnouncements(req, env, user, permission, stageId === null ? null : Number(stageId), student, opts.waitUntil);
 }

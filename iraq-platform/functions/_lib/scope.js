@@ -23,6 +23,8 @@ export async function audit(env, actorId, targetUserId, action, type, nodeId) {
 export function isAdminUser(u, env) {
   if (!u) return false;
   const list = String(env.ADMIN_EMAILS || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
+  // العناوين الداخلية (حساب كلمة مرور أو محذوف) ليست بريداً مُتحقَّقاً منه: لا تمنح صفة المشرف أبداً
+  if (/\.invalid$/i.test(String(u.email || ""))) return false;
   // ADMIN_EMAILS is authoritative for every request, including existing sessions.
   return list.includes(String(u.email || "").toLowerCase());
 }

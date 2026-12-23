@@ -5,6 +5,11 @@ import { policy, isGlobalAdmin } from "./scope.js";
 import { manageGroupChat } from "./group_chat_moderation.js";
 import { serviceErrorResponse } from "./service-errors.js";
 import { sameOriginOrFetchSite } from "./origin.js";
+import { notify } from "./push.js";
+import { onReport } from "./msgreports.js";
+import { memberRoom as room, membersOf, shortName } from "./msgaccess.js";
+import { cleanPoll, pollLine, pollsFor, vote, closePoll, mentionsIn, atLine } from "./chatpoll.js";
+import { bump, stopTyping, roomScope, claimMedia, purgeMessage, reactionsFor, mayNotify, plain, headOf, stripMarks, split, forwardBody, norm, searchRows, FW } from "./msgcore.js";
 
 const MAX_BODY = 2000;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -28,13 +33,6 @@ async function hashCode(code) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
   return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, "0")).join("");
 }
-async function room(env, userId, groupId) {
-  return env.DB.prepare(`SELECT g.id, g.name, g.stage_id, g.created_by, p.stage_id AS profile_stage_id
-    FROM chat_groups g JOIN chat_members m ON m.group_id=g.id AND m.user_id=?
-    LEFT JOIN user_profile p ON p.user_id=m.user_id
-    WHERE g.id=? AND g.active=1`).bind(userId, groupId).first();
-}
-
 /* الاسم الظاهر والصورة (user_avatars، ترحيل 0022) بدل اسم Google إن وضعهما الطالب */
 const msgSelect = `SELECT m.id, m.group_id, m.sender_id, COALESCE(NULLIF(av.display_name,''), u.name) AS sender, m.body, m.reply_to,
     p.body AS reply_body, COALESCE(NULLIF(pav.display_name,''), pu.name) AS reply_sender, p.deleted_at AS reply_deleted,
@@ -58,6 +56,37 @@ const formatMsg = (r) => ({ ...r, body: r.deleted_at ? null : r.body,
 async function message(env, id) {
   const r = await env.DB.prepare(msgSelect + " WHERE m.id=?").bind(id).first();
   return r ? formatMsg(r) : null;
+}
+/* لم أحذفها من عندي */
+const SHOWN = " AND NOT EXISTS (SELECT 1 FROM msg_hidden h WHERE h.user_id=? AND h.scope_kind='room' AND h.msg_id=m.id)";
+/* حذف رسالة مجموعة عند الجميع (من delete ومن مراجعة البلاغات). keep: يبقى ملفها دليلاً لبلاغ لم يُراجَع */
+export async function removeRoomMessage(env, id, groupId, now, keep) {
+  const old = await env.DB.prepare("SELECT body FROM chat_messages WHERE id=? AND deleted_at IS NULL").bind(id).first();
+  await archiveBody(env, id, "delete", now);
+  await env.DB.prepare("UPDATE chat_messages SET body='',deleted_at=?,pinned_at=NULL,pinned_by=NULL WHERE id=? AND deleted_at IS NULL").bind(now, id).run();
+  await purgeMessage(env, "room", id, old ? old.body : "", keep);
+  await bump(env, roomScope(groupId));
+}
+/* عدد الأعضاء الآخرين الذين قرؤوا كل رسالة من رسائلي: قراءة واحدة لمؤشرات الأعضاء بدل عدّ لكل رسالة */
+async function seenFor(env, groupId, me, ids) {
+  if (!ids.length) return {};
+  const reads = ((await env.DB.prepare("SELECT m.last_read_id AS n FROM chat_members m JOIN users u ON u.id=m.user_id AND u.active=1 WHERE m.group_id=? AND m.user_id<>?").bind(groupId, me).all()).results || []).map((x) => x.n);
+  return Object.fromEntries(ids.map((id) => [id, reads.filter((n) => n >= id).length]));
+}
+/* ما يحيط بالرسائل المعروضة: تفاعلات، تصويتات، علامات القراءة */
+async function around(env, groupId, me, items, from, to) {
+  if (from == null) return { rx: {}, polls: {} };
+  const mine = items.filter((x) => x.sender_id === me && !x.deleted_at).map((x) => x.id);
+  const seen = await seenFor(env, groupId, me, mine);
+  for (const x of items) if (x.id in seen) x.seen = seen[x.id];
+  return { rx: await reactionsFor(env, "room", "m.group_id=?", [groupId], me, from, to), polls: await pollsFor(env, groupId, me, from, to) };
+}
+const preview = (body) => plain(body).replace(/\s+/g, " ").trim().slice(0, 80);
+/* حالة المجموعة للمزامنة: المثبَّت، آخر ما قرأته، وغير المقروء */
+async function stateOf(env, g, me) {
+  const pins = (await env.DB.prepare("SELECT id, body FROM chat_messages m WHERE group_id=? AND pinned_at IS NOT NULL AND deleted_at IS NULL" + SHOWN + " ORDER BY pinned_at DESC LIMIT 10").bind(g.id, me).all()).results || [];
+  const un = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM chat_messages WHERE group_id=? AND id>? AND sender_id<>? AND deleted_at IS NULL LIMIT 200)").bind(g.id, g.last_read_id, me).first();
+  return { pins: pins.map((x) => ({ id: x.id, t: preview(x.body) })), last_read: g.last_read_id, unread: un.n };
 }
 async function audit(env, groupId, messageId, actorId, action, now) {
   await env.DB.prepare("INSERT INTO chat_moderation_audit(group_id,message_id,actor_id,action,created_at) VALUES(?,?,?,?,?)")
@@ -93,9 +122,22 @@ async function archiveBody(env, messageId, reason, now) {
   } catch (_) { /* قبل تنفيذ 0017 لا نمنع الحذف */ }
 }
 
+/* إشعار لصاحب الرسالة المردود عليها وللمشار إليهم فقط: بلا نص، ومرة في الدقيقة على الأكثر، ولا يصل لمن كتم المجموعة أو حظر المرسل */
+async function alertPeople(env, user, g, replyTo, at, sender, now) {
+  const ids = [...new Set([replyTo, ...at.map((p) => p.id)])].filter((id) => id && id !== user.id);
+  if (!ids.length) return;
+  const url = "group-chat.html?room=" + g.id;
+  for (const p of await membersOf(env, g.id, ids)) {
+    if (p.muted || await env.DB.prepare("SELECT 1 AS x FROM dm_blocks WHERE blocker_id=? AND blocked_id=?").bind(p.id, user.id).first()) continue;
+    if (!(await mayNotify(env, p.id, roomScope(g.id), now))) continue;
+    const reply = p.id === replyTo;
+    await notify(env, { kind: "message", title: reply ? "رد على رسالتك" : "أُشير إليك في الدردشة", body: "من " + shortName(sender) + " في " + g.name, url, tag: reply ? "chat-reply" : "chat-mention", audience: { user_ids: [p.id] } });
+  }
+}
+
 export async function handleGroupChat(req, env, opts = {}) {
   const url = new URL(req.url);
-  const match = /^\/api\/group-chat\/(rooms|create|join|manage|messages|send|edit|delete|pin|read|mute|rotate-code|report|silence)$/.exec(url.pathname.replace(/\/$/, ""));
+  const match = /^\/api\/group-chat\/(rooms|create|join|manage|messages|send|edit|delete|pin|read|mute|rotate-code|report|silence|search|members|seenby|vote|closepoll|hide)$/.exec(url.pathname.replace(/\/$/, ""));
   if (!match) return null;
   if (env.GROUP_CHAT_ENABLED !== "1") return fail("feature_disabled", 503);
   if (!env.DB) return fail("not_configured", 503);
@@ -113,7 +155,7 @@ export async function handleGroupChat(req, env, opts = {}) {
     const now = (opts.now || Date.now)();
     if (op === "manage") {
       return await manageGroupChat(req, url, env.DB, user, id => canManage("stage", id),
-        { json, fail, idOf, bodyOf, secret, now });
+        { json, fail, idOf, bodyOf, secret, now, env });
     }
     if (op === "rooms" && req.method === "GET") {
       if (env.GROUP_CHAT_AUTO !== "0") await autoJoin(env, user.id, now, (st) => canManage("stage", st));
@@ -123,6 +165,7 @@ export async function handleGroupChat(req, env, opts = {}) {
       const rows = await env.DB.prepare(`SELECT g.id, g.name, g.created_by, g.stage_id, p.stage_id AS profile_stage_id, s.number AS stage,
         d.id AS department_id, d.name_ar AS department, c.id AS college_id, c.name_ar AS college,
         u.id AS university_id, u.name_ar AS university, cm.muted,
+        (SELECT COUNT(*) FROM chat_members n WHERE n.group_id=g.id) AS members,
         (SELECT COUNT(*) FROM chat_messages x WHERE x.group_id=g.id AND x.id>cm.last_read_id AND x.sender_id<>? AND x.deleted_at IS NULL) AS unread
         FROM chat_groups g JOIN chat_members cm ON cm.group_id=g.id
         LEFT JOIN user_profile p ON p.user_id=cm.user_id
@@ -151,25 +194,61 @@ export async function handleGroupChat(req, env, opts = {}) {
       if (after !== null && before !== null) return fail("bad_request", 400);
       let rows;
       if (after !== null) {
-        const cursor = Number(after);
+        // الجديد بالترتيب (more = بقي جديد)، وما تغيّر منذ since: المحذوفة والمعدَّلة وعلامات القراءة
+        const cursor = Number(after), since = Number(url.searchParams.get("since")) || 0;
         if (!Number.isSafeInteger(cursor) || cursor < 0) return fail("bad_request", 400);
-        rows = await env.DB.prepare(msgSelect + " WHERE m.group_id=? AND m.id>? ORDER BY m.id ASC LIMIT 100")
-          .bind(groupId, cursor).all();
-        return json({ ok: true, items: (rows.results || []).map(formatMsg) });
+        rows = (await env.DB.prepare(msgSelect + " WHERE m.group_id=? AND m.id>?" + SHOWN + " ORDER BY m.id ASC LIMIT 101")
+          .bind(groupId, cursor, user.id).all()).results || [];
+        const items = rows.slice(0, 100).map(formatMsg);
+        if (!url.searchParams.has("since")) return json({ ok: true, items });
+        const from = Math.max(idOf(url.searchParams.get("from")) || (items[0] ? items[0].id : cursor), cursor - 2000, 1);
+        const [gone, edited, mine] = since ? await Promise.all([
+          env.DB.prepare("SELECT id FROM chat_messages WHERE group_id=? AND deleted_at>? LIMIT 200").bind(groupId, since).all(),
+          env.DB.prepare("SELECT id, body, edited_at FROM chat_messages WHERE group_id=? AND edited_at>? AND deleted_at IS NULL ORDER BY edited_at LIMIT 100").bind(groupId, since).all(),
+          env.DB.prepare("SELECT id FROM chat_messages WHERE group_id=? AND sender_id=? AND id<=? AND id>=? AND deleted_at IS NULL ORDER BY id DESC LIMIT 40").bind(groupId, user.id, cursor, from).all()
+        ]) : [{}, {}, {}];
+        const extra = await around(env, groupId, user.id, items, from, 9e15);
+        return json({ ok: true, items, more: rows.length > 100, gone: (gone.results || []).map((x) => x.id), edited: edited.results || [],
+          ticks: await seenFor(env, groupId, user.id, (mine.results || []).map((x) => x.id)), ...extra, rx_from: from, ...(await stateOf(env, g, user.id)), now });
       }
       if (before !== null && !idOf(before)) return fail("bad_request", 400);
+      const upto = before === null ? null : idOf(url.searchParams.get("upto")); // القفز إلى رسالة بعيدة دفعة واحدة
+      const max = upto ? 600 : 40;
       rows = before === null
-        ? await env.DB.prepare(msgSelect + " WHERE m.group_id=? ORDER BY m.id DESC LIMIT 41").bind(groupId).all()
-        : await env.DB.prepare(msgSelect + " WHERE m.group_id=? AND m.id<? ORDER BY m.id DESC LIMIT 41").bind(groupId, Number(before)).all();
+        ? await env.DB.prepare(msgSelect + " WHERE m.group_id=?" + SHOWN + " ORDER BY m.id DESC LIMIT 41").bind(groupId, user.id).all()
+        : await env.DB.prepare(msgSelect + " WHERE m.group_id=? AND m.id<? AND m.id>=?" + SHOWN + " ORDER BY m.id DESC LIMIT ?").bind(groupId, Number(before), upto ? Math.max(upto - 15, 1) : 0, user.id, max + 1).all();
       const list = rows.results || [];
-      const page = { ok: true, items: list.slice(0, 40).reverse().map(formatMsg), has_more: list.length > 40 };
+      const items = list.slice(0, max).reverse().map(formatMsg);
+      const has_more = list.length > max || !!(upto && await env.DB.prepare("SELECT 1 AS x FROM chat_messages WHERE group_id=? AND id<? LIMIT 1").bind(groupId, items[0] ? items[0].id : Number(before)).first());
+      const page = { ok: true, items, has_more, ...(await around(env, groupId, user.id, items, items[0] ? items[0].id : null, before === null ? 9e15 : Number(before) - 1)) };
       if (before === null) {
         const revision = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE group_id=? AND deleted_at IS NOT NULL")
           .bind(groupId).first();
-        page.removed_count = revision.n;
+        Object.assign(page, { removed_count: revision.n, now }, await stateOf(env, g, user.id));
       }
       return json(page);
     }
+    if ((op === "search" || op === "members" || op === "seenby") && req.method === "GET") {
+      const groupId = idOf(url.searchParams.get("room_id"));
+      if (!groupId) return fail("bad_request", 400);
+      const g = await room(env, user.id, groupId);
+      if (!g || !(await canAccessStage(g))) return fail("forbidden", 403);
+      if (op === "members") return json({ ok: true, items: (await membersOf(env, groupId)).filter((x) => x.id !== user.id).map(({ muted, ...x }) => x) });
+      if (op === "search") { // في آخر 2000 رسالة من المجموعة، الأحدث أولاً
+        const q = norm(String(url.searchParams.get("q") || "").slice(0, 60));
+        if (q.length < 2) return fail("bad_request", 400);
+        const rows = (await env.DB.prepare("SELECT m.id, m.sender_id AS by, COALESCE(NULLIF(a.display_name,''), u.name) AS n, m.body, m.created_at FROM chat_messages m JOIN users u ON u.id=m.sender_id LEFT JOIN user_avatars a ON a.user_id=u.id WHERE m.group_id=? AND m.deleted_at IS NULL" + SHOWN + " ORDER BY m.id DESC LIMIT 2000").bind(groupId, user.id).all()).results || [];
+        return json({ ok: true, items: searchRows(rows, q).map((x) => ({ ...x, n: shortName(x.n) })) });
+      }
+      // من قرأ رسالتي: لصاحبها ولمسؤول المرحلة؛ الاسم الظاهر والصورة بلا بريد
+      const mid = idOf(url.searchParams.get("message_id"));
+      const msg = mid && await env.DB.prepare("SELECT sender_id FROM chat_messages WHERE id=? AND group_id=? AND deleted_at IS NULL").bind(mid, groupId).first();
+      if (!msg) return fail("not_found", 404);
+      if (msg.sender_id !== user.id && !(await canManage("stage", g.stage_id))) return fail("forbidden", 403);
+      const seen = (await env.DB.prepare("SELECT u.id, COALESCE(NULLIF(a.display_name,''), u.name) AS name, CASE WHEN a.avatar IS NULL THEN 0 ELSE a.updated_at END AS av FROM chat_members m JOIN users u ON u.id=m.user_id AND u.active=1 LEFT JOIN user_avatars a ON a.user_id=u.id WHERE m.group_id=? AND m.user_id<>? AND m.last_read_id>=? ORDER BY name LIMIT 200").bind(groupId, msg.sender_id, mid).all()).results || [];
+      return json({ ok: true, items: seen.map((x) => ({ ...x, name: shortName(x.name) })), total: seen.length });
+    }
+    if (["rooms", "messages", "search", "members", "seenby"].includes(op)) return fail("not_found", 404);
     const b = await bodyOf(req);
     if (!b || Array.isArray(b) || typeof b !== "object") return fail("bad_request", 400);
     if (op === "create") {
@@ -215,25 +294,30 @@ export async function handleGroupChat(req, env, opts = {}) {
     const g = await room(env, user.id, groupId);
     if (!g || !(await canAccessStage(g))) return fail("forbidden", 403);
     if (op === "send") {
-      let body = typeof b.body === "string" ? b.body.trim().slice(0, MAX_BODY) : "";
-      const clientId = String(b.client_id || "");
-      if (body.startsWith(ATT)) body = body.replace(/^(\[\[att\]\])+/, ""); // لا يُقبل مرفق مزوّر داخل النص
+      let body = stripMarks(typeof b.body === "string" ? b.body.trim().slice(0, MAX_BODY) : ""); // لا يُقبل سطر خاص مزوّر داخل النص
+      const clientId = String(b.client_id || ""), media = b.media || null, fwd = b.forward || null, text = body;
+      if ((fwd && (body || media || b.attach || b.reply_to || b.poll)) || (b.poll && (body || media || b.attach || b.reply_to))) return fail("bad_request", 400);
+      const poll = b.poll ? cleanPoll(b.poll) : null;
+      if ((b.poll && !poll) || (media && b.attach)) return fail("bad_request", 400);
+      if (poll) body = pollLine(poll);
       if (b.attach != null) {
         const att = cleanAttach(b.attach);
         if (!att) return fail("bad_request", 400);
         body = (ATT + JSON.stringify(att) + (body ? "\n" + body : "")).slice(0, MAX_BODY);
       }
-      if (!body || !/^[a-zA-Z0-9-]{16,64}$/.test(clientId)) return fail("bad_request", 400);
+      if ((!body && !media && !fwd) || !/^[a-zA-Z0-9-]{16,64}$/.test(clientId)) return fail("bad_request", 400);
       const duplicate = await env.DB.prepare("SELECT id FROM chat_messages WHERE sender_id=? AND client_id=?").bind(user.id, clientId).first();
       if (duplicate) {
         const old = await message(env, duplicate.id);
         return old && old.group_id === groupId ? json({ ok: true, item: old, deduplicated: true }) : fail("duplicate_client_id", 409);
       }
+      let replyTo = null;
       if (b.reply_to != null) {
         const parentId = idOf(b.reply_to);
         if (!parentId) return fail("bad_request", 400);
-        const parent = await env.DB.prepare("SELECT group_id, deleted_at FROM chat_messages WHERE id=?").bind(parentId).first();
+        const parent = await env.DB.prepare("SELECT group_id, sender_id, deleted_at FROM chat_messages WHERE id=?").bind(parentId).first();
         if (!parent || parent.group_id !== groupId || parent.deleted_at) return fail("bad_reply", 400);
+        replyTo = parent.sender_id;
       }
       const sil = await env.DB.prepare("SELECT until_at FROM chat_silence WHERE group_id=? AND user_id=?").bind(groupId, user.id).first().catch(() => null);
       if (sil && sil.until_at > now) return fail("silenced", 403);
@@ -241,9 +325,31 @@ export async function handleGroupChat(req, env, opts = {}) {
       if (hourly && hourly.n >= 120) return fail("slow_down", 429);
       const recent = await env.DB.prepare("SELECT created_at FROM chat_messages WHERE sender_id=? ORDER BY id DESC LIMIT 1").bind(user.id).first();
       if (recent && now - recent.created_at < 1200) return fail("slow_down", 429);
+      if (poll) {
+        const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE sender_id=? AND created_at>? AND substr(body,1,8)='[[poll]]'").bind(user.id, now - 86400000).first();
+        if (day.n >= 10) return fail("poll_limit", 429);
+      }
+      if (fwd) {
+        const f = await forwardBody(env, user, fwd, { kind: "room", ref: groupId }, async (e, u, id) => { const src = await room(e, u.id, id); return !!src && await canAccessStage(src); }, url.origin, now);
+        if (f.error) return fail(f.error, f.status);
+        body = f.body;
+      }
+      if (media) {
+        const line = await claimMedia(env, media, user.id, "room", groupId);
+        if (!line) return fail("bad_request", 400);
+        body = line + (body ? "\n" + body : "");
+      }
+      const at = poll || fwd ? [] : await mentionsIn(env, groupId, text, b.mentions, user.id);
+      if (at.length) body = atLine(at) + "\n" + body;
       const ins = await env.DB.prepare("INSERT INTO chat_messages(group_id,sender_id,client_id,body,reply_to,created_at) VALUES(?,?,?,?,?,?)")
-        .bind(groupId, user.id, clientId, body, b.reply_to == null ? null : Number(b.reply_to), now).run();
-      return json({ ok: true, item: await message(env, Number(ins.meta.last_row_id)) }, 201);
+        .bind(groupId, user.id, clientId, body.slice(0, MAX_BODY), b.reply_to == null ? null : Number(b.reply_to), now).run();
+      await stopTyping(env, roomScope(groupId), user.id);
+      await bump(env, roomScope(groupId));
+      const item = await message(env, Number(ins.meta.last_row_id));
+      item.seen = 0;
+      const told = alertPeople(env, user, g, replyTo, at, item.sender, now).catch(() => null);
+      if (opts.waitUntil) opts.waitUntil(told); else await told;
+      return json({ ok: true, item }, 201);
     }
     if (op === "read" || op === "mute") {
       if (op === "mute") {
@@ -256,7 +362,7 @@ export async function handleGroupChat(req, env, opts = {}) {
         const valid = last === 0 || await env.DB.prepare("SELECT id FROM chat_messages WHERE id=? AND group_id=?")
           .bind(last, groupId).first();
         if (!valid) return fail("bad_request", 400);
-        await env.DB.prepare(`UPDATE chat_members SET last_read_id=MAX(last_read_id,?) WHERE group_id=? AND user_id=?`)
+        if (last > g.last_read_id) await env.DB.prepare(`UPDATE chat_members SET last_read_id=MAX(last_read_id,?) WHERE group_id=? AND user_id=?`)
           .bind(last, groupId, user.id).run();
       }
       return json({ ok: true });
@@ -278,7 +384,7 @@ export async function handleGroupChat(req, env, opts = {}) {
     }
     const messageId = idOf(b.message_id);
     if (!messageId) return fail("bad_request", 400);
-    const m = await env.DB.prepare("SELECT id, group_id, sender_id, created_at, deleted_at, pinned_at FROM chat_messages WHERE id=?")
+    const m = await env.DB.prepare("SELECT id, group_id, sender_id, body, created_at, deleted_at, pinned_at FROM chat_messages WHERE id=?")
       .bind(messageId).first();
     if (!m || m.group_id !== groupId) return fail("not_found", 404);
     if (op === "report") {
@@ -287,25 +393,51 @@ export async function handleGroupChat(req, env, opts = {}) {
       if (!reason) return fail("bad_request", 400);
       const rc = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_reports WHERE reporter_id=? AND created_at>?").bind(user.id, now - 86400000).first();
       if (rc && rc.n >= 20) return fail("slow_down", 429);
+      const had = await env.DB.prepare("SELECT 1 AS x FROM chat_reports WHERE message_id=? AND reporter_id=?").bind(messageId, user.id).first();
       await env.DB.prepare("INSERT OR IGNORE INTO chat_reports(message_id,reporter_id,reason,created_at) VALUES(?,?,?,?)")
         .bind(messageId, user.id, reason, now).run();
+      if (!had) await onReport(env, "room", messageId, opts);
       return json({ ok: true });
     }
+    if (op === "hide") { // من عندي وحدي
+      if (m.deleted_at) return fail("not_found", 404);
+      await env.DB.prepare("INSERT OR IGNORE INTO msg_hidden(user_id,scope_kind,msg_id) VALUES(?,'room',?)").bind(user.id, messageId).run();
+      return json({ ok: true });
+    }
+    if (op === "vote") {
+      if (m.deleted_at || !split(m.body).poll) return fail("not_found", 404);
+      const bad = await vote(env, messageId, m.body, user.id, b.opts, now);
+      if (bad) return fail(bad, bad === "bad_request" ? 400 : bad === "slow_down" ? 429 : 409);
+      await bump(env, roomScope(groupId));
+      return json({ ok: true, poll: (await pollsFor(env, groupId, user.id, messageId, messageId))[messageId] || null });
+    }
     const canMod = await canManage("stage", g.stage_id);
+    if (op === "closepoll") {
+      if (m.deleted_at || !split(m.body).poll) return fail("not_found", 404);
+      if (m.sender_id !== user.id && !canMod) return fail("forbidden", 403);
+      await closePoll(env, messageId, now);
+      await bump(env, roomScope(groupId));
+      return json({ ok: true, poll: (await pollsFor(env, groupId, user.id, messageId, messageId))[messageId] || null });
+    }
     const ownRecent = m.sender_id === user.id && now - m.created_at <= 15 * 60 * 1000;
     if (op === "edit") {
       if (m.deleted_at || !ownRecent) return fail("forbidden", 403);
-      const newBody = safeName(b.body, MAX_BODY);
-      if (!newBody) return fail("bad_request", 400);
+      /* سطور المرفق والصورة والإشارة تبقى كما هي؛ التصويت والرسالة المُعاد توجيهها لا يُعدَّلان */
+      const head = headOf(m.body), text = stripMarks(safeName(b.body, MAX_BODY) || "");
+      if (!text || (head + text).length > MAX_BODY) return fail("bad_request", 400);
+      if (split(m.body).poll || head.includes(FW)) return fail("forbidden", 403);
+      const sil = await env.DB.prepare("SELECT until_at FROM chat_silence WHERE group_id=? AND user_id=?").bind(groupId, user.id).first();
+      if (sil && sil.until_at > now) return fail("silenced", 403);
+      const newBody = head + text;
       await archiveBody(env, messageId, "edit", now);
       await env.DB.prepare("UPDATE chat_messages SET body=?,edited_at=? WHERE id=?").bind(newBody, now, messageId).run();
+      await bump(env, roomScope(groupId));
       return json({ ok: true, item: await message(env, messageId) });
     }
     if (op === "delete") {
       if (m.deleted_at || (!ownRecent && !canMod)) return fail("forbidden", 403);
-      await archiveBody(env, messageId, "delete", now);
-      await env.DB.prepare("UPDATE chat_messages SET body='',deleted_at=?,pinned_at=NULL,pinned_by=NULL WHERE id=?")
-        .bind(now, messageId).run();
+      const open = await env.DB.prepare("SELECT 1 AS x FROM chat_reports r LEFT JOIN chat_report_reviews v ON v.report_id=r.id WHERE r.message_id=? AND v.report_id IS NULL LIMIT 1").bind(messageId).first();
+      await removeRoomMessage(env, messageId, groupId, now, !!open);
       await audit(env, groupId, messageId, user.id, "delete", now);
       return json({ ok: true, item: await message(env, messageId) });
     }
@@ -314,6 +446,7 @@ export async function handleGroupChat(req, env, opts = {}) {
       await env.DB.prepare("UPDATE chat_messages SET pinned_at=?,pinned_by=? WHERE id=?")
         .bind(b.pinned ? now : null, b.pinned ? user.id : null, messageId).run();
       await audit(env, groupId, messageId, user.id, b.pinned ? "pin" : "unpin", now);
+      await bump(env, roomScope(groupId));
       return json({ ok: true, item: await message(env, messageId) });
     }
     return fail("not_found", 404);

@@ -18,7 +18,8 @@ import { policy } from "./scope.js";
 import { managedStages, stageRow, posInt, isStaff } from "./stage_access.js";
 import { sameOriginOrAbsent, sameOriginOrFetchSite } from "./origin.js";
 import { serviceErrorResponse } from "./service-errors.js";
-import { notify } from "./push.js";
+import { notify, vapidReady } from "./push.js";
+import { lectureNotice } from "./upload_notify.js";
 
 const API = "https://api.telegram.org";
 const CODE_MS = 15 * 60 * 1000, BUSY_MS = 5 * 60 * 1000, DAY = 24 * 3600 * 1000;
@@ -98,10 +99,10 @@ const ERR = {
 
 /* ---------- الاستيراد ---------- */
 const fileRow = (env, id) => env.DB.prepare("SELECT * FROM telegram_files WHERE id=?").bind(id).first();
-const lectureUrl = (s, courseId, n) => "course.html?" + new URLSearchParams({ id: courseId, dept: s.department_id, stage: s.number }) + (n ? "#lec-" + n : "");
-async function announce(env, ctx, stage, subject, entry) {
-  await notify(env, { kind: "lecture", title: "محاضرة جديدة · " + subject.name_ar, body: entry.number ? `المحاضرة ${entry.number}: ${entry.title}` : entry.label,
-    url: lectureUrl(stage, entry.courseId, entry.number), tag: "course-" + entry.courseId, audience: { stage_ids: [stage.id] }, exclude: entry.uploadedBy });
+/* إشعار الطلاب بنفس قواعد رفع الموقع (يجمع المحاضرات المتقاربة ولا يكرر) */
+async function announce(env, entry) {
+  const msg = vapidReady(env) && await lectureNotice(env, entry);
+  if (msg) await notify(env, msg);
 }
 
 /* يستورد صفاً محدد المادة والرقم باسم actor. يعيد { entry } أو { error } ويكتب الحالة في الصف */
@@ -131,7 +132,7 @@ export async function importFile(env, ctx, id, actor) {
     if (r.error) return await end("failed", r.error);
     await end("done", "", r.entry.id);
     const stage = await stageRow(env, row.stage_id);
-    if (approved) await announce(env, ctx, stage, subject, r.entry).catch(() => {});
+    if (approved) await announce(env, { ...r.entry, uploadedBy: actor.id }).catch(() => {});
     return { entry: r.entry, subject, stage };
   } catch (e) {
     console.error("telegram import", String(e && e.name));
@@ -270,10 +271,10 @@ async function onButton(q, env, ctx) {
   const entry = row.entry_id && (await deps.manifest.read()).find((e) => e.id === row.entry_id);
   if (!entry) return say("هذا الملف لم يعد موجوداً.");
   if (!(await a.pol.manageCourse(entry.courseId))) return say("لا تملك صلاحية على مادة هذا الملف.");
-  const subject = subjects.find((s) => "s" + s.id === entry.courseId) || { name_ar: "" }, stage = await stageRow(env, row.stage_id);
+  const subject = subjects.find((s) => "s" + s.id === entry.courseId) || { name_ar: "" };
   if (kind === "p") {
     const was = entry.status, e = await patchEntry(deps, entry.id, { status: "approved" });
-    if (e && was !== "approved") await announce(env, ctx, stage, subject, e).catch(() => {});
+    if (e && was !== "approved") await announce(env, e).catch(() => {});
     return e ? say(resultText(row, { entry: e, subject }), doneKb(id, { entry: e })) : say("هذا الملف لم يعد موجوداً.");
   }
   if (kind === "u") {
