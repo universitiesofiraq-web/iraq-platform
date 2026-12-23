@@ -20,7 +20,7 @@
     var f = el("form", "gr-claim"), id = "grId";
     f.noValidate = true;
     f.appendChild(el("h2", "tt-h2", L("اربط حسابك بدرجاتك", "Link your account to your grades", "حساب خود را به نمراتتان متصل کنید")));
-    f.appendChild(el("p", "tt-sub", place.department + " · " + Gr.stageName(place.stage)));
+    f.appendChild(el("p", "tt-sub", Gr.iso(place.department) + " · " + Gr.stageName(place.stage)));
     var lab = el("label", "", L("رقمك الجامعي كما في كشف الدرجات", "Your university number as it appears on the grade sheet", "شماره دانشجویی شما همان‌طور که در جدول نمرات است")); lab.htmlFor = id;
     var inp = el("input", "tt-input"); inp.id = id; inp.dir = "ltr"; inp.maxLength = 40; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "characters"); inp.spellcheck = false;
     inp.setAttribute("aria-describedby", "grHelp grErr");

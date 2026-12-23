@@ -1,8 +1,9 @@
-// خادم فحص الدرجات: الموقع الثابت + واجهة /api الحقيقية على قاعدة في الذاكرة. الاستعمال: node grades_server.mjs PORT
+// خادم فحص الدرجات وتلغرام والمواد والرفع: الموقع الثابت + واجهة /api الحقيقية على قاعدة في الذاكرة. الاستعمال: node grades_server.mjs PORT
 // 3 و9 طالبان مؤكدان في المرحلة 11 · 10 غير مؤكد · 5 القسم الثاني · 7 ممثل القسم · 6 ممثل المرحلة · 1 المشرف العام · 8 بلا مرحلة. البيانات وهمية.
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { database, seedAcademic, signedRequest } from "../helpers/d1.mjs";
 import { onRequest } from "../../functions/api/[[path]].js";
+import { tinyPdf } from "../helpers/pdf.mjs";
 import * as platform from "../../functions/api/platform.js";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../site"), PORT = Number(process.argv[2] || 8870);
 const { DB, sql } = database(); seedAcademic(sql);
@@ -18,7 +19,12 @@ sql.exec(`INSERT INTO users (id,google_sub,email,name,role,active,created_at) VA
 sql.exec('INSERT INTO student_verification VALUES (3,11,6,1),(5,21,1,1),(9,11,6,1)');
 for (const id of [1, 2, 3, 5, 6, 7, 8, 9, 10]) signedRequest(sql, '/', id);
 sql.exec("UPDATE sessions SET expires_at=" + (Date.now() + 864e5));
-const env = { DB, ADMIN_EMAILS: "owner@example.test", ...(process.argv[3] === "off" ? {} : { GRADES_ENABLED: "1", GRADES_SECRET: "test-only-secret-".repeat(3) }) };
+const M = new Map(); // تخزين KV في الذاكرة
+const kv = { async get(k, t) { const v = M.has(k) ? M.get(k).v : null; return v !== null && t === "json" ? JSON.parse(v) : v; }, async getWithMetadata(k) { const e = M.get(k); return e ? { value: new Response(e.v).body, metadata: e.meta } : { value: null }; },
+  async put(k, v, o = {}) { M.set(k, { v, meta: o.metadata }); }, async delete(k) { M.delete(k); } };
+const TOKEN = "1:test-only-not-real"; // تلغرام وهمي: لا يخرج أي طلب إلى الشبكة
+globalThis.fetch = async (url) => String(url).includes("/file/bot") ? new Response(tinyPdf()) : Response.json({ ok: true, result: { getMe: { username: "dafatna_test_bot", can_read_all_group_messages: false }, getFile: { file_path: "f.pdf" }, getWebhookInfo: { url: "" } }[String(url).split("/").pop()] || true });
+const env = { DB, LECTURES: kv, ADMIN_EMAILS: "owner@example.test", ...(process.argv[3] === "off" ? {} : { GRADES_ENABLED: "1", GRADES_SECRET: "test-only-secret-".repeat(3), TELEGRAM_BOT_TOKEN: TOKEN }) };
 const T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".mjs": "text/javascript" };
 http.createServer(async (q, s) => {
   const url = new URL(q.url, "http://" + q.headers.host);

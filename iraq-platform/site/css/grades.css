@@ -44,3 +44,7 @@
 .gr-badge.is-on { background: var(--tt-green-bg); color: var(--tt-green-ico); }
 .gr-badge.is-warn { background: var(--tt-move-bg); color: var(--tt-move); }
 @media (max-width: 720px) { .gr-map { grid-template-columns: 1fr 1fr; } }
+.gr-code { display: block; width: max-content; max-width: 100%; margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--tt-day-bg); overflow-wrap: anywhere; user-select: all; }
+.gr-file { align-items: stretch; flex-direction: column; }
+.gr-file > div:first-child { flex: none; }
+.gr-item .gr-bad { color: var(--tt-cancel); }

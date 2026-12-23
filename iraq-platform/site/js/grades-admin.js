@@ -2,7 +2,7 @@
    الجدول يُقرأ في المتصفح ويبقى في الذاكرة فقط؛ الخادم يحوّل الأرقام إلى بصمات ويفحص الصلاحية في كل طلب. */
 (function () {
   "use strict";
-  var L = Gr.L, el = Gr.el, P = GradesParse, $ = function (id) { return document.getElementById(id); };
+  var L = Gr.L, el = Gr.el, P = GradesParse, $ = function (id) { return document.getElementById(id); }, toast = Gr.toast, ask = Gr.ask, btn = Gr.btn, item = Gr.item;
   var data = null, stageId = 0, parsed = null, isAdmin = false;
 
   function errText(d) {
@@ -18,16 +18,6 @@
       not_found: L("لم يعد هذا العنصر موجوداً.", "This item no longer exists.", "این مورد دیگر وجود ندارد."),
       network: L("لا اتصال بالإنترنت.", "No internet connection.", "اینترنت وصل نیست.")
     })[d.error] || L("تعذّر تنفيذ العملية. حاول مرة أخرى.", "That did not work. Try again.", "انجام نشد. دوباره امتحان کنید.");
-  }
-  var tt;
-  function toast(m) { var x = $("gaToast"); x.textContent = m; x.classList.add("is-on"); clearTimeout(tt); tt = setTimeout(function () { x.classList.remove("is-on"); }, 3000); }
-  function ask(title, text, yes, danger) {
-    return new Promise(function (done) {
-      var d = $("gaDlg"), y = $("gaDlgYes"), ok = false;
-      $("gaDlgT").textContent = title; $("gaDlgP").textContent = text; y.textContent = yes; y.className = "tt-btn " + (danger ? "is-danger" : "is-primary");
-      y.onclick = function () { ok = true; d.close(); }; $("gaDlgNo").onclick = function () { d.close(); }; d.onclose = function () { done(ok); };
-      d.showModal();
-    });
   }
   function gate(title, text, a) {
     $("gaGateT").textContent = title; $("gaGateP").textContent = text; $("gaGate").hidden = false; $("gaApp").hidden = true; $("gaPick").hidden = true;
@@ -77,15 +67,8 @@
     });
   }
   function stat(box, label, v) { var s = el("span", "tt-stat", label + ": "); s.appendChild(el("b", "", String(v))); box.appendChild(s); }
-  function btn(label, run, cls) { var b = el("button", "tt-btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", run); return b; }
-  function item(title, sub, badge, on, acts) {
-    var r = el("div", "gr-item"), m = el("div"), h = el("strong"); h.appendChild(el("bdi", "", title || L("بلا اسم", "No name", "بدون نام"))); m.appendChild(h);
-    if (badge) m.appendChild(el("span", "gr-badge" + (on ? " " + on : ""), badge));
-    if (sub) m.appendChild(el("small", "", sub));
-    r.appendChild(m); var a = el("div", "tt-row-acts"); acts.forEach(function (x) { a.appendChild(x); }); if (acts.length) r.appendChild(a); return r;
-  }
   function render() {
-    var s = data.stage; $("gaPlace").textContent = s.department + " · " + Gr.stageName(s.number) + " · " + s.college;
+    var s = data.stage; $("gaPlace").textContent = Gr.iso(s.department) + " · " + Gr.stageName(s.number) + " · " + Gr.iso(s.college);
     var st = $("gaStats"); st.replaceChildren();
     stat(st, L("الكشوف", "Sheets", "جدول‌ها"), data.sheets.length); stat(st, L("الطلاب", "Students", "دانشجویان"), data.people.length);
     stat(st, L("مربوطون", "Linked", "متصل"), data.people.filter(function (p) { return p.status === "linked"; }).length);
@@ -93,7 +76,7 @@
     if (data.conflicts.length) {
       al.appendChild(el("h2", "tt-h2 gr-gap", L("محاولات على رقم مربوط بحساب آخر", "Attempts on a number already linked", "تلاش روی شماره متصل به حساب دیگر")));
       data.conflicts.forEach(function (c) {
-        al.appendChild(item(c.name, L("حاول «" + c.account + "» ربط رقم مربوط الآن بحساب «" + (c.holder || "—") + "». إن كان الأول هو الصحيح، فك الربط من قائمة الطلاب.", "“" + c.account + "” tried a number linked to “" + (c.holder || "—") + "”. If the first is the real owner, unlink it in the student list.", "«" + c.account + "» شماره‌ای را امتحان کرد که به «" + (c.holder || "—") + "» متصل است. اگر نفر اول صاحب واقعی است، از فهرست دانشجویان اتصال را قطع کنید."), Gr.date(c.at), "is-warn",
+        al.appendChild(item(c.name, L("حاول «" + Gr.iso(c.account) + "» ربط رقم مربوط الآن بحساب «" + Gr.iso(c.holder || "—") + "». إن كان الأول هو الصحيح، فك الربط من قائمة الطلاب.", "“" + Gr.iso(c.account) + "” tried a number linked to “" + Gr.iso(c.holder || "—") + "”. If the first is the real owner, unlink it in the student list.", "«" + Gr.iso(c.account) + "» شماره‌ای را امتحان کرد که به «" + Gr.iso(c.holder || "—") + "» متصل است. اگر نفر اول صاحب واقعی است، از فهرست دانشجویان اتصال را قطع کنید."), Gr.date(c.at), "is-warn",
           [btn(L("إغلاق التنبيه", "Dismiss", "بستن هشدار"), function () { act("dismiss", { id: c.id }, L("أُغلق التنبيه.", "Dismissed.", "بسته شد.")); })]));
       });
     }
@@ -131,7 +114,7 @@
       if (p.status !== "none") acts.push(btn(p.status === "pending" ? L("رفض", "Reject", "رد") : L("فك الربط", "Unlink", "قطع اتصال"), function () {
         ask(L("فك ربط الحساب؟", "Unlink this account?", "اتصال حساب قطع شود؟"), p.name + " — " + L("لن يرى هذا الحساب الدرجات حتى يُكتب الرقم من جديد.", "This account will not see the grades until the number is entered again.", "این حساب تا وارد کردن دوباره شماره نمرات را نمی‌بیند."), L("فك الربط", "Unlink", "قطع اتصال"), true).then(function (y) { if (y) act("link", { person_id: p.id, action: "unlink" }, L("فُك الربط.", "Unlinked.", "اتصال قطع شد.")); });
       }));
-      box.appendChild(item(p.name, p.account ? L("الحساب: ", "Account: ", "حساب: ") + p.account : "", { linked: L("مربوط", "Linked", "متصل"), pending: L("ينتظر موافقتك", "Needs your approval", "در انتظار تأیید شما"), none: L("لم يربط بعد", "Not linked", "متصل نشده") }[p.status], { linked: "is-on", pending: "is-warn" }[p.status], acts));
+      box.appendChild(item(p.name, p.account ? L("الحساب: ", "Account: ", "حساب: ") + Gr.iso(p.account) : "", { linked: L("مربوط", "Linked", "متصل"), pending: L("ينتظر موافقتك", "Needs your approval", "در انتظار تأیید شما"), none: L("لم يربط بعد", "Not linked", "متصل نشده") }[p.status], { linked: "is-on", pending: "is-warn" }[p.status], acts));
     });
     if (list.length > 200) box.appendChild(el("p", "tt-sub", L("تظهر أول 200 نتيجة. استعمل البحث.", "Showing the first 200. Use search.", "۲۰۰ نتیجه نخست نمایش داده شد. از جستجو استفاده کنید.")));
   }
