@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/style.css?v=if6">
   <link rel="stylesheet" href="css/mobile-v1.css?v=if6">
   <link rel="stylesheet" href="css/push.css?v=1">
+  <link rel="stylesheet" href="css/report.css?v=1">
   <link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
     try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
@@ -56,12 +57,15 @@
   <script src="js/nav.js?v=if6"></script>
   <script src="js/quick.js?v=1"></script>
   <script src="js/push.js?v=1"></script>
+  <script src="js/report-problem.js?v=1"></script>
   <script>
     (function () {
       var t = { en: "Notifications", fa: "اعلان‌ها" }[I18N.lang] || "الإشعارات";
       document.querySelectorAll("[data-nt-title]").forEach(function (n) { n.textContent = t; });
       I18N.apply(); document.title = t + " | " + SITE.title;
       IqPush.mount(document.getElementById("pushPanel"));
+      function report() { if (location.hash === "#report") IqReport.open(); } // وجهة إشعار «وصل رد على بلاغك»
+      report(); window.addEventListener("hashchange", report);
     })();
   </script>
   <script src="js/mobile-v1.js?v=if6"></script>

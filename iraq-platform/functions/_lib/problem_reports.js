@@ -92,7 +92,7 @@ async function update(env, me, perm, r, b, opts, now) {
   await env.DB.prepare("UPDATE problem_reports SET status=?, staff_note=?, handled_at=?, handled_by=? WHERE id=?").bind(status, note, now, me.id, r.id).run();
   await adminAudit(env, me.id, perm.admin ? r.user_id : null, "report_update", { report: r.id, status, note: hasNote }, now);
   if (r.user_id && ((hasNote && note && note !== r.staff_note) || (status === "done" && r.status !== "done")))
-    later(opts, notify(env, { kind: "message", title: hasNote && note ? "وصل رد على بلاغك" : "تمت معالجة بلاغك", body: "افتح «بلاغاتي» لتفاصيله.", url: "platform.html#report", tag: "problem-report-" + r.id, audience: { user_ids: [r.user_id] }, exclude: me.id }));
+    later(opts, notify(env, { kind: "message", title: hasNote && note ? "وصل رد على بلاغك" : "تمت معالجة بلاغك", body: "افتح «بلاغاتي» لتفاصيله.", url: "notifications.html#report", tag: "problem-report-" + r.id, audience: { user_ids: [r.user_id] }, exclude: me.id }));
   return json({ ok: true });
 }
 

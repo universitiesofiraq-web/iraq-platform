@@ -18,6 +18,9 @@ const errors = {
   admin_locked: "صلاحية هذا الحساب محمية.",
   membership_conflict: "تعذّر تعديل العضوية. تحقق من الحساب وحالته والمرحلة المسجلة له.",
   assignment_conflict: "تعذّر التعيين. تحقق من الحساب أو حدّث اللوحة إذا تغيّر الممثل.",
+  not_found: "لم يعد موجوداً أو هو خارج نطاقك.",
+  not_configured: "هذه الخدمة غير مفعّلة على الخادم بعد.",
+  rate_limited: "أرسلت كثيراً خلال ساعة. انتظر ثم حاول مرة أخرى.",
   bad_request: "تحقق من الحقول المطلوبة."
 };
 let me;
@@ -504,9 +507,9 @@ function navigation(entries, current) {
 const globalNavGroups = [
   ["", [["الرئيسية", "admin.html"]]],
   ["التنظيم الأكاديمي", [["الجامعات", "admin.html#universities"], ["طلبات تفعيل الجامعات", "activation-requests.html"], ["تنظيم أقسام «المرحلة»", "fix-departments.html"]]],
-  ["الأشخاص والصلاحيات", [["تعيين الممثلين", "manage.html"], ["المستخدمون", "admin-tools.html#users"], ["روابط الدعوة", "invites.html"]]],
-  ["المحتوى والتواصل", [["مركز الرفع", "upload-center.html"], ["الملفات والبلاغات", "admin-tools.html#files"], ["التبليغات العامة", "announce.html"]]],
-  ["المتابعة", [["التسجيلات الأخيرة", "admin.html?view=registrations"], ["سجل تفعيل الجامعات", "admin.html?view=activation-log"], ["تحليل النمو", "admin.html?view=growth"]]]
+  ["الأشخاص والصلاحيات", [["تعيين الممثلين", "manage.html"], ["الحسابات", "admin.html?view=accounts"], ["أدوار المستخدمين", "admin-tools.html#users"], ["روابط الدعوة", "invites.html"]]],
+  ["المحتوى والتواصل", [["مركز الرفع", "upload-center.html"], ["الملفات والبلاغات", "admin-tools.html#files"], ["بلاغات المشكلات", "admin.html?view=problems"], ["التبليغات العامة", "announce.html"]]],
+  ["المتابعة", [["التسجيلات الأخيرة", "admin.html?view=registrations"], ["سجل تفعيل الجامعات", "admin.html?view=activation-log"], ["تحليل النمو", "admin.html?view=growth"], ["سجل الإدارة والإشعارات", "admin.html?view=log"]]]
 ];
 const globalNav = globalNavGroups.flatMap(([, links]) => links);
 
@@ -837,6 +840,7 @@ function renderScope(data, reload) {
       ["المحاضرات والملفات", "admin-tools.html#files"], ["البلاغات", "admin-tools.html#reports"]);
     if (type === "college" || type === "university") nav.push(["مركز الرفع", "upload-center.html"]);
   }
+  nav.push(["نشاط الطلبة", "admin.html?" + new URLSearchParams({ view: "accounts", type, id })], ["بلاغات المشكلات", "admin.html?" + new URLSearchParams({ view: "problems", type, id })]);
   nav.push(["روابط الدعوة", "invites.html"]);
   if (me.admin) nav.push(["الإدارة العامة", "admin.html"]);
   navigation(nav);
@@ -927,6 +931,21 @@ function setupChrome() {
   });
 }
 
+/* الحسابات والبلاغات والسجل: js/admin-center.js عند الحاجة فقط */
+async function showCenter(view, scope) {
+  const first = me.scopes?.find(entry => entry.level === "rep" && Object.hasOwn(roles, entry.type));
+  if (!me.admin && !scope && first) scope = { type: first.type, id: first.node_id };
+  if (!me.admin && (!scope || view === "log")) { showNotice("لا توجد صلاحية إدارة لهذا الحساب.", true); return; }
+  $("role").textContent = me.admin ? (me.owner ? "مالك المنصة" : "مدير عام") : roles[scope.type];
+  $("scope-label").textContent = scope ? roles[scope.type] : "جميع الجامعات";
+  navigation(me.admin && !scope ? globalNav : [["لوحة النطاق", workspaceLink(scope.type, scope.id)],
+    ["نشاط الطلبة", "admin.html?" + new URLSearchParams({ view: "accounts", ...scope })], ["بلاغات المشكلات", "admin.html?" + new URLSearchParams({ view: "problems", ...scope })],
+    ...(me.admin ? [["الإدارة العامة", "admin.html"]] : [])]);
+  const center = await import("./admin-center.js?v=1");
+  await center.show(view, scope, { api, element, link, button, field, empty, number, date, confirmAction, showNotice, me,
+    content: $("content"), title: $("title"), description: $("description"), actions: $("page-actions") });
+}
+
 async function boot() {
   setupChrome();
   try {
@@ -935,7 +954,9 @@ async function boot() {
     $("account").hidden = $("sidebar-account").hidden = false;
     const params = new URLSearchParams(location.search);
     const type = params.get("type"), id = Number(params.get("id"));
-    if (Object.hasOwn(roles, type) && Number.isSafeInteger(id) && id > 0) {
+    const view = params.get("view"), scoped = Object.hasOwn(roles, type) && Number.isSafeInteger(id) && id > 0;
+    if (["accounts", "problems", "log"].includes(view)) await showCenter(view, scoped ? { type, id } : null);
+    else if (scoped) {
       await showScoped(type, id);
     } else if (me.admin) showGlobal();
     else {

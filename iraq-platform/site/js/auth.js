@@ -155,6 +155,7 @@
   MSAuth.me().then(function () {
     paintHeader();
     if (!user) return;
+    if (!window.IqActivity && document.head) { var act = document.createElement("script"); act.src = "js/activity.js?v=1"; document.head.appendChild(act); } // وقت الاستخدام
     pull().then(function (changed) {
       var guard = "ms.sync.reloaded";
       var did = false; try { did = sessionStorage.getItem(guard) === "1"; } catch (e) { /* لا شيء */ }
