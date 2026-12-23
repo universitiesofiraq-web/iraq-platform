@@ -265,6 +265,8 @@ async function syncGet(user, env) {
 async function syncPut(req, user, env) {
   const b = await readJson(req);
   if (!b || typeof b.items !== "object" || !b.items) return fail("bad_request", 400);
+  // تبويب بقي مفتوحاً على حساب ثم دخل غيره: لا تُكتب بيانات الأول في حساب الثاني
+  if (b.user !== undefined && b.user !== user.id) return fail("account_changed", 409);
   const stmts = [];
   for (const k of Object.keys(b.items)) {
     if (!SYNC_KEYS.includes(k)) continue;
