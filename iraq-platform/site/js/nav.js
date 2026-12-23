@@ -294,7 +294,7 @@
   function openReport() {
     var api = function () { return window.IqReport || window.MedixaReport; };
     if (api()) { api().open(); return; }
-    MS.lazy("js/report-problem.js?v=1", "css/report.css?v=1").then(function () { api().open(); }).catch(function () { MS.toast(T("تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.")); });
+    MS.lazy("js/report-problem.js?v=nf1", "css/report.css?v=1").then(function () { api().open(); }).catch(function () { MS.toast(T("تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.")); });
   }
   /* تحميل سكربت (وورقة أنماطه) عند الحاجة، مرة واحدة */
   var lazy = {};

@@ -30,7 +30,7 @@
       var nav = document.querySelector(".iq-top nav");
       if (nav && !nav.querySelector("[data-account]")) {
         var acc = document.createElement("a"), lang = document.documentElement.lang;
-        acc.href = "profile.html"; acc.setAttribute("data-account", ""); acc.textContent = lang === "en" ? "Profile" : lang === "fa" ? "نمایه" : "حسابي";
+        acc.href = "profile.html"; acc.setAttribute("data-account", ""); acc.textContent = lang === "en" ? "Profile" : "حسابي";
         nav.insertBefore(acc, login.length ? login[0] : null);
       }
       if (!window.IqActivity) { var act = document.createElement("script"); act.src = "js/activity.js?v=1"; document.head.appendChild(act); }

@@ -97,7 +97,7 @@ try:
     seen(c, ".mx-sheet-row"); shot(c, "share"); c.click('.mx-sheet-row >> nth=0'); ok("shared lecture card in the group", seen(s, '.att-card:has-text("المحاضرة 1")'))
     # ---------- المقاسات واللغات ----------
     for w, h in ((390, 844), (820, 1100), (1280, 800)):
-        for lang, theme in (("ar", "light"), ("en", "dark"), ("fa", "light")):
+        for lang, theme in (("ar", "light"), ("en", "dark")):
             for u, url, sel in ((6, "group-chat.html", ".message"), (6, "dm.html?u=9", "#log .message")):
                 g = page(u, url, w, lang, theme, h); seen(g, sel); g.wait_for_timeout(300); tag = "%s %d %s %s" % (url.split(".")[0], w, lang, theme)
                 small = g.evaluate(SMALL); ok(tag + " fits, direction, touch targets " + ("" if not small else str(small)), fits(g) and g.evaluate("document.documentElement.dir") == ("ltr" if lang == "en" else "rtl") and not small); shot(g, "size-" + tag.replace(" ", "-")); g.context.close()

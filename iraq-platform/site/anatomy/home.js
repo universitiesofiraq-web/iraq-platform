@@ -7,11 +7,10 @@
   var ar = X.lang === "ar", en = X.lang === "en";
   var D = {
     ar: { title: "مختبر التشريح", sub: "تعلّم الأسماء على نماذج حقيقية", back: "العودة إلى دفعتنا", up: "كل المناطق", ai: "مساعد التشريح", cont: "تابع من حيث توقفت", go: "تابع التدريب", find: "ابحث بالإنجليزية أو العربية…", findL: "ابحث عن عظم أو عضلة أو عصب", pick: "اختر منطقة", all: "الكل", daily: "عظم اليوم", dailyS: "خمسة عظام من الذاكرة", none: "لا نتائج. جرّب الاسم الإنجليزي.", stars: "النجوم", of: "من", topics: "المواضيع", res: "النتائج" },
-    en: { title: "Anatomy Lab", sub: "Learn the names on real models", back: "Back to Dafaatna", up: "All regions", ai: "Anatomy assistant", cont: "Pick up where you left off", go: "Continue", find: "Search bones, muscles, nerves…", findL: "Search for a bone, muscle or nerve", pick: "Choose a region", all: "All", daily: "Bone of the day", dailyS: "Five bones from memory", none: "Nothing found.", stars: "Stars", of: "of", topics: "Topics", res: "Results" },
-    fa: { title: "آزمایشگاه آناتومی", sub: "نام‌ها را روی مدل‌های واقعی یاد بگیرید", back: "بازگشت به سکو", up: "همه نواحی", ai: "دستیار آناتومی", cont: "ادامه از جایی که بودید", go: "ادامه تمرین", find: "جستجو به انگلیسی…", findL: "جستجوی استخوان، عضله یا عصب", pick: "یک ناحیه انتخاب کنید", all: "همه", daily: "استخوان روز", dailyS: "پنج استخوان از حفظ", none: "نتیجه‌ای نیست.", stars: "ستاره‌ها", of: "از", topics: "موضوعات", res: "نتایج" }
+    en: { title: "Anatomy Lab", sub: "Learn the names on real models", back: "Back to Dafaatna", up: "All regions", ai: "Anatomy assistant", cont: "Pick up where you left off", go: "Continue", find: "Search bones, muscles, nerves…", findL: "Search for a bone, muscle or nerve", pick: "Choose a region", all: "All", daily: "Bone of the day", dailyS: "Five bones from memory", none: "Nothing found.", stars: "Stars", of: "of", topics: "Topics", res: "Results" }
   }[X.lang];
   var SYS = ["bones", "landmarks", "joints", "muscles", "vessels", "nerves", "organs"];
-  var SYSN = { ar: X.N, en: { bones: "Bones", landmarks: "Landmarks", joints: "Joints", muscles: "Muscles", vessels: "Vessels", nerves: "Nerves", organs: "Organs" }, fa: { bones: "استخوان‌ها", landmarks: "برجستگی‌ها", joints: "مفاصل", muscles: "عضلات", vessels: "عروق", nerves: "اعصاب", organs: "اندام‌ها" } }[X.lang];
+  var SYSN = { ar: X.N, en: { bones: "Bones", landmarks: "Landmarks", joints: "Joints", muscles: "Muscles", vessels: "Vessels", nerves: "Nerves", organs: "Organs" } }[X.lang];
   var PIC = { c_head: "skull-0", c_neuro: "brain-0", c_spine: "spine-0", c_thorax: "heart-0", c_arm: "joints_arm-0", c_abdomen: "organs-0", c_pelvis: "pelvis-0", c_leg: "att_leg-0", c_body: "skeleton-0" };
 
   function nm(s) { return ar && X.N[s] || s; }

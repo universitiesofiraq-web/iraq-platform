@@ -1356,11 +1356,10 @@ html[dir="ltr"] input[type="date"].field { text-align: left; }
 html[dir="ltr"] .cc-code { text-align: right; }
 html[dir="ltr"] .go { transform: rotate(-45deg); }
 html[dir="ltr"] .pager .prev .go { transform: rotate(135deg); }
-/* السطر العربي والنطق العربي لا يظهران في الإنجليزية، والأسماء العربية لا تظهر في الفارسية */
+/* السطر العربي والنطق العربي لا يظهران في الإنجليزية */
 html[lang="en"] .cc-ar, html[lang="en"] .w-ar, html[lang="en"] .t-ar, html[lang="en"] .course-title-ar,
 html[lang="en"] .t-pron, html[lang="en"] .latest-pron, html[lang="en"] .uni-photo figcaption .en,
 html[lang="en"] .study-title, html[lang="en"] .study-pron, html[lang="en"] .study-ar, html[lang="en"] .study-trick, html[lang="en"] .study-why { display: none; }
-html[lang="fa"] .cc-ar, html[lang="fa"] .w-ar, html[lang="fa"] .t-ar, html[lang="fa"] .course-title-ar { display: none; }
 
 /* ========== 8. الشاشات ========== */
 @media (min-width: 721px) {
@@ -1368,7 +1367,7 @@ html[lang="fa"] .cc-ar, html[lang="fa"] .w-ar, html[lang="fa"] .t-ar, html[lang=
 }
 @media (max-width: 1080px) {
   .menu-btn { display: grid; color: var(--color-text); }
-  /* الهاتف واللوحي: درج من جهة بداية الاتجاه (يمين في العربية والفارسية، يسار في الإنجليزية) */
+  /* الهاتف واللوحي: درج من جهة بداية الاتجاه (يمين في العربية، يسار في الإنجليزية) */
   .sidebar {
     width: var(--drawer-w);
     inset-inline-start: calc(-1 * var(--drawer-w) - var(--space-2));

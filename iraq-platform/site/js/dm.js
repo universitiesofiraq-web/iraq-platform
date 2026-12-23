@@ -39,7 +39,7 @@
     }
     return a;
   }
-  function loc() { return MX.lang === "en" ? "en-GB" : MX.lang === "fa" ? "fa" : "ar"; }
+  function loc() { return MX.lang === "en" ? "en-GB" : "ar"; }
   function clock(ms) { return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }
   function sameDay(a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); }
   function dayLabel(ms) {

@@ -7,33 +7,33 @@
   var MS = window.MS, el = MS.el;
   // نصوص اللوحتين هنا لأن الملف يُحمَّل وحده من أي صفحة
   var W = {
-    "اسأل المساعد الذكي": ["Ask the AI assistant", "از دستیار هوشمند بپرسید"],
-    "ماذا أراجع اليوم؟": ["What should I review today?", "امروز چه چیزی را مرور کنم؟"],
-    "متى امتحاني القادم؟": ["When is my next exam?", "امتحان بعدی من کی است؟"],
-    "ابنِ لي خطة مذاكرة": ["Build me a study plan", "یک برنامه مطالعه برایم بساز"],
-    "افتح المساعد الذكي": ["Open the AI assistant", "باز کردن دستیار هوشمند"],
-    "محادثاتك وأدواته كلها": ["Your chats and all its tools", "گفتگوها و همه ابزارهایش"],
-    "كل نتائج البحث": ["All search results", "همه نتایج جستجو"],
-    "ابحث في موادك أو اسأل المساعد": ["Search your subjects or ask", "در درس‌ها بگردید یا از دستیار بپرسید"],
-    "ابحث أو اسأل": ["Search or ask", "جستجو یا پرسش"],
-    "لا مادة ولا محاضرة بهذا الاسم. اضغط على سؤالك ليجيبك المساعد.": ["No subject or lecture by that name. Tap your question and the assistant will answer.", "درس یا جلسه‌ای با این نام نیست. روی پرسش خود بزنید تا دستیار پاسخ دهد."],
-    "ابحث في الجامعات والأقسام والمواد": ["Search universities, departments and subjects", "جستجو در دانشگاه‌ها، رشته‌ها و درس‌ها"],
-    "أدوات الدراسة": ["Study tools", "ابزارهای مطالعه"],
-    "التقويم والامتحانات": ["Calendar and exams", "تقویم و امتحانات"],
-    "مخطط الدراسة": ["Study planner", "برنامه مطالعه"]
+    "اسأل المساعد الذكي": ["Ask the AI assistant"],
+    "ماذا أراجع اليوم؟": ["What should I review today?"],
+    "متى امتحاني القادم؟": ["When is my next exam?"],
+    "ابنِ لي خطة مذاكرة": ["Build me a study plan"],
+    "افتح المساعد الذكي": ["Open the AI assistant"],
+    "محادثاتك وأدواته كلها": ["Your chats and all its tools"],
+    "كل نتائج البحث": ["All search results"],
+    "ابحث في موادك أو اسأل المساعد": ["Search your subjects or ask"],
+    "ابحث أو اسأل": ["Search or ask"],
+    "لا مادة ولا محاضرة بهذا الاسم. اضغط على سؤالك ليجيبك المساعد.": ["No subject or lecture by that name. Tap your question and the assistant will answer."],
+    "ابحث في الجامعات والأقسام والمواد": ["Search universities, departments and subjects"],
+    "أدوات الدراسة": ["Study tools"],
+    "التقويم والامتحانات": ["Calendar and exams"],
+    "مخطط الدراسة": ["Study planner"]
   };
   function t(s) { var w = W[s]; return w && MS.lang !== "ar" ? w[MS.lang === "en" ? 0 : 1] : window.I18N && I18N.t ? I18N.t(s) : s; }
-  function name(c) { return MS.lang === "en" ? c.name : MS.lang === "fa" ? (c.nameFa || c.name) : c.nameAr; }
+  function name(c) { return MS.lang === "en" ? c.name : c.nameAr; }
 
   /* ---------- أدوات الدراسة: كل بطاقة ترسم حالة الأداة نفسها من بيانات الطالب (لا أرقام مفترضة) ----------
      الكبيرتان للوقت: الامتحانات (ورقة تقويم بتاريخ أقرب امتحان) والمخطط (أيام الأسبوع). والأربع الصغيرة سطر واحد لكل منها. */
-  function L(ar, en, fa) { return MS.lang === "en" ? en : MS.lang === "fa" ? fa : ar; }
+  function L(ar, en) { return MS.lang === "en" ? en : ar; }
   function count(n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n + " " + (n % 100 >= 3 && n % 100 <= 10 ? few : many); }
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function parse(x) { var p = String(x).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function list(k) { var v = MS.load(k, []); return Array.isArray(v) ? v : []; }
-  function weekday(d, w) { try { return d.toLocaleDateString(L("ar-IQ-u-nu-latn", "en-GB", "fa-IR-u-nu-latn"), { weekday: w }); } catch (e) { return ""; } }
-  function dayNo(d) { try { return d.toLocaleDateString(L("ar-IQ-u-nu-latn", "en-GB", "fa-IR-u-nu-latn"), { day: "numeric" }); } catch (e) { return String(d.getDate()); } }
+  function weekday(d, w) { try { return d.toLocaleDateString(L("ar-IQ-u-nu-latn", "en-GB"), { weekday: w }); } catch (e) { return ""; } }
+  function dayNo(d) { try { return d.toLocaleDateString(L("ar-IQ-u-nu-latn", "en-GB"), { day: "numeric" }); } catch (e) { return String(d.getDate()); } }
   function svg(cls, body) { var i = el("span", "qt-art " + cls); i.setAttribute("aria-hidden", "true"); i.innerHTML = '<svg viewBox="0 0 36 36">' + body + "</svg>"; return i; }
   function tool(cls, art, title, sub, href) {
     var a = el("a", "qt " + cls), w = el("span", "qt-t"); a.href = href; a.appendChild(art);
@@ -55,14 +55,14 @@
   function examTool() {
     var art = el("span", "qt-art qt-leaf"), wd = el("span", "", weekday(new Date(), "long")), no = el("b", "", dayNo(new Date())), pill = el("span", "qt-pill");
     art.setAttribute("aria-hidden", "true"); art.appendChild(wd); art.appendChild(no); pill.hidden = true;
-    var a = tool("qt-lead qt-exam", art, "التقويم والامتحانات", L("مواعيد امتحاناتك", "Your exam dates", "تاریخ امتحان‌های شما"), "exams.html"); a.insertBefore(pill, a.lastChild);
+    var a = tool("qt-lead qt-exam", art, "التقويم والامتحانات", L("مواعيد امتحاناتك", "Your exam dates"), "exams.html"); a.insertBefore(pill, a.lastChild);
     loadExams().then(function (items) {
       if (!items) return;
       var now = parse(iso(new Date())), next = items.filter(function (x) { return parse(x.date) >= now; }).sort(function (x, y) { return x.date + x.start < y.date + y.start ? -1 : 1; })[0];
-      if (!next) return note(a, L("لا امتحانات قادمة", "No upcoming exams", "امتحانی در پیش نیست"));
+      if (!next) return note(a, L("لا امتحانات قادمة", "No upcoming exams"));
       var d = parse(next.date), n = Math.round((d - now) / 864e5);
       wd.textContent = weekday(d, "long"); no.textContent = dayNo(d); note(a, "", next.subject); pill.hidden = false;
-      pill.textContent = n === 0 ? L("اليوم", "Today", "امروز") : n === 1 ? L("غداً", "Tomorrow", "فردا") : L("بعد " + count(n, "", "يومين", "أيام", "يوماً"), "In " + n + " days", n + " روز دیگر");
+      pill.textContent = n === 0 ? L("اليوم", "Today") : n === 1 ? L("غداً", "Tomorrow") : L("بعد " + count(n, "", "يومين", "أيام", "يوماً"), "In " + n + " days");
     });
     return a;
   }
@@ -71,28 +71,28 @@
     d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 1) % 7); // الأسبوع يبدأ السبت كما في المخطط
     for (i = 0; i < 7; i++) {
       var x = iso(d), c = el("i", (x === today ? "is-now" : "") + (S.some(function (s) { return s.date === x; }) ? " has" : ""));
-      c.textContent = L("سحنثرخج"[i], "SSMTWTF"[i], "شیدسچپج"[i]); art.appendChild(c); d.setDate(d.getDate() + 1);
+      c.textContent = L("سحنثرخج"[i], "SSMTWTF"[i]); art.appendChild(c); d.setDate(d.getDate() + 1);
     }
-    var a = tool("qt-lead", art, "مخطط الدراسة", L("نظّم أسبوعك", "Plan your week", "هفته‌ات را بچین"), "workspace.html?view=planner");
+    var a = tool("qt-lead", art, "مخطط الدراسة", L("نظّم أسبوعك", "Plan your week"), "workspace.html?view=planner");
     var left = S.filter(function (s) { return s.date === today && !s.done; }).sort(function (x, y) { return String(x.time) < String(y.time) ? -1 : 1; }), open = list("ms.tasks").filter(function (k) { return !k.done; }).length;
     if (left.length) note(a, String(left[0].time || ""), left[0].title);
-    else if (open) note(a, L(count(open, "مهمة واحدة باقية", "مهمتان باقيتان", "مهام باقية", "مهمة باقية"), open + (open === 1 ? " task left" : " tasks left"), open + " کار مانده"));
+    else if (open) note(a, L(count(open, "مهمة واحدة باقية", "مهمتان باقيتان", "مهام باقية", "مهمة باقية"), open + (open === 1 ? " task left" : " tasks left")));
     return a;
   }
   var lab = null;
   function toolGrid() {
     var g = el("div", "qt-grid"), fav = MS.favs.all().length;
     g.appendChild(examTool()); g.appendChild(planTool());
-    g.appendChild(tool("", svg("", '<rect class="tint" x="4.5" y="6.5" width="27" height="25" rx="5"/><path d="M4.5 13.5h27M12 3.5v6M24 3.5v6M13.5 13.5v18M22.5 13.5v18M4.5 22.5h27"/>'), L("الجدول الأسبوعي", "Weekly timetable", "برنامه هفتگی"), L("محاضرات مرحلتك", "Your lectures", "کلاس‌های مرحله‌ات"), "timetable.html"));
-    g.appendChild(tool("", svg("", '<rect class="tint" x="4.5" y="4.5" width="27" height="27" rx="7"/><circle class="on" cx="12" cy="13" r="2.8"/><path class="bold" d="M18.5 13h7"/><circle cx="12" cy="23" r="2.8"/><path d="M18.5 23h7"/>'), L("بنك الأسئلة", "Question bank", "بانک سؤال"), L("أسئلة من محاضراتك", "From your lectures", "از درس‌های خودت"), "qbank.html"));
-    g.appendChild(tool("", svg("", '<path class="tint" d="M11 5h14v8a7 7 0 0 1-14 0z"/><path d="M11 8H5.5v2.5a5 5 0 0 0 5.6 5M25 8h5.5v2.5a5 5 0 0 1-5.6 5M18 20v6M12 31h12M14.5 31c0-3 1.5-5 3.5-5s3.5 2 3.5 5"/>'), L("دوري الأسئلة", "Question league", "لیگ سؤال"), L("تنافس مع زملائك", "Compete with classmates", "رقابت با هم‌کلاسی‌ها"), "league.html"));
-    g.appendChild(tool("", svg(fav ? "is-on" : "", '<path class="tint" d="M18 4.8l4 8.2 9 1.3-6.5 6.3 1.5 9L18 25.4l-8 4.2 1.5-9L5 14.3l9-1.3z"/>'), "المفضلة", fav ? L(count(fav, "مادة واحدة", "مادتان", "مواد", "مادة"), fav + (fav === 1 ? " subject" : " subjects"), fav + " درس") : L("لا مواد بعد", "Nothing saved yet", "هنوز چیزی نیست"), "workspace.html?view=favorites"));
-    g.appendChild(tool("", svg("", '<path class="tint" d="M18 7.5L33 14.5 18 21.5 3 14.5z"/><path d="M9.5 18v7c2.2 2.2 5.2 3.3 8.5 3.3s6.3-1.1 8.5-3.3v-7M31.5 15.3V23"/>'), L("درجاتي الجامعية", "My grades", "نمرات دانشگاهی"), L("درجاتك ومعدلك", "Your average", "نمره‌ها و معدل"), "grades.html"));
-    g.appendChild(tool("", svg("", '<rect class="tint" x="8" y="4.5" width="22" height="27" rx="4"/><path d="M8 10H5M8 18H5M8 26H5M14 12h10M14 18h10M14 24h6"/>'), L("دفتري", "My notebook", "دفتر من"), L("ملاحظاتك", "Your notes", "یادداشت‌هایت"), "dafter.html"));
-    g.appendChild(tool("", svg("", '<path class="tint" d="M6 7h24a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H18l-7 6v-6H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M18 11.5l1.4 3.6 3.6 1.4-3.6 1.4L18 21.5l-1.4-3.6-3.6-1.4 3.6-1.4z"/>'), L("المساعد الذكي", "AI assistant", "دستیار هوشمند"), L("اسأل عن دروسك", "Ask about your subjects", "درباره درس‌ها بپرس"), "assistant.html"));
+    g.appendChild(tool("", svg("", '<rect class="tint" x="4.5" y="6.5" width="27" height="25" rx="5"/><path d="M4.5 13.5h27M12 3.5v6M24 3.5v6M13.5 13.5v18M22.5 13.5v18M4.5 22.5h27"/>'), L("الجدول الأسبوعي", "Weekly timetable"), L("محاضرات مرحلتك", "Your lectures"), "timetable.html"));
+    g.appendChild(tool("", svg("", '<rect class="tint" x="4.5" y="4.5" width="27" height="27" rx="7"/><circle class="on" cx="12" cy="13" r="2.8"/><path class="bold" d="M18.5 13h7"/><circle cx="12" cy="23" r="2.8"/><path d="M18.5 23h7"/>'), L("بنك الأسئلة", "Question bank"), L("أسئلة من محاضراتك", "From your lectures"), "qbank.html"));
+    g.appendChild(tool("", svg("", '<path class="tint" d="M11 5h14v8a7 7 0 0 1-14 0z"/><path d="M11 8H5.5v2.5a5 5 0 0 0 5.6 5M25 8h5.5v2.5a5 5 0 0 1-5.6 5M18 20v6M12 31h12M14.5 31c0-3 1.5-5 3.5-5s3.5 2 3.5 5"/>'), L("دوري الأسئلة", "Question league"), L("تنافس مع زملائك", "Compete with classmates"), "league.html"));
+    g.appendChild(tool("", svg(fav ? "is-on" : "", '<path class="tint" d="M18 4.8l4 8.2 9 1.3-6.5 6.3 1.5 9L18 25.4l-8 4.2 1.5-9L5 14.3l9-1.3z"/>'), "المفضلة", fav ? L(count(fav, "مادة واحدة", "مادتان", "مواد", "مادة"), fav + (fav === 1 ? " subject" : " subjects")) : L("لا مواد بعد", "Nothing saved yet"), "workspace.html?view=favorites"));
+    g.appendChild(tool("", svg("", '<path class="tint" d="M18 7.5L33 14.5 18 21.5 3 14.5z"/><path d="M9.5 18v7c2.2 2.2 5.2 3.3 8.5 3.3s6.3-1.1 8.5-3.3v-7M31.5 15.3V23"/>'), L("درجاتي الجامعية", "My grades"), L("درجاتك ومعدلك", "Your average"), "grades.html"));
+    g.appendChild(tool("", svg("", '<rect class="tint" x="8" y="4.5" width="22" height="27" rx="4"/><path d="M8 10H5M8 18H5M8 26H5M14 12h10M14 18h10M14 24h6"/>'), L("دفتري", "My notebook"), L("ملاحظاتك", "Your notes"), "dafter.html"));
+    g.appendChild(tool("", svg("", '<path class="tint" d="M6 7h24a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H18l-7 6v-6H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M18 11.5l1.4 3.6 3.6 1.4-3.6 1.4L18 21.5l-1.4-3.6-3.6-1.4 3.6-1.4z"/>'), L("المساعد الذكي", "AI assistant"), L("اسأل عن دروسك", "Ask about your subjects"), "assistant.html"));
     // المختبر لطلاب كليات الطب فقط: الخادم يقرر، ولا يظهر شيء لغيرهم
     if (!lab) lab = fetch("/api/anatomy/access", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-    lab.then(function (d) { if (d && d.ok) g.appendChild(tool("", svg("", '<path class="tint" d="M18 5c5 0 8 3.5 8 8 0 3-1.5 4.5-2.5 6v4h-11v-4C11.500 17.500 10 16 10 13c0-4.500 3-8 8-8z"/><path d="M14 27.500h8M15.500 31.500h5M15 14h.1M21 14h.1"/>'), L("مختبر التشريح", "Anatomy lab", "آزمایشگاه آناتومی"), L("نماذج ثلاثية الأبعاد", "3D models", "مدل‌های سه‌بعدی"), "anatomy/index.html")); });
+    lab.then(function (d) { if (d && d.ok) g.appendChild(tool("", svg("", '<path class="tint" d="M18 5c5 0 8 3.5 8 8 0 3-1.5 4.5-2.5 6v4h-11v-4C11.500 17.500 10 16 10 13c0-4.500 3-8 8-8z"/><path d="M14 27.500h8M15.500 31.500h5M15 14h.1M21 14h.1"/>'), L("مختبر التشريح", "Anatomy lab"), L("نماذج ثلاثية الأبعاد", "3D models"), "anatomy/index.html")); });
     return g;
   }
 

@@ -56,7 +56,7 @@ try:
     ok("المشرف العام يبحث عن قسم ويفتح مرحلته", g.locator("#ttApp").is_visible() and "stage_id=21" in g.url); g.context.close()
 
     # ---------- صفحة الطالب ----------
-    for w, lang, theme in ((390, "ar", "light"), (820, "en", "dark"), (1280, "ar", "dark"), (1600, "fa", "light")):
+    for w, lang, theme in ((390, "ar", "light"), (820, "en", "dark"), (1280, "ar", "dark")):
         g = page(3, w, lang, theme); go(g, "timetable.html?date=" + str(TOM))
         ok("الجدول %d %s" % (w, lang), g.locator(".tt-card:visible").count() == 1 and fits(g))
         if lang == "en": ok("عنوان الجدول بالإنجليزية", "Weekly timetable" in g.inner_text("main") and g.locator("html").get_attribute("dir") == "ltr")

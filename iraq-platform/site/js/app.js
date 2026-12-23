@@ -518,10 +518,6 @@
       if (MS.lang === "en") {
         hu.appendChild(document.createTextNode("Materials of "));
         hu.appendChild(MS.el("strong", "", U.nameEn || U.name));
-      } else if (MS.lang === "fa") {
-        hu.appendChild(document.createTextNode("منابع درسی "));
-        hu.appendChild(MS.el("strong", "", U.nameFa || U.name));
-        if (U.nameEn) hu.appendChild(MS.el("span", "en uni-en", U.nameEn));
       } else {
         hu.appendChild(document.createTextNode("ملفات "));
         hu.appendChild(MS.el("strong", "", U.name));
@@ -535,10 +531,6 @@
       if (MS.lang === "en") {
         fu.appendChild(document.createTextNode("For students of "));
         fu.appendChild(MS.el("strong", "", U.nameEn || U.name));
-      } else if (MS.lang === "fa") {
-        fu.appendChild(document.createTextNode("برای دانشجویان "));
-        fu.appendChild(MS.el("strong", "", U.nameFa || U.name));
-        if (U.nameEn) fu.appendChild(MS.el("span", "en uni-en", U.nameEn));
       } else {
         fu.appendChild(document.createTextNode("لطلاب "));
         fu.appendChild(MS.el("strong", "", U.name));
@@ -558,7 +550,7 @@
       img.src = U.image;
       ph.textContent = "";
       ph.appendChild(img);
-      var cap = MS.el("figcaption", "", MS.lang === "en" ? (U.nameEn || U.name) : MS.lang === "fa" ? (U.nameFa || U.name) : U.name);
+      var cap = MS.el("figcaption", "", MS.lang === "en" ? (U.nameEn || U.name) : U.name);
       if (U.nameEn && MS.lang !== "en") cap.appendChild(MS.el("span", "en", U.nameEn));
       ph.appendChild(cap);
       ph.hidden = false;

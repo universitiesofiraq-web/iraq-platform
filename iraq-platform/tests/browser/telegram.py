@@ -36,7 +36,7 @@ try:
     ok("اكتمل الملف", g.locator("#tgFiles form").count() == 0)
     g.click("#tgGroups button:has-text('نشر تلقائي')"); g.click("#gaDlgYes"); g.wait_for_timeout(700); ok("النشر التلقائي بتأكيد", "نشر تلقائي" in g.inner_text("#tgGroups .gr-badge")); g.context.close()
     doc("unknown.pdf", "x3")
-    for w, lang, theme in ((820, "en", "dark"), (1280, "fa", "light"), (390, "en", "light")):
+    for w, lang, theme in ((820, "en", "dark"), (390, "en", "light")):
         g = page(6, w, lang, theme); ok("%d %s %s" % (w, lang, theme), fits(g) and g.locator("#tgFiles form").count() == 1); shot(g, "tg%d%s" % (w, lang))
         if lang == "en": t = g.evaluate("(()=>{const c=document.getElementById('tgBody').cloneNode(true);c.querySelectorAll('bdi,option,small').forEach(e=>e.remove());return c.textContent})()"); ok("بلا نص عربي " + str(re.findall("[؀-ۿ ]{3,}", t)[:3]), not re.search("[؀-ۿ]", t))
         g.context.close()

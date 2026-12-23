@@ -10,13 +10,13 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=if6">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
   <link rel="stylesheet" href="css/mobile-v1.css?v=if6">
   <link rel="stylesheet" href="css/push.css?v=1">
   <link rel="stylesheet" href="css/report.css?v=1">
   <link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
-    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
   </script>
 </head>
@@ -33,7 +33,6 @@
         <a class="icon-btn" id="favLink" href="platform.html#favorites" aria-label="المفضلة"></a>
         <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
           <option value="ar" lang="ar">عربي</option>
-          <option value="fa" lang="fa">فارسی</option>
           <option value="en" lang="en">English</option>
         </select>
         <button class="icon-btn" id="themeBtn" type="button"></button>
@@ -51,16 +50,16 @@
   <footer class="footer"><div class="container footer-inner"><a class="brand" href="platform.html"><img class="brand-mark" src="assets/logo.png" width="36" height="36" alt=""><span>دفعتنا</span></a><nav class="footer-links" aria-label="روابط التذييل"><a href="platform.html#semesters">المواد</a><a href="workspace.html?view=tools">أدوات الدراسة</a><a href="timetable.html">الجدول الأسبوعي</a><a href="exams.html">الامتحانات</a></nav></div></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="js/page-lite.js?v=1"></script>
-  <script src="js/i18n.js?v=mr1"></script>
-  <script src="js/app.js?v=if6"></script>
-  <script src="js/auth.js?v=mr3"></script>
+  <script src="js/i18n.js?v=nf1"></script>
+  <script src="js/app.js?v=nf1"></script>
+  <script src="js/auth.js?v=nf1"></script>
   <script src="js/nav.js?v=mr1"></script>
-  <script src="js/quick.js?v=1"></script>
-  <script src="js/push.js?v=1"></script>
-  <script src="js/report-problem.js?v=1"></script>
+  <script src="js/quick.js?v=nf1"></script>
+  <script src="js/push.js?v=nf1"></script>
+  <script src="js/report-problem.js?v=nf1"></script>
   <script>
     (function () {
-      var t = { en: "Notifications", fa: "اعلان‌ها" }[I18N.lang] || "الإشعارات";
+      var t = { en: "Notifications" }[I18N.lang] || "الإشعارات";
       document.querySelectorAll("[data-nt-title]").forEach(function (n) { n.textContent = t; });
       I18N.apply(); document.title = t + " | " + SITE.title;
       IqPush.mount(document.getElementById("pushPanel"));
@@ -68,6 +67,6 @@
       report(); window.addEventListener("hashchange", report);
     })();
   </script>
-  <script src="js/mobile-v1.js?v=if6"></script>
+  <script src="js/mobile-v1.js?v=nf1"></script>
 </body>
 </html>

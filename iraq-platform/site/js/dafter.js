@@ -8,74 +8,74 @@
   MS.initShared(); MS.initHeader();
   var $ = MS.$, LANG = MS.lang || "ar", NBKEY = "medixa.notebooks.v1";   // نفس مخزن دفاتر قارئ PDF
   var own = ReaderStorage.scoped(window.localStorage), ownTab = ReaderStorage.scoped(window.sessionStorage);
-  /* نصوص هذه الصفحة وحدها: العربي هو المفتاح، ثم الإنجليزي والفارسي. ما ليس هنا يترجمه js/i18n.js */
+  /* نصوص هذه الصفحة وحدها: العربي هو المفتاح، ثم الإنجليزي. ما ليس هنا يترجمه js/i18n.js */
   var WORDS = {
-    "الملف أكبر من 20 ميغابايت.": ["The file is larger than 20 MB.", "فایل بزرگ‌تر از ۲۰ مگابایت است."],
-    "امتلأت مساحتك الخاصة (60 ميغابايت أو 40 ملفاً). احذف ملفاً لا تحتاجه.": ["Your private space is full (60 MB or 40 files). Delete a file you don't need.", "فضای خصوصی شما پر است (۶۰ مگابایت یا ۴۰ فایل). فایلی را که لازم ندارید حذف کنید."],
-    "هذا الملف ليس PDF.": ["This file is not a PDF.", "این فایل PDF نیست."],
-    "المساحة المخصصة للملفات الخاصة ممتلئة الآن.": ["The space for private files is full right now.", "فضای فایل‌های خصوصی اکنون پر است."],
-    "وصلت إلى حد الرفع اليومي. حاول غداً.": ["You reached today's upload limit. Try tomorrow.", "به سقف بارگذاری امروز رسیدید. فردا تلاش کنید."],
-    "انتهى دخولك. سجّل الدخول مرة أخرى.": ["Your session ended. Sign in again.", "نشست شما پایان یافت. دوباره وارد شوید."],
-    "تعذّر رفع الملف. تحقق من الاتصال وحاول مرة أخرى.": ["Upload failed. Check your connection and try again.", "بارگذاری نشد. اتصال را بررسی کن و دوباره تلاش کن."],
-    "جارٍ الرفع…": ["Uploading…", "در حال بارگذاری…"],
-    "تعذّر الحفظ. حاول مرة أخرى.": ["Could not save. Try again.", "ذخیره ممکن نشد. دوباره تلاش کنید."],
-    "تعذّر الحذف. حاول مرة أخرى.": ["Could not delete. Try again.", "حذف نشد. دوباره تلاش کن."],
-    "حذف هذا الملف وما كتبته عليه نهائياً؟": ["Permanently delete this file and what you wrote on it?", "این فایل و نوشته‌هایت روی آن برای همیشه حذف شود؟"],
-    "حذف هذا الدفتر وكل ما كتبته فيه نهائياً؟": ["Permanently delete this notebook and everything you wrote in it?", "این دفتر و همه نوشته‌هایت در آن برای همیشه حذف شود؟"],
-    "إخراجه من المادة": ["Remove from the subject", "خارج کردن از درس"],
-    "نقل إلى مادة": ["Move to a subject", "انتقال به یک درس"],
-    "ملف خاص بك": ["Your private file", "فایل خصوصی شما"],
-    "اكتب وظلّل": ["Write and highlight", "بنویس و هایلایت کن"],
-    "إعادة التسمية": ["Rename", "تغییر نام"],
-    "اسم الملف": ["File name", "نام فایل"],
-    "حفظ": ["Save", "ذخیره"],
-    "حذف الملف": ["Delete file", "حذف فایل"],
-    "ملف أسئلة واحد": ["1 question file", "۱ فایل پرسش"],
-    "ملفا أسئلة": ["2 question files", "۲ فایل پرسش"],
-    "خيارات": ["Options", "گزینه‌ها"],
-    "بلا ملف بعد": ["No file yet", "هنوز فایلی نیست"],
-    "دفتر خاص بك": ["Your notebook", "دفتر شما"],
-    "فتح الدفتر": ["Open notebook", "باز کردن دفتر"],
-    "اسم الدفتر": ["Notebook name", "نام دفتر"],
-    "حذف الدفتر": ["Delete notebook", "حذف دفتر"],
-    "قرأتها كلها": ["All read", "همه خوانده شد"],
-    "تعليمها غير مقروءة": ["Mark as unread", "علامت‌گذاری به‌عنوان خوانده‌نشده"],
-    "تعليمها مقروءة": ["Mark as read", "علامت‌گذاری به‌عنوان خوانده‌شده"],
-    "أسئلة السنوات السابقة": ["Past exam questions", "پرسش‌های امتحان‌های پیشین"],
-    "ملف للمادة": ["Subject file", "فایل درس"],
-    "ارفع ملفاتك لتكون لك وحدك.": ["Upload your own files, visible only to you.", "فایل‌هایت را بارگذاری کن؛ فقط خودت آن‌ها را می‌بینی."],
-    "لك وحدك، ولا تظهر لأي طالب آخر.": ["Only for you. No other student can see them.", "فقط برای شماست و هیچ دانشجوی دیگری آن را نمی‌بیند."],
-    "سجّل الدخول لرفع ملفاتك": ["Sign in to upload your files", "برای بارگذاری فایل‌ها وارد شو"],
-    "تصفية": ["Filter", "فیلتر"],
-    "الأسئلة": ["Questions", "پرسش‌ها"],
-    "ملفاتي": ["My files", "فایل‌های من"],
-    "ملفاتي ودفاتري": ["My files and notebooks", "فایل‌ها و دفترهای من"],
-    "لا نتائج لهذا البحث.": ["No results for this search.", "نتیجه‌ای یافت نشد."],
-    "لا توجد محاضرات بعد.": ["No lectures yet.", "هنوز جلسه‌ای نیست."],
-    "المقروءة": ["Read", "خوانده‌شده"],
-    "غير المقروءة": ["Unread", "خوانده‌نشده"],
-    "لم تعلّم أي محاضرة مقروءة بعد.": ["You have not marked any lecture as read yet.", "هنوز هیچ جلسه‌ای را خوانده‌شده علامت نزده‌ای."],
-    "قرأت كل محاضرات هذه المادة.": ["You have read every lecture in this subject.", "همه جلسه‌های این درس را خوانده‌ای."],
-    "ابحث في دفتري": ["Search my notebook", "جستجو در دفتر من"],
-    "الأحدث أولاً": ["Newest first", "جدیدترین"],
-    "حسب الاسم": ["By name", "بر اساس نام"],
-    "حسب الرقم": ["By number", "بر اساس شماره"],
-    "دفتر جديد": ["New notebook", "دفتر جدید"],
-    "رفع PDF": ["Upload PDF", "بارگذاری PDF"],
-    "دفاتري": ["My notebooks", "دفترهای من"],
-    "لا توجد مواد بعد.": ["No subjects yet.", "هنوز درسی نیست."],
-    "دفتري": ["My notebook", "دفتر من"],
-    "ابحث في محاضرات المادة": ["Search this subject's lectures", "جستجو در جلسه‌های درس"],
-    "إنشاء": ["Create", "ایجاد"],
-    "تعذّر الحفظ على هذا الجهاز": ["Could not save on this device", "ذخیره روی این دستگاه ممکن نشد"],
-    "صفحة المادة": ["Subject page", "صفحه درس"],
-    "مثلاً: ملخص المحاضرة الأولى": ["For example: Lecture 1 summary", "مثلاً: خلاصه جلسه اول"],
-    "إلغاء": ["Cancel", "لغو"],
-    "إغلاق": ["Close", "بستن"],
-    "تعذّر تحميل ملفاتك من حسابك.": ["Could not load your files from your account.", "فایل‌هایت از حساب بارگذاری نشد."],
-    "إعادة المحاولة": ["Try again", "تلاش دوباره"],
-    "المرشد الذكي": ["Smart guide", "راهنمای هوشمند"],
-    "تغيّر الحساب في هذا المتصفح. أعد فتح الصفحة.": ["The account changed in this browser. Reopen the page.", "حساب در این مرورگر عوض شد. صفحه را دوباره باز کن."]
+    "الملف أكبر من 20 ميغابايت.": ["The file is larger than 20 MB."],
+    "امتلأت مساحتك الخاصة (60 ميغابايت أو 40 ملفاً). احذف ملفاً لا تحتاجه.": ["Your private space is full (60 MB or 40 files). Delete a file you don't need."],
+    "هذا الملف ليس PDF.": ["This file is not a PDF."],
+    "المساحة المخصصة للملفات الخاصة ممتلئة الآن.": ["The space for private files is full right now."],
+    "وصلت إلى حد الرفع اليومي. حاول غداً.": ["You reached today's upload limit. Try tomorrow."],
+    "انتهى دخولك. سجّل الدخول مرة أخرى.": ["Your session ended. Sign in again."],
+    "تعذّر رفع الملف. تحقق من الاتصال وحاول مرة أخرى.": ["Upload failed. Check your connection and try again."],
+    "جارٍ الرفع…": ["Uploading…"],
+    "تعذّر الحفظ. حاول مرة أخرى.": ["Could not save. Try again."],
+    "تعذّر الحذف. حاول مرة أخرى.": ["Could not delete. Try again."],
+    "حذف هذا الملف وما كتبته عليه نهائياً؟": ["Permanently delete this file and what you wrote on it?"],
+    "حذف هذا الدفتر وكل ما كتبته فيه نهائياً؟": ["Permanently delete this notebook and everything you wrote in it?"],
+    "إخراجه من المادة": ["Remove from the subject"],
+    "نقل إلى مادة": ["Move to a subject"],
+    "ملف خاص بك": ["Your private file"],
+    "اكتب وظلّل": ["Write and highlight"],
+    "إعادة التسمية": ["Rename"],
+    "اسم الملف": ["File name"],
+    "حفظ": ["Save"],
+    "حذف الملف": ["Delete file"],
+    "ملف أسئلة واحد": ["1 question file"],
+    "ملفا أسئلة": ["2 question files"],
+    "خيارات": ["Options"],
+    "بلا ملف بعد": ["No file yet"],
+    "دفتر خاص بك": ["Your notebook"],
+    "فتح الدفتر": ["Open notebook"],
+    "اسم الدفتر": ["Notebook name"],
+    "حذف الدفتر": ["Delete notebook"],
+    "قرأتها كلها": ["All read"],
+    "تعليمها غير مقروءة": ["Mark as unread"],
+    "تعليمها مقروءة": ["Mark as read"],
+    "أسئلة السنوات السابقة": ["Past exam questions"],
+    "ملف للمادة": ["Subject file"],
+    "ارفع ملفاتك لتكون لك وحدك.": ["Upload your own files, visible only to you."],
+    "لك وحدك، ولا تظهر لأي طالب آخر.": ["Only for you. No other student can see them."],
+    "سجّل الدخول لرفع ملفاتك": ["Sign in to upload your files"],
+    "تصفية": ["Filter"],
+    "الأسئلة": ["Questions"],
+    "ملفاتي": ["My files"],
+    "ملفاتي ودفاتري": ["My files and notebooks"],
+    "لا نتائج لهذا البحث.": ["No results for this search."],
+    "لا توجد محاضرات بعد.": ["No lectures yet."],
+    "المقروءة": ["Read"],
+    "غير المقروءة": ["Unread"],
+    "لم تعلّم أي محاضرة مقروءة بعد.": ["You have not marked any lecture as read yet."],
+    "قرأت كل محاضرات هذه المادة.": ["You have read every lecture in this subject."],
+    "ابحث في دفتري": ["Search my notebook"],
+    "الأحدث أولاً": ["Newest first"],
+    "حسب الاسم": ["By name"],
+    "حسب الرقم": ["By number"],
+    "دفتر جديد": ["New notebook"],
+    "رفع PDF": ["Upload PDF"],
+    "دفاتري": ["My notebooks"],
+    "لا توجد مواد بعد.": ["No subjects yet."],
+    "دفتري": ["My notebook"],
+    "ابحث في محاضرات المادة": ["Search this subject's lectures"],
+    "إنشاء": ["Create"],
+    "تعذّر الحفظ على هذا الجهاز": ["Could not save on this device"],
+    "صفحة المادة": ["Subject page"],
+    "مثلاً: ملخص المحاضرة الأولى": ["For example: Lecture 1 summary"],
+    "إلغاء": ["Cancel"],
+    "إغلاق": ["Close"],
+    "تعذّر تحميل ملفاتك من حسابك.": ["Could not load your files from your account."],
+    "إعادة المحاولة": ["Try again"],
+    "المرشد الذكي": ["Smart guide"],
+    "تغيّر الحساب في هذا المتصفح. أعد فتح الصفحة.": ["The account changed in this browser. Reopen the page."]
   };
   function T(s) { var w = LANG !== "ar" && Object.prototype.hasOwnProperty.call(WORDS, s) && WORDS[s]; return w ? w[LANG === "en" ? 0 : 1] : window.I18N ? I18N.t(s) : s; }
   function el(tag, cls, text) { return MS.el(tag, cls, typeof text === "string" && Object.prototype.hasOwnProperty.call(WORDS, text) ? T(text) : text); }
@@ -102,13 +102,13 @@
   function openHref(f) { return isPdf(f) ? readerHref(urlOf(f)) : urlOf(f); }
 
 
-  function L(ar, en, fa) { return LANG === "en" ? en : LANG === "fa" ? fa : ar; }   // نصوص هذه الصفحة وحدها
+  function L(ar, en) { return LANG === "en" ? en : ar; }   // نصوص هذه الصفحة وحدها
   function readerHref(u) { return "pdf-notes.html?file=" + encodeURIComponent(u); }
   function lectureHref(c, l) { return "course.html?id=" + encodeURIComponent(c.id) + "#lec-" + l.number; }
   function day(v) {
     var d = v ? new Date(v) : null; if (!d || isNaN(d)) return "";
     var o = { day: "numeric", month: "long" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
-    return d.toLocaleDateString(LANG === "en" ? "en-GB" : LANG === "fa" ? "fa-IR-u-ca-gregory-nu-latn" : "ar-u-nu-latn", o);
+    return d.toLocaleDateString(LANG === "en" ? "en-GB" : "ar-u-nu-latn", o);
   }
   function notebooks() {
     try { var v = JSON.parse(own.getItem(NBKEY) || "[]"); return Array.isArray(v) ? v.filter(function (n) { return n && typeof n.id === "string" && /^[a-z0-9]{3,20}$/.test(n.id); }) : []; }
@@ -261,11 +261,11 @@
     });
   }
   function byId(id) { return LIST.filter(function (c) { return c.id === id; })[0] || null; }
-  function nameOf(c) { return LANG === "en" ? (c.nameEn || c.name) : LANG === "fa" ? (c.nameFa || c.nameAr || c.name) : (c.nameAr || c.name); }
+  function nameOf(c) { return LANG === "en" ? (c.nameEn || c.name) : c.nameAr || c.name; }
   function pref(k, d) { try { return localStorage.getItem("dafter." + k) || d; } catch (e) { return d; } }
   function setPref(k, v) { try { localStorage.setItem("dafter." + k, v); } catch (e) { /* تفضيل جهاز فقط */ } }
 
-  function qLabel(n) { return n === 1 ? "ملف أسئلة واحد" : n === 2 ? "ملفا أسئلة" : L(n + (n <= 10 ? " ملفات أسئلة" : " ملف أسئلة"), n + " question files", n + " فایل پرسش"); }
+  function qLabel(n) { return n === 1 ? "ملف أسئلة واحد" : n === 2 ? "ملفا أسئلة" : L(n + (n <= 10 ? " ملفات أسئلة" : " ملف أسئلة"), n + " question files"); }
 
   /* ---------- معاينة الصفحة الأولى: تُرسم مرة واحدة على الجهاز وتُحفظ (IndexedDB) ---------- */
   var Thumbs = (function () {
@@ -480,7 +480,7 @@
     var own = {}; notebooks().concat(me === null ? [] : mine.files).forEach(function (x) { if (x.course) own[x.course] = (own[x.course] || 0) + 1; });
     return LIST.map(function (c, i) {
       var n = c.lectures.length, x = (c.extras || []).length, done = MS.progress.done(c), nm = nameOf(c), fav = MS.favs.has(c.id), empty = !(n || x || own[c.id]);
-      var t = c.lectures.reduce(function (m, l) { var a = lastAdded(l); return a > m ? a : m; }, ""), info = !n ? (x ? qLabel(x) : L("بلا محاضرات بعد", "No lectures yet", "هنوز جلسه‌ای نیست")) : !done ? MS.lecturesLabel(n) : done === n ? "قرأتها كلها" : L("قرأت " + done + " من " + n, done + " of " + n + " read", done + " از " + n + " خوانده شد");
+      var t = c.lectures.reduce(function (m, l) { var a = lastAdded(l); return a > m ? a : m; }, ""), info = !n ? (x ? qLabel(x) : L("بلا محاضرات بعد", "No lectures yet")) : !done ? MS.lecturesLabel(n) : done === n ? "قرأتها كلها" : L("قرأت " + done + " من " + n, done + " of " + n + " read");
       return { group: "subj", term: c.semester, tags: fav ? ["fav"] : [], empty: empty, t: t ? new Date(t).getTime() || 0 : 0, name: nm + " " + (c.nameAr || "") + " " + c.name, sort: nm, build: function () {
         return courseBook({ icon: c.icon, image: c.image, hue: i % 6, fav: fav, empty: empty, title: nm, href: "#s=" + encodeURIComponent(c.id), label: nm + "، " + T(info) + (fav ? "، " + T("المفضلة") : ""), info: info });
       } };
@@ -533,7 +533,7 @@
   /* تحت اسم المادة: كم محاضرة وكم قُرئ. يتغيّر مع كل ضغطة على دائرة «مقروءة» */
   function subLine(c) {
     var sub = $("dfSub"), n = c ? c.lectures.length : 0, done = n ? MS.progress.done(c) : 0; sub.textContent = ""; sub.hidden = !n; if (!n) return;
-    sub.appendChild(el("span", "", MS.lecturesLabel(n))); if (done) sub.appendChild(el("span", "", done === n ? "قرأتها كلها" : L("قرأت " + done + " من " + n, done + " of " + n + " read", done + " از " + n + " خوانده شد")));
+    sub.appendChild(el("span", "", MS.lecturesLabel(n))); if (done) sub.appendChild(el("span", "", done === n ? "قرأتها كلها" : L("قرأت " + done + " من " + n, done + " of " + n + " read")));
   }
   /* البحث يظهر وحده حين تطول القائمة، ودون ذلك من ⋯ */
   function tools(total) { st.total = total; $("dfTools").hidden = !(total > (st.c ? MANY : 20) || st.find || st.q.trim()); $("dfMore").hidden = !total && !st.c; }
@@ -546,7 +546,7 @@
     return b;
   }
   function offButton(text) {   // تصفية مفعّلة: تظهر ويمكن إلغاؤها بضغطة
-    var x = el("button", "daf-off"); x.type = "button"; x.appendChild(el("span", "", text)); x.appendChild(icon("close", 16)); x.setAttribute("aria-label", L("إلغاء التصفية", "Clear filter", "حذف فیلتر"));
+    var x = el("button", "daf-off"); x.type = "button"; x.appendChild(el("span", "", text)); x.appendChild(icon("close", 16)); x.setAttribute("aria-label", L("إلغاء التصفية", "Clear filter"));
     x.addEventListener("click", function () { st.filter = "all"; paint(); }); return x;
   }
   function searchItem(label) { return { icon: "search", label: label, run: function () { st.find = true; $("dfTools").hidden = false; $("dfQ").focus(); } }; }
@@ -563,7 +563,7 @@
     if (up && up.course === c.id) { var u = upRow(); u.classList.add("daf-list-up"); list.appendChild(u); }
     if (searching) groups.forEach(function (g) { var part = matching(g.items); if (part.length) section(g, part, el("h2", "", g.head)); });
     else if (cur) section(cur, cur.items, groups.length > 1 ? tabs(groups, cur) : cur.id === "lec" ? null : el("h2", "", cur.head));
-    showEmpty(searching ? "لا نتائج لهذا البحث." : "لا توجد محاضرات بعد.", searching ? "" : L("يمكنك إضافة دفتر أو ملف PDF خاص بك من زر «إضافة».", "You can add your own notebook or PDF from the Add button.", "می‌توانی دفتر یا PDF خودت را از دکمه «افزودن» اضافه کنی."));
+    showEmpty(searching ? "لا نتائج لهذا البحث." : "لا توجد محاضرات بعد.", searching ? "" : L("يمكنك إضافة دفتر أو ملف PDF خاص بك من زر «إضافة».", "You can add your own notebook or PDF from the Add button."));
 
     function section(g, part, head) {
       var sec = el("section", "daf-part"), hd = el("div", "daf-lead"); if (head) hd.appendChild(head);
@@ -581,7 +581,7 @@
   function homeMenu() {   // ⋯ في رئيسية دفتري: بحث، ثم كل المواد أو المفضلة، ثم الترتيب
     var sort = pref("sortHome", "recent"), m = [], favs = LIST.filter(function (c) { return MS.favs.has(c.id); }).length;
     if ($("dfTools").hidden) m.push(searchItem("ابحث في دفتري"), "-");
-    if (st.cur === "subj") { m.push({ head: L("المعروض", "Show", "نمایش") }); [["all", "الكل", LIST.length], ["fav", "المفضلة", favs]].forEach(function (f) { m.push({ label: f[1], count: f[2], on: st.filter === f[0], run: function () { st.filter = f[0]; paint(); } }); }); m.push("-"); }
+    if (st.cur === "subj") { m.push({ head: L("المعروض", "Show") }); [["all", "الكل", LIST.length], ["fav", "المفضلة", favs]].forEach(function (f) { m.push({ label: f[1], count: f[2], on: st.filter === f[0], run: function () { st.filter = f[0]; paint(); } }); }); m.push("-"); }
     m.push({ head: "الترتيب" });
     [["recent", "الأحدث أولاً"], ["name", "حسب الاسم"]].forEach(function (x) { m.push({ label: x[1], on: sort === x[0], run: function () { setPref("sortHome", x[0]); paint(); } }); });
     return m;
@@ -589,13 +589,13 @@
   function viewMenu() {   // ⋯ في رأس المادة: بحث، ثم المقروء وغير المقروء، ثم الترتيب
     if (!st.c) return homeMenu();
     var c = st.c, n = c.lectures.length, done = MS.progress.done(c), sort = pref("sortSubj", "number"), m = [], onLec = st.cur === "lec";
-    if ($("dfTools").hidden) m.push(searchItem(L("بحث في المادة", "Search this subject", "جستجو در درس")), "-");
-    if (onLec) m.push({ head: L("المعروض", "Show", "نمایش") });
+    if ($("dfTools").hidden) m.push(searchItem(L("بحث في المادة", "Search this subject")), "-");
+    if (onLec) m.push({ head: L("المعروض", "Show") });
     if (onLec) [["all", "الكل", n], ["unread", "غير المقروءة", n - done], ["read", "المقروءة", done]].forEach(function (f) { m.push({ label: f[1], count: f[2], on: st.filter === f[0], run: function () { st.filter = f[0]; paint(); } }); });
     if (onLec) m.push("-");
     if (st.cur) m.push({ head: "الترتيب" });
     if (st.cur) [["number", "حسب الرقم"], ["recent", "الأحدث أولاً"]].forEach(function (s) { m.push({ label: s[1], on: sort === s[0], run: function () { setPref("sortSubj", s[0]); paint(); } }); });
-    var fav = MS.favs.has(c.id); m.push("-", { icon: "star", label: fav ? L("إزالة من المفضلة", "Remove from favorites", "حذف از علاقه‌مندی‌ها") : L("إضافة إلى المفضلة", "Add to favorites", "افزودن به علاقه‌مندی‌ها"), run: function () { MS.favs.toggle(c.id); } });
+    var fav = MS.favs.has(c.id); m.push("-", { icon: "star", label: fav ? L("إزالة من المفضلة", "Remove from favorites") : L("إضافة إلى المفضلة", "Add to favorites"), run: function () { MS.favs.toggle(c.id); } });
     m.push({ icon: "book", label: "صفحة المادة", href: "course.html?id=" + encodeURIComponent(c.id) });
     return m;
   }
@@ -605,10 +605,10 @@
     return m.concat("-", { note: "لك وحدك، ولا تظهر لأي طالب آخر." });
   }
   [["dfMore", viewMenu], ["dfAdd", addMenu]].forEach(function (b) { $(b[0]).addEventListener("click", function (e) { e.stopPropagation(); if (from === this) return closeMenu(true); openMenu(this, b[1]()); }); });
-  $("dfMore").appendChild(icon("more", 22)); $("dfMore").setAttribute("aria-label", L("بحث وتصفية وترتيب", "Search, filter and sort", "جستجو، فیلتر و ترتیب"));
+  $("dfMore").appendChild(icon("more", 22)); $("dfMore").setAttribute("aria-label", L("بحث وتصفية وترتيب", "Search, filter and sort"));
   $("dfGuide").appendChild(icon("sparkles", 20)); $("dfGuide").setAttribute("aria-label", T("المرشد الذكي")); $("dfGuide").title = T("المرشد الذكي");
   $("dfNo").textContent = T("إلغاء"); $("dfName").placeholder = T("مثلاً: ملخص المحاضرة الأولى");
-  $("dfAdd").appendChild(icon("plus", 18)); $("dfAdd").appendChild(el("span", "", L("إضافة", "Add", "افزودن")));
+  $("dfAdd").appendChild(icon("plus", 18)); $("dfAdd").appendChild(el("span", "", L("إضافة", "Add")));
   $("dfQ").addEventListener("blur", function () { if (st.find && !this.value) { st.find = false; setTimeout(function () { tools(st.total); }, 200); } });
 
   /* الرئيسية: المواد أولاً ووحدها ما دام الطالب لم يضف شيئاً. ملفاته ودفاتره تبويبان يظهران حين يكون فيهما شيء، والإضافة من زر الرأس */
@@ -626,7 +626,7 @@
       var sec = el("section", "daf-part"), hd = el("div", "daf-lead"), subj = g.id === "subj"; if (head) hd.appendChild(head); if (subj && st.filter === "fav" && !searching) hd.appendChild(offButton("المفضلة")); if (hd.firstChild) sec.appendChild(hd); list.appendChild(sec);
       if (!subj) { if (!searching) sec.appendChild(privateNote()); sec.appendChild(grid("daf-shelf", sortItems(part, sort))); return; }
       if (st.filter === "fav" && !searching) { part = part.filter(function (i) { return i.tags.indexOf("fav") !== -1; }); }
-      if (!part.length) { sec.appendChild(el("p", "daf-hint", L("لا مواد في المفضلة بعد. افتح مادة وأضفها من زر ⋯.", "No favorites yet. Open a subject and add it from the ⋯ menu.", "هنوز درسی در علاقه‌مندی‌ها نیست. درسی را باز کن و از دکمه ⋯ اضافه کن."))); return; }
+      if (!part.length) { sec.appendChild(el("p", "daf-hint", L("لا مواد في المفضلة بعد. افتح مادة وأضفها من زر ⋯.", "No favorites yet. Open a subject and add it from the ⋯ menu."))); return; }
       // ما فيه محاضرات أولاً، وما لم يُرفع له شيء بعده باهتاً على الرف نفسه
       var shelf = function (items) { return grid("daf-shelf", sortItems(items.filter(function (i) { return !i.empty; }), sort).concat(sortItems(items.filter(function (i) { return i.empty; }), "name"))); };
       var terms = (window.SEMESTERS || []).map(function (s) { return { s: s, items: part.filter(function (i) { return i.term === s.id; }) }; }).filter(function (t) { return t.items.length; });

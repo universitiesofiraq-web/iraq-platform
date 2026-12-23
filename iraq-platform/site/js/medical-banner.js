@@ -110,7 +110,7 @@
     if (!first) return;
     var lang = window.I18N && I18N.lang ? I18N.lang : "ar";
     var name = document.createElement("bdi"); name.textContent = first; // يعزل الاسم اللاتيني داخل النص العربي
-    greet.textContent = lang === "en" ? "Welcome back, " : lang === "fa" ? "خوش آمدی، " : "أهلاً، ";
+    greet.textContent = lang === "en" ? "Welcome back, " : "أهلاً، ";
     greet.appendChild(name);
     greet.setAttribute("data-i18n-skip", "");
     greet.classList.add("is-greet");

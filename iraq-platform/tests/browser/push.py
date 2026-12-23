@@ -54,7 +54,7 @@ try:
     ok("الفتح داخل الموقع فقط، والقارئ المفتوح لا يُنقل", opened == ["nav " + B + "/platform.html", "open " + B + "/exams.html"])
     g.evaluate("MSAuth.logout()"); g.wait_for_timeout(700); ok("الخروج يخفي الإشعارات المعروضة", shown() == [])
     g.reload(); g.wait_for_selector("#pushPanel .iqp-card"); ok("بعد الخروج: لوحة الزائر", g.locator(".iqp-row").count() == 0); c.close()
-    for w, lang, theme in ((390, "ar", "dark"), (820, "en", "light"), (1280, "fa", "light"), (1280, "ar", "light"), (320, "en", "light")):
+    for w, lang, theme in ((390, "ar", "dark"), (820, "en", "light"), (1280, "ar", "light"), (320, "en", "light")):
         c, g = ctx(5, w, lang, theme)
         g.locator("#pushPanel .is-main").click(); g.wait_for_selector(".iqp-row"); g.wait_for_timeout(300)
         ok("%d %s %s بلا تمرير أفقي" % (w, lang, theme), fits(g))

@@ -69,7 +69,7 @@ try:
     g.goto(B + "/profile.html#info"); g.reload(); g.wait_for_timeout(1300); g.fill("#pfName", "أبو علي"); g.locator(".pf-pane form button[type=submit]").click(); g.wait_for_timeout(900); shot(g, "info-390")
     go(g, "profile.html", 1300); ok("display name and username on the card", "أبو علي" in g.inner_text(".pf-id") and "@student.three" in g.inner_text(".pf-id"))
     ok("google account deletes without a password field", (g.goto(B + "/profile.html#security"), g.reload(), g.wait_for_timeout(1200), g.locator("#pfCur").count())[-1] == 0)
-    for w, lang, th in [(820, "ar", "dark"), (1280, "ar", "light"), (1280, "en", "light"), (1280, "en", "dark"), (390, "fa", "dark")]:
+    for w, lang, th in [(820, "ar", "dark"), (1280, "ar", "light"), (1280, "en", "light"), (1280, "en", "dark")]:
         g = page(3, w, lang, th); tag = "%d-%s-%s" % (w, lang, th)
         go(g, "profile.html", 1500); ok("fits " + tag, fits(g)); shot(g, "card-" + tag)
         ok("edit button covers nothing " + tag, g.evaluate("(()=>{const r=document.querySelector('.pf-edit').getBoundingClientRect();return [...document.querySelectorAll('.pf-v > *')].every(e=>{const q=e.getBoundingClientRect();return q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom})})()"))

@@ -15,14 +15,14 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function locale() { return { ar: "ar-IQ-u-nu-latn", fa: "fa-IR-u-nu-latn", en: "en-GB" }[lang()] || "ar"; }
+  function locale() { return { ar: "ar-IQ-u-nu-latn", en: "en-GB" }[lang()] || "ar"; }
   function fmt(d, o) { try { return d.toLocaleDateString(locale(), o); } catch (e) { return iso(d); } }
   function daysFrom(s, today) { return Math.round((parse(s) - parse(today)) / 864e5); }
   function countdown(n) {
     var L = lang();
-    if (n === 0) return L === "en" ? "Today" : L === "fa" ? "امروز" : "اليوم";
-    if (n === 1) return L === "en" ? "Tomorrow" : L === "fa" ? "فردا" : "غداً";
-    return L === "en" ? "In " + n + " days" : L === "fa" ? n + " روز دیگر" : n === 2 ? "بعد يومين" : "بعد " + n + (n % 100 >= 3 && n % 100 <= 10 ? " أيام" : " يوماً");
+    if (n === 0) return L === "en" ? "Today" : "اليوم";
+    if (n === 1) return L === "en" ? "Tomorrow" : "غداً";
+    return L === "en" ? "In " + n + " days" : n === 2 ? "بعد يومين" : "بعد " + n + (n % 100 >= 3 && n % 100 <= 10 ? " أيام" : " يوماً");
   }
 
   /* ---------- إضافة الامتحان إلى تقويم الجهاز (ملف .ics) ---------- */

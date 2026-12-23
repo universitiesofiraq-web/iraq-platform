@@ -22,7 +22,7 @@ try:
     fits = lambda g: g.evaluate("document.documentElement.scrollWidth <= innerWidth")
     big = lambda g, q: g.evaluate("q=>[...document.querySelectorAll(q)].filter(n=>n.offsetHeight&&n.offsetHeight<44).map(n=>n.outerHTML.slice(0,80))", q)
     # نافذة البلاغ
-    for lang, theme in (("ar", "light"), ("en", "dark"), ("fa", "light")):
+    for lang, theme in (("ar", "light"), ("en", "dark")):
         c, g = ctx(3, "/notifications.html#report", "#reportDialog[open]", lang=lang, theme=theme); shot(g, "report-" + lang)
         ok("نافذة البلاغ " + lang, fits(g) and big(g, "#reportDialog button,#reportDialog select,#reportDialog input") == [])
         ok("الاتجاه " + lang, g.evaluate("getComputedStyle(reportDialog).direction") == ("ltr" if lang == "en" else "rtl")); c.close()

@@ -58,7 +58,7 @@
   }
 
   /* ---------- التواريخ والتجميع ---------- */
-  function loc() { return MX.lang === "en" ? "en-GB" : MX.lang === "fa" ? "fa" : "ar"; }
+  function loc() { return MX.lang === "en" ? "en-GB" : "ar"; }
   function startOf(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function sameDay(a, b) { return startOf(new Date(a)) === startOf(new Date(b)); }
   function dayLabel(ts) {

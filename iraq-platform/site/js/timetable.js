@@ -13,7 +13,7 @@
   function add(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
   function weekStart(s) { var d = parse(s); return add(s, -((d.getDay() + 1) % 7)); }
   function fmtDate(s, opts) {
-    var loc = { ar: "ar-IQ-u-nu-latn", fa: "fa-IR-u-nu-latn", en: "en-GB" }[lang()] || "ar";
+    var loc = { ar: "ar-IQ-u-nu-latn", en: "en-GB" }[lang()] || "ar";
     try { return parse(s).toLocaleDateString(loc, opts || { day: "numeric", month: "long" }); } catch (e) { return s; }
   }
   function dayName(s) { return t(DAYS[parse(s).getDay()]); }

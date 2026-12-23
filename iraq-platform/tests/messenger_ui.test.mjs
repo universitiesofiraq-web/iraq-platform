@@ -8,7 +8,7 @@ const JS = ["js/msgx.js", "js/group-chat.js", "js/dm.js"], HTML = ["group-chat.h
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[\s;}])\/\/[^\n]*/gm, "$1");
 const table = () => { const s = read("js/msgx.js"), a = s.indexOf("var T = {") + 8, b = s.indexOf("\n  };", a) + 4; return JSON.parse(s.slice(a, b).replace(/;$/, "")); };
 
-test("every Arabic interface text has English and Persian", () => {
+test("every Arabic interface text has English", () => {
   const T = table(), miss = new Set(), ar = /[\u0600-\u06ff]{2}/;
   for (const f of JS) for (const m of code(read(f)).matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) if (ar.test(m[1]) && !T[m[1]] && !Object.values(T).some((v) => v.includes(m[1]))) miss.add(m[1]);
   for (const f of HTML) {
@@ -17,7 +17,7 @@ test("every Arabic interface text has English and Persian", () => {
     for (const m of h.matchAll(/(?:aria-label|placeholder|title)="([^"]+)"/g)) if (ar.test(m[1]) && !T[m[1]]) miss.add(m[1]);
   }
   assert.deepEqual([...miss], []);
-  for (const [k, v] of Object.entries(T)) { assert.equal(v.length, 2, k); if (k !== "دفعتنا") assert.ok(!/[\u0621-\u064a]/.test(v[0]), k); }
+  for (const [k, v] of Object.entries(T)) { assert.equal(v.length, 1, k); if (k !== "دفعتنا") assert.ok(!/[\u0621-\u064a]/.test(v[0]), k); }
 });
 
 test("no source branding, medical motifs or innerHTML in the messaging client", () => {

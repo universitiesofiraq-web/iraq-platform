@@ -11,19 +11,19 @@
   }
   function words() {
     if (window.SchedT) return Promise.resolve();
-    return new Promise(function (ok) { var s = document.createElement("script"); s.src = "js/schedule-i18n.js?v=1"; s.onload = s.onerror = function () { ok(); }; document.head.appendChild(s); });
+    return new Promise(function (ok) { var s = document.createElement("script"); s.src = "js/schedule-i18n.js?v=nf1"; s.onload = s.onerror = function () { ok(); }; document.head.appendChild(s); });
   }
   var lang = function () { return (document.documentElement.lang || "ar").slice(0, 2); };
   var KIND = { theory: "نظري", practical: "عملي", quiz: "اختبار قصير", other: "أخرى" };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function fmt(d, o) { var loc = { ar: "ar-IQ-u-nu-latn", fa: "fa-IR-u-nu-latn", en: "en-GB" }[lang()] || "ar"; try { return d.toLocaleDateString(loc, o); } catch (e) { return iso(d); } }
+  function fmt(d, o) { var loc = { ar: "ar-IQ-u-nu-latn", en: "en-GB" }[lang()] || "ar"; try { return d.toLocaleDateString(loc, o); } catch (e) { return iso(d); } }
   function countdown(n) {
     var L = lang();
-    if (n === 0) return L === "en" ? "Today" : L === "fa" ? "امروز" : "اليوم";
-    if (n === 1) return L === "en" ? "Tomorrow" : L === "fa" ? "فردا" : "غداً";
-    return L === "en" ? "In " + n + " days" : L === "fa" ? n + " روز دیگر" : n === 2 ? "بعد يومين" : "بعد " + n + (n % 100 >= 3 && n % 100 <= 10 ? " أيام" : " يوماً");
+    if (n === 0) return L === "en" ? "Today" : "اليوم";
+    if (n === 1) return L === "en" ? "Tomorrow" : "غداً";
+    return L === "en" ? "In " + n + " days" : n === 2 ? "بعد يومين" : "بعد " + n + (n % 100 >= 3 && n % 100 <= 10 ? " أيام" : " يوماً");
   }
   var IC = {
     cal: '<path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',

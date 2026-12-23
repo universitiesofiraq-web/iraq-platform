@@ -48,7 +48,7 @@ def ask(g, q): g.fill(".ai-input", q); g.click(".ai-send")
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for w, h, theme, lang in ((390, 844, "dark", "ar"), (820, 1180, "light", "ar"), (1280, 860, "light", "en"), (1280, 860, "dark", "fa")):
+        for w, h, theme, lang in ((390, 844, "dark", "ar"), (820, 1180, "light", "ar"), (1280, 860, "light", "en")):
             t = "%d %s %s" % (w, theme, lang); c, g, seen = app(b, w, h, theme, lang); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-input"); g.wait_for_timeout(700)
             ck(t + ": greets by name, no overflow", "نور" in g.inner_text(".ai-hello") and wide(g) <= 0, g.inner_text(".ai-hello")); shot(g, "home-%d-%s-%s" % (w, theme, lang))
             if lang == "en":

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   function ls(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  var lang = ls("ms.lang", "ar"); if (lang !== "en" && lang !== "fa") lang = "ar";
+  var lang = ls("ms.lang", "ar"); if (lang !== "en") lang = "ar";
   window.MXL = { lang: lang, ls: ls };
 
   var T = {

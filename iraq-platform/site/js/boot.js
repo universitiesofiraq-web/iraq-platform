@@ -39,12 +39,14 @@
     return new Promise(function (resolve) {
       var s = doc.createElement("script");
       [].forEach.call(old.attributes, function (a) { if (a.name !== "type") s.setAttribute(a.name, a.value); });
+      // نادراً يُنزع الوسم من الصفحة قبل دوره (سكربت سابق أعاد رسم حاويته): يُضاف في آخرها بدل أن ينقطع تحميل ما بعده
+      function put() { if (old.parentNode) old.parentNode.replaceChild(s, old); else (doc.body || html).appendChild(s); }
       if (old.getAttribute("src")) {
         s.onload = s.onerror = function () { resolve(); };
-        old.parentNode.replaceChild(s, old);
+        put();
       } else {
         s.textContent = old.textContent;
-        old.parentNode.replaceChild(s, old); // السكربت الداخلي يُنفَّذ عند إدراجه
+        put(); // السكربت الداخلي يُنفَّذ عند إدراجه
         resolve();
       }
     });

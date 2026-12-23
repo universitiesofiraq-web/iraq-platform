@@ -80,7 +80,7 @@
         lab.innerHTML = '<div class="container"><a class="lab-card card" id="speedAnatomyCard" href="anatomy/"><span class="lab-art" id="labArt"><img src="assets/lab/still.webp?v=1" alt="" width="184" height="144" loading="lazy" decoding="async"></span><span class="lab-txt"><strong>مختبر التشريح</strong><small>تدرّب بنماذج ثلاثية الأبعاد</small></span><span class="lab-go" aria-hidden="true"></span></a></div>';
         lab.hidden = false;
       }
-      return Promise.all([MS.lazy("js/medical-banner.js?v=1"), MS.lazy("js/lab-card.js?v=1")]).then(function () {
+      return Promise.all([MS.lazy("js/medical-banner.js?v=nf1"), MS.lazy("js/lab-card.js?v=1")]).then(function () {
         if (window.IQ_NOTICES) document.dispatchEvent(new CustomEvent("ms:announcements", { detail: window.IQ_NOTICES }));
       });
     });

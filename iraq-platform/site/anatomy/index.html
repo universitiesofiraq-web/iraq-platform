@@ -49,7 +49,7 @@
     });
   }
   allowed().then(function () {
-    return ["progress.js?v=al2", "ar.js?v=al1", "home.js?v=al1", "assist.js?v=al1", "offline.js?v=al1"].reduce(function (p, s) { return p.then(function () { return load(s); }); }, Promise.resolve());
+    return ["progress.js?v=al2", "ar.js?v=nf1", "home.js?v=nf1", "assist.js?v=nf1", "offline.js?v=al1"].reduce(function (p, s) { return p.then(function () { return load(s); }); }, Promise.resolve());
   }).then(function () { return fetch("game/manifest.json", { cache: "no-cache" }); }).then(function (r) { return r.json(); }).then(function (m) {
     var v = encodeURIComponent(m.game_version || "");
     var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "game/" + m.css;

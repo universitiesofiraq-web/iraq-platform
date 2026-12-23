@@ -166,7 +166,7 @@
 
   /* ---------- الرأس: الزائر يرى «تسجيل الدخول»، وصاحب الحساب قائمة قصيرة (ملفه وخروجه) ---------- */
   var LANG = "ar"; try { LANG = JSON.parse(lsGet("ms.lang")) || "ar"; } catch (e) { /* العربية */ }
-  function L(ar, en, fa) { return LANG === "en" ? en : LANG === "fa" ? fa : ar; }
+  function L(ar, en) { return LANG === "en" ? en : ar; }
   function make(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
   function paintHeader() {
     var box = document.querySelector(".header-actions");
@@ -186,13 +186,13 @@
     var who = make("p", "acct-who"), strong = make("strong", ""), sub = make("small", "", user.email || user.login || "");
     sub.dir = "ltr"; who.appendChild(strong); who.appendChild(sub); menu.appendChild(who);
     function link(text, href) { var x = make("a", "", text); x.href = href; menu.appendChild(x); }
-    link(L("الملف الشخصي", "Profile", "نمایه"), "profile.html");
-    link(L("الدخول والأمان", "Sign-in and security", "ورود و امنیت"), "profile.html#security");
-    var out = make("button", "acct-out", L("تسجيل الخروج", "Sign out", "خروج")), msg = make("p", "acct-msg"); out.type = "button"; msg.setAttribute("role", "status");
+    link(L("الملف الشخصي", "Profile"), "profile.html");
+    link(L("الدخول والأمان", "Sign-in and security"), "profile.html#security");
+    var out = make("button", "acct-out", L("تسجيل الخروج", "Sign out")), msg = make("p", "acct-msg"); out.type = "button"; msg.setAttribute("role", "status");
     out.addEventListener("click", function () {
       out.disabled = true; msg.textContent = "";
       MSAuth.logout().then(function () { location.href = "login.html"; }, function () {
-        out.disabled = false; msg.textContent = L("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.", "Could not sign out. Check your connection and try again.", "خروج انجام نشد. اتصال را بررسی کنید و دوباره تلاش کنید.");
+        out.disabled = false; msg.textContent = L("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.", "Could not sign out. Check your connection and try again.");
       });
     });
     menu.appendChild(out); menu.appendChild(msg);
@@ -203,11 +203,11 @@
     wrap.addEventListener("focusout", function (e) { if (!menu.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) show(false); });
     function paint(name, photo) {
       strong.textContent = name; label.textContent = name.split(" ")[0];
-      btn.setAttribute("aria-label", L("حسابي: ", "My account: ", "حساب من: ") + name);
+      btn.setAttribute("aria-label", L("حسابي: ", "My account: ") + name);
       face.textContent = photo ? "" : name.trim().charAt(0).toUpperCase();
       if (photo) { var im = make("img"); im.alt = ""; im.src = photo; im.onerror = function () { im.remove(); face.textContent = name.trim().charAt(0).toUpperCase(); }; face.appendChild(im); }
     }
-    paint(user.name || L("حسابي", "Account", "حساب"), "");
+    paint(user.name || L("حسابي", "Account"), "");
     btn.appendChild(face); btn.appendChild(label); wrap.appendChild(btn); wrap.appendChild(menu);
     box.insertBefore(wrap, box.firstChild);
     api("GET", "profile/public").then(function (r) {

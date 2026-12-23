@@ -8,10 +8,8 @@
     ar: { open: "اسأل المساعد", title: "مساعد التشريح", lesson: "اشرح بالعربي", lq: "اشرح لي بالعربية البسيطة هذا النص من درس التشريح، وأبقِ أسماء البنى بالإنجليزية: ", now: "البنية الظاهرة:", none: "اختر بنية في النموذج أولاً", explain: "اشرحها", quiz: "اختبرني عليها", ph: "اكتب سؤالك أو جوابك", send: "إرسال", close: "إغلاق", wait: "جارٍ التفكير…", login: "سجّل الدخول لتستخدم المساعد", err: "تعذّر الاتصال، حاول مرة أخرى.", left: "المتبقي اليوم:",
       qExplain: "اشرح لي هذه البنية: ", qQuiz: "اختبرني على هذه البنية: اطرح سؤالاً واحداً فقط ثم انتظر جوابي وصحّحه. البنية: " },
     en: { open: "Ask the assistant", title: "Anatomy assistant", lesson: "Explain", lq: "Explain this anatomy lesson text simply: ", now: "Showing:", none: "Pick a structure in the model first", explain: "Explain it", quiz: "Quiz me", ph: "Type a question or your answer", send: "Send", close: "Close", wait: "Thinking…", login: "Sign in to use the assistant", err: "Could not connect, try again.", left: "Left today:",
-      qExplain: "Explain this structure: ", qQuiz: "Quiz me on this structure: ask one question only, wait for my answer, then correct it. Structure: " },
-    fa: { open: "از دستیار بپرس", title: "دستیار آناتومی", lesson: "به فارسی توضیح بده", lq: "این متن درس آناتومی را به فارسی ساده توضیح بده و نام ساختارها را به انگلیسی نگه دار: ", now: "ساختار فعلی:", none: "ابتدا یک ساختار را در مدل انتخاب کنید", explain: "توضیح بده", quiz: "از من بپرس", ph: "سؤال یا پاسخ خود را بنویسید", send: "ارسال", close: "بستن", wait: "در حال فکر…", login: "برای استفاده از دستیار وارد شوید", err: "اتصال برقرار نشد، دوباره تلاش کنید.", left: "باقی‌مانده امروز:",
-      qExplain: "این ساختار را توضیح بده: ", qQuiz: "از من درباره این ساختار سؤال بپرس: فقط یک سؤال، منتظر پاسخم بمان و آن را تصحیح کن. ساختار: " }
-  }[L === "en" || L === "fa" ? L : "ar"];
+      qExplain: "Explain this structure: ", qQuiz: "Quiz me on this structure: ask one question only, wait for my answer, then correct it. Structure: " }
+  }[L === "en" ? L : "ar"];
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function visibleText(id, max) {

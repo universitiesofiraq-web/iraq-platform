@@ -7,7 +7,7 @@
   if (!window.MS) return;
   var MS = window.MS, el = MS.el, $ = MS.$;
   var T = function (s) { return window.I18N && I18N.t ? I18N.t(s) : s; };
-  var L = function (ar, en, fa) { return MS.lang === "en" ? en : MS.lang === "fa" ? fa : ar; };
+  var L = function (ar, en) { return MS.lang === "en" ? en : ar; };
   var userText = function (n) { n.setAttribute("data-i18n-skip", ""); n.dir = "auto"; return n; }; // أسماء من البيانات لا تُترجم
   var VIEWS = { home: "home", semesters: "subjects", subjects: "subjects", favorites: "subjects", latest: "lectures", lectures: "lectures",
     tools: "tools", review: "tools", professors: "tools", help: "tools" };
@@ -65,7 +65,7 @@
     var seen = {}; seen[head] = 1;
     var parts = String((window.SITE && SITE.subtitle) || "").split(" · ").map(function (p) { return p.trim(); })
       .filter(function (p) { if (!p || seen[p]) return false; seen[p] = 1; return true; });
-    if (window.IQ_STAGE) parts.push(L("المرحلة ", "Stage ", "مقطع ") + IQ_STAGE);
+    if (window.IQ_STAGE) parts.push(L("المرحلة ", "Stage ") + IQ_STAGE);
     var meta = el("p", "mv-meta");
     meta.appendChild(MS.icon("cap", 16));
     meta.appendChild(userText(el("span", "", parts.join(" · "))));
@@ -76,8 +76,8 @@
   var host = el("section", "mv-home");
   host.setAttribute("aria-label", "الصفحة الرئيسية");
   var welcome = el("p", "mv-welcome");
-  var wName = userText(el("strong", "", L("مرحباً", "Hello", "سلام")));
-  var wDate = el("small", "", new Date().toLocaleDateString(L("ar-IQ", "en-GB", "fa-IR"), { weekday: "long", day: "numeric", month: "long" }));
+  var wName = userText(el("strong", "", L("مرحباً", "Hello")));
+  var wDate = el("small", "", new Date().toLocaleDateString(L("ar-IQ", "en-GB"), { weekday: "long", day: "numeric", month: "long" }));
   welcome.appendChild(wName); welcome.appendChild(wDate);
   var search = el("button", "mv-search", "ابحث عن مادة أو محاضرة…");
   search.type = "button"; search.insertBefore(MS.icon("search", 20), search.firstChild);
@@ -108,14 +108,14 @@
   if (last) {
     cont.href = "course.html?id=" + encodeURIComponent(last.id);
     var ci = el("span", "mv-ic hue-1"); ci.setAttribute("aria-hidden", "true"); ci.appendChild(MS.icon("book", 22)); cont.appendChild(ci);
-    var ct = el("span", "mv-ctx"); ct.appendChild(el("small", "", L("تابع دراستك", "Continue studying", "ادامهٔ مطالعه"))); ct.appendChild(userText(el("strong", "", last.name || "")));
+    var ct = el("span", "mv-ctx"); ct.appendChild(el("small", "", L("تابع دراستك", "Continue studying"))); ct.appendChild(userText(el("strong", "", last.name || "")));
     var total = (last.lectures || []).length, done = 0;
     try { done = MS.progress.done(last); } catch (e) { done = 0; }
     if (total) {
       var bar = el("span", "mv-bar"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", String(total)); bar.setAttribute("aria-valuenow", String(done));
       bar.setAttribute("aria-label", "التقدّم في المادة");
       var fillBar = el("span"); fillBar.style.width = Math.round(done / total * 100) + "%"; bar.appendChild(fillBar);
-      ct.appendChild(bar); ct.appendChild(el("small", "", L(done + " من " + total + " محاضرة مقروءة", done + " of " + total + " lectures read", done + " از " + total + " جلسه خوانده شد")));
+      ct.appendChild(bar); ct.appendChild(el("small", "", L(done + " من " + total + " محاضرة مقروءة", done + " of " + total + " lectures read")));
     }
     cont.appendChild(ct);
     var go = el("span", "mv-go"); go.setAttribute("aria-hidden", "true"); go.appendChild(MS.icon("chevron", 18)); cont.appendChild(go);
@@ -158,7 +158,7 @@
   function quick(name) {
     var run = function () { var q = window.IqQuick || MS.quick; if (!q || typeof q[name] !== "function") return false; q[name](); return true; };
     if (run()) return Promise.resolve(true);
-    return MS.lazy ? MS.lazy("js/quick.js?v=1", "css/quick.css?v=1").then(run) : Promise.resolve(false);
+    return MS.lazy ? MS.lazy("js/quick.js?v=nf1", "css/quick.css?v=1").then(run) : Promise.resolve(false);
   }
   MS.openQuick = quick;
   function item(v, label, ico, href, panel) {
@@ -294,7 +294,7 @@
 
     var lang = el("label", "mv-row"); lang.appendChild(el("span", "", "اللغة"));
     var sel = document.createElement("select"); sel.className = "field";
-    [["ar", "عربي"], ["fa", "فارسی"], ["en", "English"]].forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; sel.appendChild(op); });
+    [["ar", "عربي"], ["en", "English"]].forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; sel.appendChild(op); });
     sel.value = MS.lang || "ar";
     sel.addEventListener("change", function () { var s = $("langSel"); if (s) { s.value = sel.value; s.dispatchEvent(new Event("change")); } else if (window.I18N) I18N.set(sel.value); });
     lang.appendChild(sel); sheet.appendChild(lang);
@@ -331,7 +331,7 @@
 
   MS.me().then(function (m) {
     who = m || null;
-    if (m && m.user && m.user.name) wName.textContent = L("مرحباً، ", "Hello, ", "سلام، ") + String(m.user.name).split(" ")[0];
+    if (m && m.user && m.user.name) wName.textContent = L("مرحباً، ", "Hello, ") + String(m.user.name).split(" ")[0];
   }).catch(function () {});
 
   apply();

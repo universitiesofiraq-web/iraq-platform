@@ -11,11 +11,11 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=if6">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
   <link rel="stylesheet" href="css/ai-guide.css?v=3">
   <link rel="stylesheet" href="css/mobile-v1.css?v=if6"><link rel="stylesheet" href="css/motion.css?v=if6"><link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
-    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
   </script>
 <style id="student-dashboard-design">
@@ -112,7 +112,7 @@
 </head>
 <body>
   <noscript>
-    <p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript لعرض المواد. <span lang="fa">برای نمایش دروس، JavaScript را فعال کنید.</span> <span lang="en" dir="ltr">Please enable JavaScript to see the subjects.</span></p>
+    <p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript لعرض المواد. <span lang="en" dir="ltr">Please enable JavaScript to see the subjects.</span></p>
   </noscript>
   <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 
@@ -130,7 +130,6 @@
         <a class="icon-btn" id="favLink" href="#favorites" aria-label="المفضلة"></a>
         <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
           <option value="ar" lang="ar">عربي</option>
-          <option value="fa" lang="fa">فارسی</option>
           <option value="en" lang="en">English</option>
         </select>
         <button class="icon-btn" id="themeBtn" type="button"></button>
@@ -419,12 +418,12 @@
 
   <script src="js/api-client.js"></script>
   <script src="data/courses.js?v=if6"></script>
-  <script src="js/boot.js?v=1"></script>
+  <script src="js/boot.js?v=2"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
-  <script type="text/iq-defer" src="js/i18n.js?v=mr1"></script>
-  <script type="text/iq-defer" src="js/app.js?v=if6"></script>
-  <script type="text/iq-defer" src="js/auth.js?v=mr3"></script>
-  <script type="text/iq-defer" src="js/push.js?v=1"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/app.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/auth.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/push.js?v=nf1"></script>
   <script type="text/iq-defer" src="js/nav.js?v=mr1"></script>
   <script type="text/iq-defer" src="js/ai-guide.js?v=as1"></script>
   <script type="text/iq-defer">
@@ -600,7 +599,7 @@
       }
       function fmtDate(iso) {
         var d = new Date(iso + "T00:00:00");
-        return d.toLocaleDateString(MS.lang === "en" ? "en-GB" : MS.lang === "fa" ? "fa-IR-u-nu-latn" : "ar-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+        return d.toLocaleDateString(MS.lang === "en" ? "en-GB" : "ar-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
       }
       /* عنصر محاضرة واحد (أحدث المحاضرات، نتائج البحث، المراجعة) */
       function lectureItem(c, l, tag) {
@@ -995,10 +994,10 @@
   }).catch(function(){});
 }catch(e){}})();
 </script>
-<script type="text/iq-defer" src="js/mobile-v1.js?v=if6"></script>
+<script type="text/iq-defer" src="js/mobile-v1.js?v=nf1"></script>
 <script type="text/iq-defer" src="js/medical-home.js?v=if6"></script>
 <script type="text/iq-defer" src="js/timetable-home.js?v=1"></script>
-<script type="text/iq-defer" src="js/exams-home.js?v=1"></script>
+<script type="text/iq-defer" src="js/exams-home.js?v=nf1"></script>
 <script type="text/iq-defer">
 (function(){try{
   if(!window.IQ_DEPT)return;

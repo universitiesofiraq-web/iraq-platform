@@ -71,7 +71,7 @@ try:
         # فشل الخادم: رسالة وزر إعادة
         g.route("**/api/mine", lambda r: r.fulfill(status=503, content_type="application/json", body="{}")); home(g); ck("server error: shown with a retry", g.locator("[role=alert] button").count() == 1 and g.locator(".is-course").count() == 3); shot(g, "error-390"); g.unroute("**/api/mine"); g.click("[role=alert] button"); g.wait_for_timeout(700); ck("retry works", g.locator("[role=alert] button").count() == 0)
         # المقاسات واللغات
-        for w, theme, lang in ((390, "dark", "en"), (820, "light", "fa"), (820, "dark", "ar"), (1280, "light", "ar"), (1280, "light", "en")):
+        for w, theme, lang in ((390, "dark", "en"), (820, "dark", "ar"), (1280, "light", "ar"), (1280, "light", "en")):
             c = device(w, 1100 if w == 820 else 850, theme, lang); login(c, ALI)
             for h, n in (("", "home"), ("#s=s5", "subject")):
                 home(c, h); ck("%d %s %s %s: fits" % (w, theme, lang, n), flat(c)); shot(c, "%s-%d-%s-%s" % (n, w, theme, lang))

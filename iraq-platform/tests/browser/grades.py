@@ -62,7 +62,7 @@ try:
     z.reload(); z.wait_for_timeout(900); ok("تظهر الدرجات بعد الموافقة", z.locator(".gr-card").count() == 1); z.context.close()
 
     # ---------- المقاسات واللغات ----------
-    for w, lang, theme in ((390, "ar", "dark"), (820, "en", "light"), (1280, "fa", "light"), (1280, "ar", "dark")):
+    for w, lang, theme in ((390, "ar", "dark"), (820, "en", "light"), (1280, "ar", "dark")):
         g = page(3, w, lang, theme); go(g, "grades.html"); g.locator(".gr-top summary").click()
         ok("درجاتي %d %s %s" % (w, lang, theme), fits(g) and small(g) == [] and g.locator(".gr-top li.is-me").count() == 1); shot(g, "me%d%s%s" % (w, lang, theme)); g.context.close()
         g = page(1, w, lang, theme); go(g, "grades-admin.html?stage_id=11"); ok("الإدارة %d %s %s" % (w, lang, theme), fits(g) and g.locator("#gaSheets .gr-item").count() == 1); shot(g, "adm%d%s%s" % (w, lang, theme))
