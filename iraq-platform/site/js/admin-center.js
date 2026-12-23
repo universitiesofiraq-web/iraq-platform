@@ -155,7 +155,10 @@ function notifyForm(user) {
   const note = K.element("p", "جارٍ حساب عدد الأجهزة…", "muted");
   K.confirmAction(user ? "إشعار إلى " + user.name : "إشعار إلى " + (scope ? "طلبة هذا النطاق المؤكَّدين" : "كل من فعّل الإشعارات"), "يصل إلى الأجهزة فقط ولا يبقى داخل الموقع. لما يجب أن يبقى استعمل الإعلانات.", [note, K.field("العنوان", title), K.field("النص", body)], async () => {
     const r = await K.api("/api/admin/center/notify", { ...to, title: title.value, body: body.value });
-    window.IqPushProgress?.(r.push, (t) => K.showNotice(t));
+    return () => {
+      if (!r.push?.devices) return K.showNotice("لم يُرسل: لا جهاز فعّل الإشعارات في هذا النطاق بعد.", true);
+      K.showNotice("بدأ إرسال الإشعار."); window.IqPushProgress?.(r.push, (t) => K.showNotice(t));
+    };
   });
   K.api("/api/admin/center/notify", { ...to, title: "x", preview: true }).then((r) => { note.textContent = r.devices ? "يصل إلى " + K.number(r.devices) + " جهاز." : "لا جهاز فعّل الإشعارات في هذا النطاق بعد."; }, (e) => { note.textContent = e.message; });
 }

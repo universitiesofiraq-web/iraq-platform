@@ -121,9 +121,9 @@ $("dialog-form").addEventListener("submit", async event => {
   $("dialog-confirm").disabled = $("dialog-close").disabled = true;
   $("dialog-error").textContent = "";
   try {
-    await dialogAction();
+    const after = await dialogAction(); // دالة تعرض رسالتها بدل الرسالة العامة
     $("dialog").close();
-    showNotice("تم حفظ الإجراء.");
+    if (typeof after === "function") after(); else showNotice("تم حفظ الإجراء.");
   } catch (error) {
     $("dialog-error").textContent = error.message;
   } finally {
@@ -691,7 +691,7 @@ function stagePanels(data) {
     confirmAction("نشر إعلان لهذه المرحلة", stageLabel(scope.stage), [field("العنوان", title), field("نص الإعلان", body)], async () => {
       const sent = await api(stageApi, { title: title.value, body: body.value });
       await loadNews();
-      window.IqPushProgress?.(sent.push, text => showNotice("نُشر الإعلان. " + text));
+      return () => { showNotice("نُشر الإعلان."); window.IqPushProgress?.(sent.push, text => showNotice("نُشر الإعلان. " + text)); };
     });
   });
   news.head.append(publish);

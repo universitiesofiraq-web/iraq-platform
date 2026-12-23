@@ -60,6 +60,10 @@ try:
     g.locator(".ac-row").first.click(); g.wait_for_selector(".ac-facts"); ok("الممثل: تفاصيل محدودة بلا أفعال", g.locator(".ac-acts,.ac-bars").count() == 0); g.click(".ac-x")
     g.click("#page-actions >> text=إرسال إشعار"); g.wait_for_timeout(600); shot(g, "notify"); ok("الإشعار يعرض عدد الأجهزة", "جهاز" in g.inner_text("#dialog")); c.close()
     c, g = ctx(6, "/admin.html?view=problems", ".ac-rep"); t = g.inner_text("#content"); ok("الممثل: بلاغ المحتوى وحده بلا اسم", g.locator(".ac-rep").count() == 1 and "شكوى" not in t and "طالب أول" not in t); shot(g, "rep-problems", True); c.close()
+    # إعلان المرحلة: نشر ثم حالة الإرسال ثم حذف
+    c, g = ctx(6, "/admin.html?type=stage&id=11", "#stage-announcements"); g.wait_for_timeout(800); g.click("#stage-announcements >> text=نشر إعلان"); g.fill("#dialog input", "امتحان الدوائر"); g.fill("#dialog textarea", "يوم الأحد"); g.click("#dialog-confirm"); g.wait_for_timeout(1200)
+    ok("الإعلان: يظهر ومعه حالة الإرسال: " + g.inner_text("#notice"), "امتحان الدوائر" in g.inner_text("#stage-announcements") and "نُشر الإعلان" in g.inner_text("#notice")); shot(g, "announce", True)
+    g.locator("#stage-announcements >> text=حذف").first.click(); g.click("#dialog-confirm"); g.wait_for_timeout(900); ok("حذف الإعلان", "امتحان الدوائر" not in g.inner_text("#stage-announcements")); c.close()
     c, g = ctx(6, "/admin.html?view=accounts&type=stage&id=12", "#notice:not([hidden]), .ac-list button"); g.wait_for_timeout(500); ok("نطاق غيره: لا بيانات", g.locator(".ac-row").count() == 0); c.close()
     c, g = ctx(3, "/admin.html?view=accounts", "#notice:not([hidden])"); ok("الطالب: لا صلاحية", g.locator(".ac-row").count() == 0); c.close()
 finally:
