@@ -43,7 +43,7 @@ document.documentElement.lang = LANG;
 // visual theme: Obsidian is the default (chosen 2026-11-07); ?theme=classic shows the original reel look
 const THEME = QS.get("theme") === "classic" ? "classic" : "obsidian";
 const OBS = THEME === "obsidian";
-const t = (en, fr, es, de, pt) => LANG === "fr" && fr != null ? fr : LANG === "es" && es != null ? es : LANG === "de" && de != null ? de : LANG === "pt" && pt != null ? pt : en;
+const t = (en, fr, es, de, pt) => LANG === "fr" && fr != null ? fr : LANG === "es" && es != null ? es : LANG === "de" && de != null ? de : LANG === "pt" && pt != null ? pt : LANG === "en" && window.__mxT ? window.__mxT(en) : en;
 // what the player types is compared without accents or case: "scaphoide" = "scaphoïde"
 const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’‘]/g, "'").toLowerCase().replace(/ß/g, "ss");
 function regionStore(id, items, nLevels){
@@ -14284,7 +14284,7 @@ function shareText(td){
   const grid = [...res].map(c => c === "r" ? "🟥" : c === "y" ? "🟨" : "🟩").join("");
   const url = location.origin + "/anatomy/?daily" + (LANG !== "en" ? "&lang=" + LANG : "");
   const s = streakNow(td);
-  return `MEDIXA Anatomy Lab #${dailyNo(td)} · ${R.name}\n${grid} ${score}/${res.length}${s > 1 ? `\n${FLAME} ${s}` : ""}\n${url}`;
+  return `Anatomy Lab #${dailyNo(td)} · ${R.name}\n${grid} ${score}/${res.length}${s > 1 ? `\n${FLAME} ${s}` : ""}\n${url}`;
 }
 async function shareDaily(){
   const text = shareText(today());
@@ -32332,7 +32332,7 @@ const TOUR_PHONE = () => [
            "Connecte-toi pour garder ta progression sur tous tes appareils : les os reviennent juste avant que tu les oublies. « Comment ça marche » relance cette visite.",
            "Entra para guardar tu progreso en todos tus dispositivos: los huesos vuelven justo antes de que los olvides. «Cómo funciona» repite esta guía.", "Melde dich an, damit dein Fortschritt auf jedem Gerät bleibt: Die Knochen kommen wieder, kurz bevor du sie vergisst. „So funktioniert's“ startet diese Tour noch einmal.", "Entre para salvar seu progresso em todos os seus aparelhos: os ossos voltam bem antes de você esquecê-los. “Como funciona” mostra este guia de novo.") },
 ];
-const TOUR_STEPS = () => PH ? TOUR_DESK().slice(0, 4).concat(TOUR_PHONE()) : TOUR_DESK();
+const TOUR_STEPS = () => window.__mxLab ? TOUR_DESK().filter(s => s.demo === "type" || s.demo === "rounds") : PH ? TOUR_DESK().slice(0, 4).concat(TOUR_PHONE()) : TOUR_DESK();
 const TOUR_DESK = () => [
   { demo:"type",
     title:t("Learn the skeleton by typing it", "Apprends le squelette en le tapant", "Aprende el esqueleto escribiéndolo", "Lern das Skelett beim Tippen", "Aprenda o esqueleto digitando"),
@@ -33189,6 +33189,16 @@ function shelfOpen(g, l){
   if (l == null) return playFromMap(g);
   withRegion(g, () => { if (R.id !== g) switchRegion(g, false); startLevel(+l); });
 }
+window.__mxLab = {   /* MEDIXA: تقرؤها site/anatomy/home.js */
+  data(){ const lv = (g, i) => ({ g, l:i, name:REGIONS[g].levels[i].short || REGIONS[g].levels[i].title, topic:REGIONS[g].name, n:REGIONS[g].levels[i].items.length, stars:shelfStars(g, i) });
+    return shelfRegions().map(c => { const p = shelfPlan(c);
+      return { id:c.id, name:c.name, secs:p.sys.map(({s, es}) => ({ key:s, topics:es.map(e => ({ g:e.g, name:REGIONS[e.g].name, lv:e.lv.map(i => lv(e.g, i)) })) }))
+        .concat((p.ch || []).map(k => ({ key:"organs", chapter:k.name, topics:k.items.map(e => ({ g:e.g, name:REGIONS[e.g].name, lv:e.lv.map(i => lv(e.g, i)) })) }))) }; }); },
+  last(){ const all = store.regions || {}, g = store.region, r = REGIONS[g] && all[g]; if (!r) return null;
+    const l = REGIONS[g].levels[r.level || 0] ? r.level || 0 : 0;
+    return { g, l, name:REGIONS[g].levels[l].short || REGIONS[g].levels[l].title, topic:REGIONS[g].name, played:Object.values(all).some(x => x && (Object.values(x.items || {}).some(y => y && (y.last || (y.days || []).length)) || (x.levels || []).some(y => y && y.clearedOn))) }; },
+  words(){ const o = []; Object.keys(REGIONS).forEach(g => REGIONS[g].levels.forEach((l, i) => l.items.forEach(id => { const b = (REGIONS[g].catalog || []).find(x => x.id === id); if (b && b.en) o.push([b.en, g, i]); }))); return o; },
+  open:(g, l) => { audio(); shelfOpen(g, l); }, map:() => enterMap() };
 function shelvesEnter(){ app.classList.add("shelves"); if (map) map.g.visible = false; drawShelves(shelfSel); }
 function shelvesKey(e, k){
   const regs = shelfRegions(), i = regs.findIndex(x => x.id === shelfSel);
@@ -33333,7 +33343,7 @@ const PAL = {
   classic:{exp:1.05, hemi:[0xeef2f8,0x10141b,.7], keys:[[0xffffff,1.35,6,10,14],[0xa9c0ff,.45,-12,2,6],[0xffffff,.7,0,6,-16],[0xfff0dc,.3,0,-12,6]],
     white:0xffffff, ivory:0xebe4d6, ghost:0xc3cad4, ghostOp:.16, dim:0x4a525d, glow:0x2a2a2a, rough:.55},
   dark:{exp:1.12, hemi:[0xfff4e6,0x050506,.32], keys:[[0xfff0da,1.7,2,14,9],[0xbfd2ff,.6,-9,5,-14],[0xffe9cc,.22,10,-4,8],[0xffffff,.25,0,-12,4]],
-    white:0xf7f0e3, ivory:0xd8ccb6, ghost:0x9a9690, ghostOp:.085, dim:0x3a3732, glow:0x1c1912, rough:.42},
+    white:0xf7f0e3, ivory:0xd8ccb6, ghost:0xa9b8ba, ghostOp:.17, dim:0x7d8c8f, glow:0x1c1912, rough:.42},
   light:{exp:1.0, hemi:[0xffffff,0xb3ada3,.5], keys:[[0xfff2e0,1.5,2,14,9],[0xd6e2ff,.5,-9,5,-14],[0xffeed6,.3,10,-4,8],[0xffffff,.18,0,-12,4]],
     white:0xefe5d3, ivory:0xd2c5ad, ghost:0x55514b, ghostOp:.12, dim:0x9a958c, glow:0x120f0a, rough:.42},
 };
@@ -35409,7 +35419,7 @@ window.__app = { shelf: id => drawShelves(id), shelfList: () => Object.keys(REGI
   const go = () => {
     playRegion();
     if (QS.has("explore")) enterExplore();
-    else if (QS.has("map") || QS.has("tour") || (!store.seenMap && !q)) enterMap();
+    else if (QS.has("map") || QS.has("tour") || (!store.seenMap && !q) || (window.__mxLab && !q)) enterMap();
     if (fresh && mode === "map") setTimeout(startTour, 700);
   };
   if (first === want) go();

@@ -3,13 +3,15 @@
    S  الثابت: ملفات برقم إصدار (?v=) وصور وخطوط ومكتبات؛ يبقى بين الإصدارات فلا يُعاد تنزيله.
    U  ملفات المحاضرات العامة: الخادم يقرّر الصلاحية في كل فتح (ETag)، والمحفوظ يُفتح بلا اتصال.
    FILES ما حفظه الطالب بنفسه من صفحة المادة.
-   لا يُحفظ أبداً: ‎/api/*‎ عدا ملفات المحاضرات المصرّح بها public، ولا القارئ ودفتري، ولا مختبر التشريح (يفحص الخادم أهليته كل مرة). */
+   لا يُحفظ أبداً: ‎/api/*‎ عدا ملفات المحاضرات المصرّح بها public، ولا القارئ ودفتري.
+   A  ملفات مختبر التشريح: لا يطلبها إلا من وافق الخادم على حسابه (anatomy/index.html)، وتُمسح عند الخروج أو الرفض. */
 var V = "ms-v68";
 var S = "ms-static-1";
 var U = "ms-uploads-1";
+var A = "ms-anatomy-1";
 var FILES = "ms-files-public";
 var PAGE_TIMEOUT = 4000;
-var SHELL = ["platform.html", "course.html", "semester.html", "study.html", "catalog.html", "offline.html", "assets/logo.png", "assets/brand.svg", "css/fonts.css"];
+var SHELL = ["platform.html", "course.html", "semester.html", "study.html", "catalog.html", "offline.html", "assets/logo.png", "assets/brand.svg"];
 var HEAVY = /^\/(?:assets|fonts|vendor)\/|\.(?:woff2?|ttf|pfb|bcmap|webp|avif|png|jpe?g|svg|ico)$/i;
 
 /* الإشعارات في ملف مستقل: غيابه أو خطأ فيه لا يعطّل العمل بلا إنترنت */
@@ -29,11 +31,13 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET" || req.cache === "no-store" || req.headers.has("range")) return;
   var url = new URL(req.url), path = url.pathname;
   if (url.origin !== location.origin) return;
-  if (/^\/(?:dafter|pdf-notes)(?:\.html)?\/?$/.test(path) || /^\/anatomy(?:\/|$)/.test(path) || path === "/sw.js") return;
+  if (/^\/(?:dafter|pdf-notes)(?:\.html)?\/?$/.test(path) || path === "/sw.js") return;
   var uploadFile = /^\/api\/file\/[^/]+$/.test(path);
   if (/^\/api(?:\/|$)/.test(path) && !uploadFile) return;
   if (uploadFile) { e.respondWith(upload(req, url)); return; }
-  if (/\.pdf$/i.test(path) || HEAVY.test(path)) { e.respondWith(cacheFirst(req)); return; }
+  if (/^\/anatomy\/(?:game\/manifest|offline-files)\.json$/.test(path)) { e.respondWith(networkFirst(req, url)); return; }
+  if (/^\/anatomy\/game\//.test(path)) { e.respondWith(cacheFirst(req, A)); return; }
+  if (/\.pdf$/i.test(path) || HEAVY.test(path)) { e.respondWith(cacheFirst(req, S)); return; }
   if (/\.(?:js|css)$/i.test(path) && url.search) { e.respondWith(savedThenRefresh(req, e)); return; }
   e.respondWith(networkFirst(req, url));
 });
@@ -51,7 +55,7 @@ function keep(name, req, res) {
   var copy = res.clone();
   return open(name).then(function (c) {
     if (!c) return;
-    return c.put(req, copy).then(function () { return name === S ? dropOlder(c, req) : null; });
+    return c.put(req, copy).then(function () { return name === S || name === A ? dropOlder(c, req) : null; });
   }).catch(function () {});
 }
 /* إصدار جديد من ملف (?v= مختلف) يحذف نسخه السابقة */
@@ -62,9 +66,9 @@ function dropOlder(c, req) {
     return Promise.all(ks.map(function (k) { var o = new URL(k.url); return o.pathname === u.pathname && o.search !== u.search ? c.delete(k) : null; }));
   });
 }
-function cacheFirst(req) {
-  return open(S).then(function (c) { return c && c.match(req); }).catch(function () {}).then(function (hit) {
-    return hit || fetch(req).then(function (res) { keep(S, req, res); return res; });
+function cacheFirst(req, name) {
+  return open(name).then(function (c) { return c && c.match(req); }).catch(function () {}).then(function (hit) {
+    return hit || fetch(req).then(function (res) { keep(name, req, res); return res; });
   });
 }
 function savedThenRefresh(req, ev) {

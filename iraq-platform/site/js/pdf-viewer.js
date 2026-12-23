@@ -111,7 +111,7 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER;
       return fetchWithProgress(url, my).then(function (buf) {
         if (my !== gen) return;
-        return window.pdfjsLib.getDocument({ data: new Uint8Array(buf), standardFontDataUrl: FONTS, cMapUrl: CMAPS, cMapPacked: true, disableFontFace: true }).promise;
+        return window.pdfjsLib.getDocument({ data: new Uint8Array(buf), standardFontDataUrl: FONTS, cMapUrl: CMAPS, cMapPacked: true, disableFontFace: true, isEvalSupported: false }).promise;
       }).then(function (d) {
         if (!d) return;
         if (my !== gen) { d.destroy(); return; }

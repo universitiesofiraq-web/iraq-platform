@@ -305,7 +305,7 @@
   function logout() {
     var a = links.logout; if (!a || !window.MSAuth || a.getAttribute("aria-busy")) return;
     a.setAttribute("aria-busy", "true");
-    MSAuth.logout().then(function () { try { sessionStorage.removeItem("iq.nav.user"); sessionStorage.removeItem(KEY_UN); } catch (e) { /* محجوب */ } location.reload(); },
+    MSAuth.logout().then(function () { try { sessionStorage.removeItem("iq.nav.user"); sessionStorage.removeItem(KEY_UN); localStorage.removeItem("iq.lab.ok"); if (window.caches) caches.delete("ms-anatomy-1"); } catch (e) { /* محجوب */ } location.reload(); },
       function () { a.removeAttribute("aria-busy"); MS.toast(T("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.")); });
   }
 

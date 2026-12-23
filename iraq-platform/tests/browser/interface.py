@@ -155,7 +155,29 @@ with sync_playwright() as p:
     pg.goto(B + "league.html"); ck("an unsaved page explains itself", "لا يوجد اتصال" in pg.inner_text("body"))
     ctx.close()
 
-    # EXTRA
+    # ---------- الهوية الطبية: للطلاب الذين وافق الخادم عليهم فقط ----------
+    MED = ("medical-banner", "lab-card", "brain-pearl", "assets/lab/", "/anatomy/")
+    pg = page(b); pg.goto(B + "platform.html?dept=41&stage=2"); pg.wait_for_selector(".mv-tile"); pg.wait_for_timeout(800)
+    loaded = [u for u in pg.reqs if any(m in u for m in MED) and "/api/" not in u]
+    ck("other students load no medical file", not loaded)
+    ck("other students see the neutral banner", pg.locator("#home .hero-grid").is_visible() and pg.locator(".mm-banner, #speedAnatomyCard").count() == 0)
+    ck("other students have no lab link", pg.locator('.sidebar a[href*="anatomy"]:not([hidden])').count() == 0 or not pg.locator('.sidebar a[href*="anatomy"]').first.is_visible())
+    pg.reqs.clear(); pg.goto(B + "anatomy/"); pg.wait_for_function("/كلية الطب فقط/.test(document.getElementById('mxLoad').textContent)")
+    ck("the lab loads nothing of the game before approval", not [u for u in pg.reqs if "/anatomy/game/" in u or "home.js" in u])
+    pg.context.close()
+    for w, h in ((390, 844), (1280, 900)):
+        pg = page(b, w, h, med=True); pg.goto(B + "platform.html?dept=41&stage=2"); pg.wait_for_selector(".mm-brain-image"); pg.wait_for_selector("#speedAnatomyCard")
+        ck("%d medical banner replaces the neutral one" % w, not pg.locator("#home .hero-grid").is_visible() and pg.locator(".mm-cta").is_visible())
+        ck("%d medical banner fits" % w, pg.evaluate("(()=>{const c=document.querySelector('.mm-cta').getBoundingClientRect(),h=document.querySelector('.mm-hero').getBoundingClientRect();return c.bottom<=h.bottom && h.left>=0 && h.right<=innerWidth+1 && document.documentElement.scrollWidth<=innerWidth+1})()"))
+        pg.locator("#speedAnatomyCard").scroll_into_view_if_needed(); pg.wait_for_selector("#labArt.is-live", timeout=8000)
+        ck("%d lab card is alive, no errors" % w, not pg.errs)
+        pg.context.close()
+    pg = page(b, med=True); pg.context.route("**/api/anatomy/progress*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"snapshot":null,"revision":0}'))
+    pg.goto(B + "anatomy/"); pg.wait_for_selector("#mxHome:not([hidden]) .mxh-rg", timeout=60000)
+    ck("approved students get the new lab home", pg.locator(".mxh-rg").count() >= 8 and pg.locator("#mxLoad").count() == 0)
+    ck("lab asks nobody outside", not [u for u in pg.reqs if not u.startswith(B) and not u.startswith(("data:", "blob:"))])
+    pg.context.close()
+
     b.close()
 print("%d/%d" % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)
