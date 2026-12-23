@@ -55,6 +55,77 @@
     };
     return button;
   }
+  /* صورة أو تسجيل الرسالة المُبلَّغ عنها: الخادم لا يسلّمها إلا لمن يحق له المراجعة */
+  function attachMedia(row, item) {
+    if (!item.media) return;
+    const node = document.createElement(item.voice ? "audio" : "img");
+    node.src = "/api/msgx/photo/" + item.media;
+    node.className = "report-media";
+    if (item.voice) { node.controls = true; node.preload = "none"; node.setAttribute("aria-label", "التسجيل المُبلَّغ عنه"); }
+    else { node.alt = "الصورة المُبلَّغ عنها"; node.loading = "lazy"; }
+    node.onerror = () => node.replaceWith(element("p", "الملف لم يعد متاحاً."));
+    row.append(node);
+  }
+  /* بلاغات الرسائل الخاصة (?view=dm): للمشرف العام فقط، والخادم يفرض ذلك */
+  function dmReports() {
+    let done = false, version = 0;
+    const list = $("dmReportList"), tabsDm = Array.from(document.querySelectorAll("[data-done]"));
+    document.querySelector("h1").textContent = "بلاغات الرسائل الخاصة";
+    $("stageBack").textContent = "العودة إلى لوحة الإدارة";
+    $("dmReports").hidden = false;
+    async function call(path, body) {
+      const response = await fetch("/api/msg/reports" + path, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error);
+      return data;
+    }
+    function fail(error) {
+      status({ unauthorized: "سجّل الدخول إلى المنصة أولاً.", forbidden: "مراجعة بلاغات الرسائل الخاصة للمشرف العام فقط." }[error.message] || "تعذرت العملية. حاول مرة أخرى.");
+    }
+    function act(label, item, action, question) {
+      const button = element("button", label);
+      button.type = "button"; button.className = "ghost";
+      button.onclick = async () => {
+        if (question && !confirm(question)) return;
+        button.disabled = true;
+        try { await call("", { id: item.id, act: action }); status("تم حفظ الإجراء."); await load(); }
+        catch (error) { fail(error); button.disabled = false; }
+      };
+      return button;
+    }
+    async function load() {
+      const mine = ++version;
+      list.replaceChildren(element("li", "جارٍ التحميل…"));
+      try {
+        const data = await call(done ? "?done=1" : "");
+        if (mine !== version) return;
+        list.replaceChildren(...data.items.map(item => {
+          const row = document.createElement("li"), actions = document.createElement("div");
+          actions.className = "management-actions";
+          row.append(element("strong", "رسالة من " + item.sender.name));
+          if (item.text) row.append(element("p", item.text));
+          attachMedia(row, item);
+          if (item.deleted) row.append(element("p", "حُذفت الرسالة من المحادثة."));
+          item.reports.forEach(report => row.append(element("p", "بلاغ من " + report.name + ": " + report.reason)));
+          if (done) actions.append(act("إعادة فتح البلاغ", item, "open"));
+          else {
+            actions.append(act("لا مخالفة", item, "done"));
+            if (!item.deleted) actions.append(act("حذف الرسالة", item, "delete", "حذف الرسالة عند الطرفين وإغلاق البلاغ؟"));
+          }
+          row.append(actions);
+          return row;
+        }));
+        if (!data.items.length) list.append(element("li", done ? "لا توجد بلاغات منتهية." : "لا توجد بلاغات تنتظر المراجعة."));
+      } catch (error) { if (mine === version) { list.replaceChildren(); fail(error); } }
+    }
+    tabsDm.forEach(tab => tab.onclick = () => {
+      done = tab.dataset.done === "1";
+      tabsDm.forEach(other => other.setAttribute("aria-pressed", String(other === tab)));
+      status(""); load();
+    });
+    $("dmRefresh").onclick = () => { status(""); load(); };
+    load();
+  }
   function addRow(item) {
     const row = document.createElement("li");
     const actions = document.createElement("div");
@@ -62,6 +133,7 @@
     if (kind === "reports") {
       row.append(element("strong", "رسالة من " + item.sender));
       row.append(element("p", item.deleted_at ? "الرسالة محذوفة." : item.body));
+      attachMedia(row, item);
       row.append(element("p", "سبب البلاغ: " + item.reason));
       actions.append(managementButton("إغلاق البلاغ", "dismiss", item.id));
       if (!item.deleted_at) actions.append(managementButton("حذف الرسالة", "remove", item.id, "حذف الرسالة وإغلاق البلاغ؟"));
@@ -154,6 +226,7 @@
     } catch (_) { status("حدد الرمز وانسخه يدوياً."); }
   };
   (async () => {
+    if (params.get("view") === "dm") return dmReports();
     if (!stageId) return status("افتح إدارة الدردشة من لوحة المرحلة.");
     $("stageBack").href = "admin.html?" + new URLSearchParams({ type: "stage", id: stageId });
     try {

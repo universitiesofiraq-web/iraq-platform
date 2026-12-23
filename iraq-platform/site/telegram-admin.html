@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
+  <meta name="robots" content="noindex, nofollow">
+  <title>بوت تلغرام | دفعتنا</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/favicon-48.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#0A1C4E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="دفعتنا">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=if6">
+  <link rel="stylesheet" href="css/timetable.css?v=1">
+  <link rel="stylesheet" href="css/grades.css?v=1">
+  <link rel="stylesheet" href="css/dfa.css?v=8">
+  <script>
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
+  </script>
+</head>
+<body class="tt-body">
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <aside class="sidebar" id="sidebar" aria-label="القائمة الجانبية"></aside>
+  <div class="scrim" id="scrim"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar"></button>
+      <button class="search-pill" id="searchBtn" type="button" aria-label="بحث"><span>ابحث عن مادة أو أستاذ أو محاضرة</span></button>
+      <div class="header-actions">
+        <a class="icon-btn" id="favLink" href="platform.html#favorites" aria-label="المفضلة"></a>
+        <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
+          <option value="ar" lang="ar">عربي</option>
+          <option value="en" lang="en">English</option>
+        </select>
+        <button class="icon-btn" id="themeBtn" type="button"></button>
+      </div>
+    </div>
+  </header>
+
+<main id="main" class="container tt tt-page tt-admin gr" data-i18n-skip>
+<nav class="breadcrumb" aria-label="مسار التنقل"><ol><li><a href="platform.html" data-en="Home">الرئيسية</a></li><li><a href="admin.html" data-en="Admin">مركز الإدارة</a></li><li><span aria-current="page" data-en="Telegram bot">بوت تلغرام</span></li></ol></nav>
+<div class="tt-panel tt-gate" id="tgGate" role="status"><span class="tt-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><h2 id="tgGateT">…</h2><p id="tgGateP"></p><a class="tt-btn is-primary" id="tgGateA" hidden></a></div>
+<div id="tgBody" hidden>
+<section class="tt-panel" aria-labelledby="tgTitle">
+  <div class="tt-head"><div class="tt-title"><span class="tt-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2.5L18 7l-7 8.5V20l3-3.2 4.2 2.7z"/></svg></span><div><h1 class="tt-h1" id="tgTitle" data-en="Telegram bot">بوت تلغرام</h1><p class="tt-sub" data-en="Moves PDF files from your stage group to the platform.">ينقل ملفات PDF من مجموعة مرحلتك إلى المنصة.</p></div></div></div>
+  <div class="tt-stats" id="tgStats"></div><div id="tgWarn"></div>
+  <div class="tt-toolbar gr-gap" id="tgHookBox" hidden><button class="tt-btn is-primary" type="button" id="tgHook" data-en="Turn on delivery">تفعيل الاستقبال</button></div>
+</section>
+<div class="tt-panel tt-pick"><label class="tt-field" id="tgFindWrap" hidden><span data-en="Find a department or college">ابحث عن قسم أو كلية</span><input class="tt-input" id="tgFind" type="search" maxlength="60" dir="auto" autocomplete="off"></label><label class="tt-field"><span data-en="Department and stage">القسم والمرحلة</span><select class="tt-input" id="tgStage"></select></label><p class="tt-sub" id="tgPickMsg" role="status"></p></div>
+<div id="tgApp" hidden>
+<section class="tt-panel" aria-labelledby="tgGT"><h2 class="tt-h2" id="tgGT" data-en="Linked groups">المجموعات المربوطة</h2><div id="tgGroups"></div>
+  <div class="tt-form gr-gap"><label><span data-en="Group subject">مادة المجموعة</span><select id="tgSubject"></select></label></div>
+  <div class="tt-toolbar gr-gap"><button class="tt-btn is-primary" type="button" id="tgNew" data-en="Link a group">ربط مجموعة</button></div><div id="tgCode" role="status"></div></section>
+<section class="tt-panel" aria-labelledby="tgFT"><h2 class="tt-h2" id="tgFT" data-en="Files that need details">ملفات تحتاج إكمالاً</h2><p class="tt-sub" data-en="The bot could not tell the subject or number, or could not save them.">لم يعرف البوت مادتها أو رقمها، أو تعذّر حفظها.</p><div id="tgFiles"></div></section>
+<section class="tt-panel" aria-labelledby="tgAT"><h2 class="tt-h2" id="tgAT" data-en="Your Telegram account">حسابك في تلغرام</h2><p class="tt-sub" data-en="Link it to answer questions about files and to send PDFs straight to the bot.">اربطه لتصلك أسئلة الملفات، ولترسل ملفات PDF إلى البوت مباشرة.</p><div id="tgAcc"></div><div id="tgAccCode" role="status"></div></section>
+</div></div>
+<dialog class="tt-dialog" id="gaDlg" aria-labelledby="gaDlgT"><div class="tt-dlg"><h3 id="gaDlgT" dir="auto"></h3><p id="gaDlgP" dir="auto"></p><div class="tt-actions"><button class="tt-btn" type="button" id="gaDlgNo" data-en="Cancel">إلغاء</button><button class="tt-btn is-primary" type="button" id="gaDlgYes"></button></div></div></dialog>
+<div class="tt-toast" id="gaToast" role="status" aria-live="polite"></div>
+</main>
+  <footer class="footer"><div class="container footer-inner"><a class="brand" href="platform.html"><img class="brand-mark" src="assets/logo.png" width="36" height="36" alt=""><span>دفعتنا</span></a><nav class="footer-links" aria-label="روابط التذييل"><a href="platform.html#semesters">المواد</a><a href="workspace.html?view=tools">أدوات الدراسة</a><a href="timetable.html">الجدول الأسبوعي</a><a href="exams.html">الامتحانات</a></nav></div></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/page-lite.js?v=1"></script>
+  <script src="js/i18n.js?v=nf1"></script>
+  <script src="js/app.js?v=nf1"></script>
+  <script src="js/auth.js?v=nf1"></script>
+  <script src="js/nav.js?v=mr1"></script>
+  <script src="js/quick.js?v=nf1"></script>
+  <script src="js/grades-common.js?v=nf1"></script>
+  <script src="js/telegram-admin.js?v=nf1"></script>
+  <script src="js/mobile-v1.js?v=nf1"></script>
+</body>
+</html>

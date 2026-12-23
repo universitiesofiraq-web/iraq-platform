@@ -1,6 +1,6 @@
 /* js/ai-guide.js — «المرشد الذكي»: نافذة منبثقة داخل صفحة القسم (بلا صفحة جديدة).
    يكلّم /api/study-assistant/* بكوكي الجلسة فقط (same-origin)، ولا يرسل أي هوية من المتصفح.
-   يُفتح بأي عنصر عليه data-open-guide. كل نص يُبنى بـ textContent (لا innerHTML). */
+   العنصر الذي عليه data-open-guide يفتح assistant.html؛ والنافذة يفتحها القارئ وحده عبر IQGuide.open. كل نص يُبنى بـ textContent (لا innerHTML). */
 (function () {
   "use strict";
   var API = "/api/study-assistant/";
@@ -306,7 +306,7 @@
     var head = el("div", "ag-head"), ht = el("div", "ag-ht");
     var t = el("strong", "ag-title", "✨ المرشد الذكي"); t.id = "agTitle"; ht.appendChild(t);
     whoEl = el("small", "ag-who", "…"); ht.appendChild(whoEl); head.appendChild(ht);
-    var full = el("a", "ag-tool", "فتح كاملاً"); full.href = "study-assistant.html"; full.title = "فتح الصفحة الكاملة (دليل القسم وإضافة الملاحظات)"; head.appendChild(full);
+    var full = el("a", "ag-tool", "فتح كاملاً"); full.href = "assistant.html"; full.title = "فتح صفحة المساعد الذكي"; head.appendChild(full);
     var clr = el("button", "ag-tool", "مسح"); clr.type = "button"; clr.title = "مسح المحادثة"; clr.addEventListener("click", function () { st.hist = []; saveHist(); welcome(); setMode("ask"); }); head.appendChild(clr);
     var gb = el("button", "ag-tool", "درجاتي"); gb.type = "button"; gb.title = "سجّل درجاتك ليعرفها المرشد";
     gb.addEventListener("click", function () { toggleGrades(!st.gradesOpen); gb.textContent = st.gradesOpen ? "رجوع للمحادثة" : "درجاتي"; }); head.appendChild(gb);
@@ -385,8 +385,8 @@
 
   document.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target.closest("[data-open-guide]") : null;
-    if (t) open(e);
+    if (t) { e.preventDefault(); location.href = "assistant.html"; } // مدخل واحد: صفحة المساعد. النافذة بقيت احتياطاً داخل قارئ PDF (IQGuide.open)
   });
   window.IQGuide = { open: open, close: close, setContext: function (fn) { st.ctxFn = fn; if (st.built) { loadHist(); welcome(); setMode(st.mode); } } };
-  if (/[?&]guide=1\b/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { open(); }); else open(); }
+  if (/[?&]guide=1\b/.test(location.search)) location.replace("assistant.html");
 })();

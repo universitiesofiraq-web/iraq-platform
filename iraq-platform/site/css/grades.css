@@ -1,0 +1,50 @@
+/* css/grades.css — درجاتي الجامعية وإدارتها. يبني على مكوّن .tt في timetable.css ويضيف ما يخص الدرجات فقط. */
+.gr .tt-panel + .tt-panel { margin-top: var(--space-4); }
+.gr .tt-status:empty { display: none; }
+.gr-gap { margin-top: var(--space-4); }
+.gr-skel { margin-top: var(--space-4); min-height: 220px; }
+.gr-gate { text-align: center; padding: var(--space-6) var(--space-3); }
+.gr-gate h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+.gr-gate p { max-width: 48ch; margin: 0 auto var(--space-4); color: var(--tt-muted); }
+.gr-claim { display: grid; justify-items: start; gap: var(--space-3); max-width: 520px; margin-top: var(--space-5); }
+.gr-claim .tt-input { width: 100%; min-height: 48px; }
+.gr-claim label { font-weight: 600; }
+.gr-claim p, .gr-claim h2 { margin: 0; }
+
+.gr-who { margin: var(--space-4) 0 0; color: var(--tt-muted); font-size: var(--text-sm); }
+.gr-who bdi { color: var(--tt-ink); font-weight: 700; }
+.gr-card { margin-top: var(--space-4); border: 1px solid var(--tt-surface-line); border-radius: var(--radius-md); overflow: hidden; }
+.gr-card header { padding: var(--space-3) var(--space-4); background: var(--tt-day-bg); border-bottom: 1px solid var(--tt-surface-line); }
+.gr-card h2 { margin: 0; font-size: var(--text-base); overflow-wrap: anywhere; }
+.gr-card header small, .gr-foot small { display: block; color: var(--tt-muted); }
+.gr-card table { width: 100%; border-collapse: collapse; }
+.gr-card th { padding: var(--space-2) var(--space-4); color: var(--tt-muted); font-size: var(--text-xs); font-weight: 600; text-align: start; }
+.gr-card td { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--tt-surface-line); overflow-wrap: anywhere; }
+.gr-card th:last-child, .gr-card td:last-child { width: 1%; min-width: 5em; text-align: end; font-variant-numeric: tabular-nums; }
+.gr-card td:last-child { font-weight: 700; }
+.gr-foot { margin: 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--tt-surface-line); font-size: var(--text-sm); }
+.gr-foot strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.gr-top { border-top: 1px solid var(--tt-surface-line); }
+.gr-top summary { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.gr-top ol { margin: 0; padding: 0 var(--space-4) var(--space-3); list-style: none; }
+.gr-top li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.gr-top li.is-me { background: var(--tt-pill-bg); color: var(--tt-pill-ink); font-weight: 700; }
+.gr-name { overflow-wrap: anywhere; }
+
+.gr-map { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gr-paste { width: 100%; margin-top: var(--space-3); }
+.gr .gr-prev { min-width: 0; }
+.gr-prev td { padding: var(--space-2); overflow-wrap: anywhere; }
+.gr-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--tt-surface-line); border-radius: var(--radius-md); }
+.gr-item > div:first-child { flex: 1 1 240px; min-width: 0; }
+.gr-item strong { overflow-wrap: anywhere; }
+.gr-item small { display: block; color: var(--tt-muted); overflow-wrap: anywhere; }
+.gr-item .tt-row-acts { flex: none; max-width: 100%; }
+.gr-badge { display: inline-block; margin-inline-start: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--tt-day-bg); color: var(--tt-muted); font-size: var(--text-xs); font-weight: 600; }
+.gr-badge.is-on { background: var(--tt-green-bg); color: var(--tt-green-ico); }
+.gr-badge.is-warn { background: var(--tt-move-bg); color: var(--tt-move); }
+@media (max-width: 720px) { .gr-map { grid-template-columns: 1fr 1fr; } }
+.gr-code { display: block; width: max-content; max-width: 100%; margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--tt-day-bg); overflow-wrap: anywhere; user-select: all; }
+.gr-file { align-items: stretch; flex-direction: column; }
+.gr-file > div:first-child { flex: none; }
+.gr-item .gr-bad { color: var(--tt-cancel); }

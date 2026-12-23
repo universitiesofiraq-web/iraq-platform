@@ -1,5 +1,6 @@
 /* js/upload-link.js — الرأس المشترك لصفحات iq.css:
    - يُظهر روابط «رفع ملف» (data-upload-link، مخفية افتراضياً) لمن يملك صلاحية الرفع فقط.
+   - يضيف رابط «حسابي» إلى الملف الشخصي لمن سجّل الدخول.
    - يحوّل زر «دخول» إلى «منصتي» لمن سجّل الدخول (قسمه المحفوظ، وإلا صفحة التسجيل). */
 (function () {
   "use strict";
@@ -26,6 +27,13 @@
       var notes = document.querySelectorAll("[data-guest-note]");
       for (var k = 0; k < notes.length; k++) notes[k].hidden = true;
       for (var j = 0; j < login.length; j++) { login[j].textContent = "منصتي"; login[j].href = home(); }
+      var nav = document.querySelector(".iq-top nav");
+      if (nav && !nav.querySelector("[data-account]")) {
+        var acc = document.createElement("a"), lang = document.documentElement.lang;
+        acc.href = "profile.html"; acc.setAttribute("data-account", ""); acc.textContent = lang === "en" ? "Profile" : "حسابي";
+        nav.insertBefore(acc, login.length ? login[0] : null);
+      }
+      if (!window.IqActivity) { var act = document.createElement("script"); act.src = "js/activity.js?v=1"; document.head.appendChild(act); }
       if (!canUpload(u)) return;
       for (var i = 0; i < links.length; i++) links[i].hidden = false;
     })

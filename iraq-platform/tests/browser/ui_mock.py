@@ -83,7 +83,7 @@ S = "student"
 PAGES = [("guest", "index.html"), ("guest", "login.html"), ("guest", "catalog.html"), ("guest", "privacy.html"), ("guest", "terms.html"),
   (S, "join.html"), (S, "join.html?change=1"), (S, "catalog.html"), (S, "dept.html?id=41"), (S, "stage.html?dept=41&n=2"), (S, "subject.html?id=5"),
   (S, "platform.html?dept=41&stage=2"), (S, "semester.html?id=11&dept=41&stage=2"), (S, "course.html?id=s5&dept=41&stage=2"),
-  (S, "group-chat.html"), (S, "dm.html"), (S, "study-assistant.html"), (S, "study.html"),
+  (S, "group-chat.html"), (S, "dm.html"), (S, "assistant.html"), (S, "study.html"),
   ("stagerep", "contribute.html"), ("stagerep", "upload.html"), ("stagerep", "admin.html"), ("stagerep", "invites.html"), ("stagerep", "group-chat-admin.html"), ("stagerep", "representatives.html"),
   ("admin", "admin.html"), ("admin", "admin-tools.html"), ("admin", "upload-center.html"), ("admin", "manage.html"), ("admin", "team.html"), ("admin", "announce.html"),
   ("admin", "activation-requests.html"), ("admin", "fix-departments.html"), ("admin", "invites.html"), ("admin", "representatives.html")]

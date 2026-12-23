@@ -1,3 +1,6 @@
+import { plain, mediaIdOf, split, dropPhoto } from "./msgcore.js";
+import { removeRoomMessage } from "./group_chat.js";
+
 const PAGE_SIZE = 25;
 const lists = {
   requests: `SELECT r.user_id AS id, u.name, u.email, r.requested_at,
@@ -8,14 +11,15 @@ const lists = {
   members: `SELECT m.user_id AS id, u.name, u.email, m.joined_at
     FROM chat_members m JOIN users u ON u.id=m.user_id
     WHERE m.group_id=? AND m.user_id>? ORDER BY m.user_id`,
-  reports: `SELECT r.id, r.reason, r.created_at, m.body, m.deleted_at, u.name AS sender
+  reports: `SELECT r.id, r.reason, r.created_at, r.message_id, m.deleted_at, u.name AS sender,
+      COALESCE(NULLIF(m.body,''), (SELECT a.body FROM chat_message_archive a WHERE a.message_id=m.id ORDER BY a.id DESC LIMIT 1), '') AS body
     FROM chat_reports r JOIN chat_messages m ON m.id=r.message_id
     JOIN users u ON u.id=m.sender_id LEFT JOIN chat_report_reviews v ON v.report_id=r.id
     WHERE m.group_id=? AND r.id>? AND v.report_id IS NULL ORDER BY r.id`
 };
 
 export async function manageGroupChat(req, url, db, user, canManageStage, tools) {
-  const { json, fail, idOf, bodyOf, secret, now } = tools;
+  const { json, fail, idOf, bodyOf, secret, now, env } = tools;
   if (req.method === "GET" && !url.searchParams.has("room_id")) {
     const stageId = idOf(url.searchParams.get("stage_id"));
     if (!stageId) return fail("bad_request", 400);
@@ -40,6 +44,8 @@ export async function manageGroupChat(req, url, db, user, canManageStage, tools)
     if (!Object.hasOwn(lists, kind) || after === null) return fail("bad_request", 400);
     const { results = [] } = await db.prepare(lists[kind] + " LIMIT ?").bind(groupId, after, PAGE_SIZE + 1).all();
     const items = results.slice(0, PAGE_SIZE);
+    // النص المقروء والملف بدل السطور الداخلية؛ النص المحذوف يأتي من الأرشيف ليُراجَع البلاغ
+    if (kind === "reports") for (const x of items) { x.media = mediaIdOf(x.body); x.voice = !!split(x.body).voice; x.body = plain(x.body); }
     return json({ ok: true, items, next: results.length > PAGE_SIZE ? items.at(-1).id : null });
   }
   const action = body.action;
@@ -76,16 +82,16 @@ export async function manageGroupChat(req, url, db, user, canManageStage, tools)
     ]);
     if (!result.meta.changes) return fail("request_unavailable", 409);
   } else if (action === "dismiss" || action === "remove") {
-    const statements = [];
-    if (action === "remove") statements.push(db.prepare(`UPDATE chat_messages
-      SET body='',deleted_at=?,pinned_at=NULL,pinned_by=NULL WHERE group_id=? AND deleted_at IS NULL AND id=(
-        SELECT r.message_id FROM chat_reports r WHERE r.id=?
-        AND NOT EXISTS (SELECT 1 FROM chat_report_reviews v WHERE v.report_id=r.id))`).bind(now, groupId, target));
-    statements.push(db.prepare(`INSERT OR IGNORE INTO chat_report_reviews(report_id,decision,reviewed_by,reviewed_at)
-      SELECT r.id,?,?,? FROM chat_reports r JOIN chat_messages m ON m.id=r.message_id
-      WHERE r.id=? AND m.group_id=?`).bind(action, user.id, now, target, groupId));
-    const results = await db.batch(statements);
-    if (!results.at(-1).meta.changes) return fail("request_unavailable", 409);
+    const rep = await db.prepare(`SELECT r.message_id, m.deleted_at FROM chat_reports r JOIN chat_messages m ON m.id=r.message_id
+      LEFT JOIN chat_report_reviews v ON v.report_id=r.id WHERE r.id=? AND m.group_id=? AND v.report_id IS NULL`).bind(target, groupId).first();
+    if (!rep) return fail("request_unavailable", 409);
+    if (action === "remove" && !rep.deleted_at) await removeRoomMessage(env, rep.message_id, groupId, now, false);
+    const done = await db.prepare("INSERT OR IGNORE INTO chat_report_reviews(report_id,decision,reviewed_by,reviewed_at) VALUES(?,?,?,?)").bind(target, action, user.id, now).run();
+    if (!done.meta.changes) return fail("request_unavailable", 409);
+    if (rep.deleted_at && !(await db.prepare("SELECT 1 AS x FROM chat_reports r LEFT JOIN chat_report_reviews v ON v.report_id=r.id WHERE r.message_id=? AND v.report_id IS NULL LIMIT 1").bind(rep.message_id).first())) { // آخر بلاغ: لا حاجة للملف المحتجز
+      const arc = await db.prepare("SELECT body FROM chat_message_archive WHERE message_id=? ORDER BY id DESC LIMIT 1").bind(rep.message_id).first();
+      await dropPhoto(env, mediaIdOf(arc ? arc.body : ""));
+    }
   } else {
     return fail("bad_request", 400);
   }

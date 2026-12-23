@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
+  <meta name="robots" content="noindex, nofollow">
+  <title>إدارة الدرجات | دفعتنا</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/favicon-48.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#0A1C4E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="دفعتنا">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=if6">
+  <link rel="stylesheet" href="css/timetable.css?v=1">
+  <link rel="stylesheet" href="css/grades.css?v=1">
+  <link rel="stylesheet" href="css/dfa.css?v=8">
+  <script>
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
+  </script>
+</head>
+<body class="tt-body">
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <aside class="sidebar" id="sidebar" aria-label="القائمة الجانبية"></aside>
+  <div class="scrim" id="scrim"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar"></button>
+      <button class="search-pill" id="searchBtn" type="button" aria-label="بحث"><span>ابحث عن مادة أو أستاذ أو محاضرة</span></button>
+      <div class="header-actions">
+        <a class="icon-btn" id="favLink" href="platform.html#favorites" aria-label="المفضلة"></a>
+        <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
+          <option value="ar" lang="ar">عربي</option>
+          <option value="en" lang="en">English</option>
+        </select>
+        <button class="icon-btn" id="themeBtn" type="button"></button>
+      </div>
+    </div>
+  </header>
+
+<main id="main" class="container tt tt-page tt-admin gr" data-i18n-skip>
+<nav class="breadcrumb" aria-label="مسار التنقل"><ol><li><a href="platform.html" data-en="Home">الرئيسية</a></li><li><a href="admin.html" data-en="Admin">مركز الإدارة</a></li><li><span aria-current="page" data-en="Manage grades">إدارة الدرجات</span></li></ol></nav>
+<div class="tt-panel tt-gate" id="gaGate" role="status"><span class="tt-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><h2 id="gaGateT">…</h2><p id="gaGateP"></p><a class="tt-btn is-primary" id="gaGateA" hidden></a></div>
+<div class="tt-panel tt-pick" id="gaPick" hidden><label class="tt-field" id="gaFindWrap" hidden><span data-en="Find a department or college">ابحث عن قسم أو كلية</span><input class="tt-input" id="gaFind" type="search" maxlength="60" dir="auto" autocomplete="off"></label><label class="tt-field"><span data-en="Department and stage">القسم والمرحلة</span><select class="tt-input" id="gaStage"></select></label><p class="tt-sub" id="gaPickMsg" role="status"></p></div>
+<div id="gaApp" hidden>
+<section class="tt-panel" aria-labelledby="gaTitle">
+  <div class="tt-head"><div class="tt-title"><span class="tt-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.2c1.5 1.4 3.4 2.1 5.5 2.1s4-.7 5.5-2.1v-4.2"/><path d="M21.5 9.5v5"/></svg></span><div><h1 class="tt-h1" id="gaTitle" data-en="Manage grades">إدارة الدرجات</h1><p class="tt-sub" id="gaPlace"></p></div></div></div>
+  <div class="tt-stats" id="gaStats"></div>
+  <div id="gaAlerts"></div>
+</section>
+<section class="tt-panel" aria-labelledby="gaUpT">
+  <h2 class="tt-h2" id="gaUpT" data-en="Upload a grade sheet">رفع كشف درجات</h2><p class="tt-sub" data-en="Copy the table from Excel with its header row and paste it here, or export it as CSV and choose the file. It is saved as a draft students cannot see until you publish it. University numbers are not stored.">انسخ الجدول من Excel مع صف العناوين والصقه هنا، أو صدّره بصيغة CSV واختر الملف. يُحفظ مسودةً لا يراها الطلاب حتى تنشرها، ولا تُحفظ الأرقام الجامعية.</p>
+  <div class="tt-form gr-gap"><label><span data-en="Sheet title">عنوان الكشف</span><input id="gaName" maxlength="80" dir="auto" autocomplete="off"></label><label><span data-en="Semester">الكورس</span><select id="gaTerm"></select></label></div>
+  <label class="tt-drop gr-gap"><input type="file" id="gaFile" accept=".csv,.tsv,.txt,text/csv,text/plain"><strong data-en="Choose a CSV file">اختر ملف CSV</strong><small data-en="or paste the table in the box below">أو الصق الجدول في المربع أدناه</small></label>
+  <textarea class="tt-paste gr-paste" id="gaPaste" dir="auto" spellcheck="false" autocomplete="off" aria-label="الصق جدول الدرجات هنا" data-en-label="Paste the grades table here"></textarea>
+  <div id="gaMap" class="gr-gap" hidden>
+    <div class="tt-form gr-map"><label><span data-en="University number">الرقم الجامعي</span><select data-col="identifier"></select></label><label><span data-en="Student name">اسم الطالب</span><select data-col="name"></select></label><label><span data-en="Subject">المادة</span><select data-col="course"></select></label><label><span data-en="Grade">الدرجة</span><select data-col="grade"></select></label></div>
+    <div class="tt-stats" id="gaPrevStats"></div><div id="gaIssues"></div>
+    <div class="tt-imp-wrap"><table class="tt-imp gr-prev"><thead><tr><th data-en="Number">الرقم</th><th data-en="Student name">اسم الطالب</th><th data-en="Subject">المادة</th><th data-en="Grade">الدرجة</th></tr></thead><tbody id="gaPrev"></tbody></table></div>
+    <div class="tt-toolbar gr-gap"><button class="tt-btn is-primary" type="button" id="gaSend" data-en="Save as draft">حفظ كمسودة</button><button class="tt-btn" type="button" id="gaClear" data-en="Clear">مسح</button></div>
+  </div>
+  <p class="tt-status" id="gaMsg" role="status"></p>
+  <div class="tt-toolbar"><button class="tt-btn" type="button" id="gaRoster" data-en="Download the stage list (CSV)">تنزيل قائمة طلاب المرحلة (CSV)</button></div><p class="tt-sub" data-en="A linked student gets a code (such as D12) you can use instead of the university number in later sheets.">من ربط حسابه يظهر له رمز (مثل D12) يغني عن الرقم الجامعي في الكشوف القادمة.</p>
+</section>
+<section class="tt-panel" aria-labelledby="gaShT"><h2 class="tt-h2" id="gaShT" data-en="Grade sheets">كشوف المرحلة</h2><div id="gaSheets"></div></section>
+<section class="tt-panel" aria-labelledby="gaPT"><h2 class="tt-h2" id="gaPT" data-en="Students and link status">الطلاب وحالة الربط</h2><label class="tt-field gr-gap"><span data-en="Search by name">بحث بالاسم</span><input class="tt-input" id="gaSearch" type="search" dir="auto" autocomplete="off"></label><div id="gaPeople"></div></section>
+</div>
+<dialog class="tt-dialog" id="gaDlg" aria-labelledby="gaDlgT"><div class="tt-dlg"><h3 id="gaDlgT" dir="auto"></h3><p id="gaDlgP" dir="auto"></p><div class="tt-actions"><button class="tt-btn" type="button" id="gaDlgNo" data-en="Cancel">إلغاء</button><button class="tt-btn is-primary" type="button" id="gaDlgYes"></button></div></div></dialog>
+<div class="tt-toast" id="gaToast" role="status" aria-live="polite"></div>
+</main>
+  <footer class="footer"><div class="container footer-inner"><a class="brand" href="platform.html"><img class="brand-mark" src="assets/logo.png" width="36" height="36" alt=""><span>دفعتنا</span></a><nav class="footer-links" aria-label="روابط التذييل"><a href="platform.html#semesters">المواد</a><a href="workspace.html?view=tools">أدوات الدراسة</a><a href="timetable.html">الجدول الأسبوعي</a><a href="exams.html">الامتحانات</a></nav></div></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/page-lite.js?v=1"></script>
+  <script src="js/i18n.js?v=nf1"></script>
+  <script src="js/app.js?v=nf1"></script>
+  <script src="js/auth.js?v=nf1"></script>
+  <script src="js/nav.js?v=mr1"></script>
+  <script src="js/quick.js?v=nf1"></script>
+  <script src="js/grades-common.js?v=nf1"></script>
+  <script src="js/grades-parse.js?v=1"></script>
+  <script src="js/grades-admin.js?v=nf1"></script>
+  <script src="js/mobile-v1.js?v=nf1"></script>
+</body>
+</html>

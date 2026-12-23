@@ -2,14 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1"><script src="js/theme.js?v=5"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
   <meta name="robots" content="noindex, nofollow">
   <title>رفع المحاضرات | دفعتنا</title>
   <link rel="icon" type="image/png" href="assets/favicon-48.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="theme-color" content="#0A1C4E">
-  <link rel="stylesheet" href="css/style.css?v=ds3">
-  <link rel="stylesheet" href="css/upload.css?v=p3-23"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
+  <link rel="stylesheet" href="css/upload.css?v=p4-1"><link rel="stylesheet" href="css/subject-tools.css?v=1"><link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
   </script>
 </head>
@@ -21,8 +21,13 @@
   <header class="iq-top"><a class="iq-brand" href="index.html"><img class="dfa-mark" src="assets/brand.svg" width="32" height="32" alt=""><span>دفعتنا</span></a><nav><a href="admin.html">الإدارة</a><a class="iq-login" href="login.html">حسابي</a></nav></header>
 
   <main class="container up-main" id="main">
-    <h1 class="up-title">رفع المحاضرات</h1>
-    <p class="up-lead">هذه الصفحة للمشرفين فقط. أدخل الرمز الخاص بك لتبدأ.</p>
+    <div class="up-hero">
+      <div>
+        <h1 class="up-title">إدارة المحاضرات والمواد</h1>
+        <p class="up-lead" id="lead">هذه الصفحة لفريق القسم.</p>
+      </div>
+      <svg class="up-hero-ico" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h20l10 10v38H18z"/><path d="M38 8v10h10"/><path d="M33 46V30M26 36l7-7 7 7"/></g></svg>
+    </div>
 
     <section class="card up-card" id="loginCard" aria-label="الدخول">
       <form id="loginForm" autocomplete="off">
@@ -36,28 +41,29 @@
     </section>
 
     <div id="appArea" hidden>
-      <section class="card up-card" aria-label="المادة">
+      <section class="up-bar" aria-label="المادة">
         <div class="up-who">
           <p id="who"></p>
           <button class="btn btn-secondary btn-sm" type="button" id="logout">خروج</button>
         </div>
-
-        <label class="up-label" for="course">المادة</label>
-        <select class="field" id="course"></select>
+        <label class="up-label" for="course">المادة التي تعمل عليها</label>
+        <select class="field up-course" id="course"></select>
         <p class="up-hint up-ltr" id="courseEn"></p>
         <div id="board" class="up-board" aria-live="polite"></div>
-
-        <details class="up-overview">
-          <summary>كل المواد وما رُفع لها</summary>
-          <div id="overview"></div>
-        </details>
       </section>
 
-      <section class="card up-card" aria-label="رفع ملفات">
-        <h2 class="up-sub">رفع ملفات PDF</h2>
-        <p class="up-hint">اختر ملفاً واحداً أو عدة ملفات للمادة المختارة أعلاه. تُقترح الأرقام والأسماء من اسم الملف وتستطيع تعديلها.</p>
+      <div class="up-tabs" role="tablist" aria-label="الأقسام">
+        <button class="up-tab" type="button" role="tab" id="tab-file" aria-controls="pane-file" aria-selected="true">رفع ملفات</button>
+        <button class="up-tab" type="button" role="tab" id="tab-link" aria-controls="pane-link" aria-selected="false" tabindex="-1">إضافة رابط</button>
+        <button class="up-tab" type="button" role="tab" id="tab-list" aria-controls="pane-list" aria-selected="false" tabindex="-1">ما رُفع<span class="up-count" id="pendingCount" hidden></span></button>
+        <button class="up-tab" type="button" role="tab" id="tab-subjects" aria-controls="pane-subjects" aria-selected="false" tabindex="-1">المواد</button>
+      </div>
+
+      <section class="card up-card up-pane" id="pane-file" role="tabpanel" aria-labelledby="tab-file">
+        <p class="up-hint">اختر ملفاً أو عدة ملفات للمادة أعلاه. يُقترح الرقم والاسم من اسم الملف وتستطيع تعديلهما.</p>
 
         <label class="up-drop" id="drop" for="file">
+          <svg class="up-drop-ico" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 32a8 8 0 0 1-1-15.9A11 11 0 0 1 34 13a9 9 0 0 1 2 18"/><path d="M24 40V24M18 30l6-6 6 6"/></g></svg>
           <strong>اضغط لاختيار ملفات PDF أو اسحبها إلى هنا</strong>
           <span>كل ملف حتى 20 ميغا</span>
         </label>
@@ -95,8 +101,7 @@
         </div>
       </section>
 
-      <section class="card up-card" aria-label="إضافة رابط">
-        <h2 class="up-sub">إضافة رابط أو اختبار تفاعلي</h2>
+      <section class="card up-card up-pane" id="pane-link" role="tabpanel" aria-labelledby="tab-link" hidden>
         <p class="up-hint">لاختبار موجود على موقع آخر، أو أسئلة سنوات سابقة، أو أي مصدر على الإنترنت. للمادة المختارة أعلاه.</p>
         <form class="up-form" id="linkForm" autocomplete="off" novalidate>
           <div class="up-grid">
@@ -138,8 +143,7 @@
         </form>
       </section>
 
-      <section class="card up-card" aria-label="المرفوعات">
-        <h2 class="up-sub">ما رُفع من الموقع</h2>
+      <section class="card up-card up-pane" id="pane-list" role="tabpanel" aria-labelledby="tab-list" hidden>
         <div class="up-filters">
           <div>
             <label class="up-label" for="filterBy">المساعد</label>
@@ -158,19 +162,29 @@
             <input type="checkbox" id="filterCourse">
             <span>المادة المختارة فقط</span>
           </label>
+          <label class="up-check up-filter-check">
+            <input type="checkbox" id="filterPending">
+            <span>بانتظار المراجعة</span>
+          </label>
         </div>
         <div id="list"></div>
+      </section>
+
+      <section class="card up-card up-pane" id="pane-subjects" role="tabpanel" aria-labelledby="tab-subjects" hidden>
+        <p class="up-hint">اضغط اسم المادة لاختيارها للرفع. «إخفاء» يبعدها عن الطلاب وتبقى ملفاتها.</p>
+        <div id="overview"></div>
       </section>
     </div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/courses.js?v=p3-26"></script>
-  <script src="js/boot.js?v=1"></script>
+  <script src="data/courses.js?v=if6"></script>
+  <script src="js/boot.js?v=2"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
-  <script type="text/iq-defer" src="js/app.js?v=ui2"></script>
+  <script type="text/iq-defer" src="js/app.js?v=nf1"></script>
   <script type="text/iq-defer" src="js/upload-names.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/upload.js?v=p3-23"></script>
+  <script type="text/iq-defer" src="js/subject-tools.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/upload.js?v=p4-1"></script>
 </body>
 </html>

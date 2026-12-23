@@ -563,3 +563,43 @@ export async function handle(req, deps) {
     return fail("server", 500);
   }
 }
+
+/* ---------- للوحدات الأخرى (بوت تلغرام، أدوات المواد): المستدعي يفحص الصلاحية ويحدد الحالة ---------- */
+
+/* يحفظ PDF كاملاً عبر الفحص والقطع والقائمة نفسها. يعيد { entry } أو { error } */
+export async function importPdf(deps, { bytes, courseId, number, type, title, label, filename, by, userId, status }) {
+  title = number > 0 ? cleanText(title, 200) : "";
+  if (!COURSE_RE.test(courseId) || !TYPES.includes(type) || !Number.isInteger(number) || number < 0 || number > 999 || !shapeOk(type, number, title)) return { error: "bad_request" };
+  if (!bytes.length) return { error: "bad_request" };
+  if (bytes.length > LIMITS.file) return { error: "too_big" };
+  if (!checkPdf(bytes).ok) return { error: "not_pdf" };
+  const id = crypto.randomUUID(), prefix = chunkPrefix(id, { userId }, courseId), chunks = Math.ceil(bytes.length / LIMITS.chunk);
+  try {
+    for (let i = 0; i < chunks; i++) {
+      const part = bytes.slice(i * LIMITS.chunk, (i + 1) * LIMITS.chunk);
+      await deps.store.set(chunkKey(prefix, i), part.buffer, { metadata: { size: part.length } });
+    }
+    const entry = { id, kind: "file", type, courseId, number, title, label: cleanText(label, 120), filename: cleanFilename(filename), size: bytes.length, chunks,
+      added: today(deps.now()), at: new Date(deps.now()).toISOString(), by: cleanText(by, 80), status: status === "approved" ? "approved" : "pending", uploadedBy: userId, chunkPrefix: prefix };
+    await updateManifest(deps, (list) => list.concat([entry]));
+    return { entry };
+  } catch (e) {
+    await dropChunks(deps, prefix, chunks).catch(() => {});
+    throw e;
+  }
+}
+
+/* يعدّل عنصراً في القائمة ويعيده، أو null إن لم يوجد */
+export async function patchEntry(deps, id, patch) {
+  let out = null;
+  await updateManifest(deps, (list) => list.map((e) => (e.id === id ? (out = { ...e, ...patch }) : e)));
+  return out;
+}
+
+/* يحذف العناصر التي يختارها pick وقطع ملفاتها. max يحد الكتابات في الطلب الواحد؛ يعيد { removed, left } */
+export async function dropEntries(deps, pick, max = 10) {
+  const all = (await readManifest(deps)).filter(pick), batch = all.slice(0, max), ids = new Set(batch.map((e) => e.id));
+  if (batch.length) await updateManifest(deps, (list) => list.filter((e) => !ids.has(e.id)));
+  for (const e of batch) if (e.kind !== "link") await dropChunks(deps, entryPrefix(e), e.chunks);
+  return { removed: batch.length, left: all.length - batch.length };
+}

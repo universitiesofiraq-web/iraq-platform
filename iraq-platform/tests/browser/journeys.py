@@ -99,7 +99,7 @@ with sync_playwright() as p:
     c.close()
 
     # 8) الدردشة والمساعد والدوري
-    for page in ("group-chat.html", "study-assistant.html", "league.html"):
+    for page in ("group-chat.html", "assistant.html", "league.html"):
         c, pg, errs = ctx(b, "student")
         pg.goto(BASE + page); pg.wait_for_timeout(900)
         ck("%s: loads without errors, no h-scroll" % page, not errs and pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))

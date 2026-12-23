@@ -34,7 +34,9 @@
   }
   function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
 
+  var PRIVATE = /^notebook:|(?:^|\/)api\/mine\//.test(src);   // دفتر أو ملف خاص: لا يُفهرس نصه ولا يغادر الجهاز إلا بسؤال من صاحبه
   function indexOnce() {
+    if (PRIVATE) return;
     var key = "iq.sa.idx." + doc, last = 0;
     try { last = Number(localStorage.getItem(key)) || 0; } catch (e) { /* لا شيء */ }
     if (Date.now() - last < 864e5) return;
@@ -70,7 +72,7 @@
     IQGuide.setContext(function () {
       return {
         documentId: doc, dock: true, page: currentPage, onCite: cite,
-        title: decodeURIComponent(fileUrl.split("/").pop() || "").replace(/\.pdf$/i, "").slice(0, 40),
+        title: (PRIVATE && window.MedixaStudio && MedixaStudio.tabs ? MedixaStudio.tabs.titleFor(src) : decodeURIComponent(fileUrl.split("/").pop() || "").replace(/\.pdf$/i, "")).slice(0, 40),
         selection: function () { return lastSel; }, clearSelection: function () { lastSel = ""; },
         chips: [
           { t: "💡 اشرح هذه الصفحة", q: "اشرح لي النص المحدد إن وُجد، وإلا اشرح الصفحة الحالية ببساطة وبالتفصيل", page: true },
@@ -81,7 +83,7 @@
       };
     });
     var fab = document.createElement("button"); fab.type = "button"; fab.className = "sab-fab"; fab.textContent = "🤖 المرشد الذكي";
-    fab.addEventListener("click", function () { IQGuide.open(); });
+    fab.addEventListener("click", function () { var P = window.MedixaStudio && MedixaStudio.assistant; if (P) P.open(); else IQGuide.open(); });
     document.body.appendChild(fab);
     return true;
   }

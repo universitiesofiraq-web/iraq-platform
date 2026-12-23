@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
+  <title>إدارة الجدول | دفعتنا</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/favicon-48.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#0A1C4E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="دفعتنا">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=if6">
+  <link rel="stylesheet" href="css/timetable.css?v=1">
+  <link rel="stylesheet" href="css/dfa.css?v=8">
+  <script>
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
+  </script>
+</head>
+<body class="tt-body">
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <aside class="sidebar" id="sidebar" aria-label="القائمة الجانبية"></aside>
+  <div class="scrim" id="scrim"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar"></button>
+      <button class="search-pill" id="searchBtn" type="button" aria-label="بحث"><span>ابحث عن مادة أو أستاذ أو محاضرة</span></button>
+      <div class="header-actions">
+        <a class="icon-btn" id="favLink" href="platform.html#favorites" aria-label="المفضلة"></a>
+        <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
+          <option value="ar" lang="ar">عربي</option>
+          <option value="en" lang="en">English</option>
+        </select>
+        <button class="icon-btn" id="themeBtn" type="button"></button>
+      </div>
+    </div>
+  </header>
+
+<main id="main" class="container tt tt-page tt-admin">
+<nav class="breadcrumb" aria-label="مسار التنقل"><ol><li><a href="platform.html">الرئيسية</a></li><li><a href="timetable.html">الجدول الأسبوعي</a></li><li><span aria-current="page">إدارة الجدول</span></li></ol></nav>
+<div class="tt-panel tt-gate" id="ttGate" hidden><span class="tt-tile" data-tt-ico="lock"></span><h2>هذه الصفحة للممثلين والمشرفين فقط</h2><p id="ttGateMsg">سجّل الدخول بحساب ممثل المرحلة أو القسم لإدارة الجدول.</p><a class="tt-btn is-primary" id="ttGateLink" href="login.html?next=timetable-admin.html">تسجيل الدخول</a></div>
+<div class="tt-panel tt-pick" id="ttPick" hidden><label class="tt-field" id="ttFindWrap">ابحث عن قسم<input class="tt-input" id="ttFind" type="search" maxlength="60" dir="auto" autocomplete="off"></label><label class="tt-field">المرحلة<select class="tt-input" id="ttSem"></select></label><p class="tt-sub" id="ttPickMsg" role="status"></p></div>
+<div id="ttApp" hidden>
+<section class="tt-panel" aria-labelledby="ttTitle">
+  <div class="tt-head"><div class="tt-title"><span class="tt-tile" data-tt-ico="calendar"></span><div><h1 class="tt-h1" id="ttTitle">إدارة الجدول الأسبوعي</h1><p class="tt-sub"><span>المسودات لا تظهر للطلاب حتى تُنشر</span></p></div></div>
+  <div class="tt-toolbar"><button class="tt-btn is-primary" id="ttAdd" type="button">إضافة محاضرة</button><button class="tt-btn" id="ttCopyWeek" type="button">نسخ هذا الأسبوع إلى القادم</button><button class="tt-btn" id="ttImportBtn" type="button">استيراد من ملف</button><button class="tt-btn" id="ttPublishAll" type="button" disabled>نشر كل المسودات</button><a class="tt-btn" href="timetable.html">عرض الطلاب</a></div></div>
+  <div class="tt-stats" id="ttStats"></div>
+  <div id="ttList" aria-live="polite"></div>
+</section>
+<section class="tt-panel" id="ttExcPanel" aria-labelledby="ttExcTitle"><h2 class="tt-h2" id="ttExcTitle">التعديلات على تواريخ محددة</h2><p class="tt-sub">إلغاء أو نقل محاضرة في يوم واحد دون تغيير بقية الأسابيع.</p><div id="ttExc"></div></section>
+<section class="tt-panel" id="ttImport" aria-labelledby="ttImpTitle" hidden>
+  <div class="tt-head"><div><h2 class="tt-h2" id="ttImpTitle">استيراد الجدول من ملف</h2><p class="tt-sub">PDF أو صورة للجدول. نستخرج المحاضرات، ثم تراجعها وتصححها قبل الاعتماد.</p></div><button class="tt-btn" id="ttImpClose" type="button">إغلاق</button></div>
+  <label class="tt-drop" id="ttDrop"><input type="file" id="ttFile" accept="application/pdf,image/png,image/jpeg,image/webp"><span data-tt-ico="calendar"></span><strong>اختر ملف الجدول أو اسحبه هنا</strong><small>PDF أو PNG أو JPG أو WEBP، حتى 8 ميغابايت</small></label>
+  <details class="tt-group"><summary>أو الصق نص الجدول</summary><textarea class="tt-paste" id="ttPaste" dir="auto" placeholder="مثال: الأحد 9:00-10:30 الدوائر الكهربائية | قانون أوم | د. أحمد | القاعة A"></textarea><button class="tt-btn" id="ttPasteGo" type="button">تحليل النص</button></details>
+  <p class="tt-status" id="ttImpStatus" role="status"></p>
+  <div id="ttPreview" hidden>
+    <div class="tt-imp-wrap"><table class="tt-imp"><thead><tr><th>اليوم</th><th>من</th><th>إلى</th><th>المادة</th><th>العنوان</th><th>الأستاذ</th><th>القاعة</th><th><span class="sr-only">حذف</span></th></tr></thead><tbody id="ttRows"></tbody></table></div>
+    <div id="ttImpIssues"></div>
+    <div class="tt-toolbar tt-group"><button class="tt-btn" id="ttRowAdd" type="button">إضافة صف</button><button class="tt-btn" id="ttCheck" type="button">فحص التعارض</button><label class="tt-check tt-field"><input type="checkbox" id="ttImpPublish"> <span>نشر مباشرة بعد الاعتماد</span></label><label class="tt-check tt-field" id="ttForceWrap" hidden><input type="checkbox" id="ttForce"> <span>اعتمد رغم التعارض</span></label><button class="tt-btn is-primary" id="ttApprove" type="button">اعتماد الجدول</button></div>
+  </div>
+</section>
+</div>
+<dialog class="tt-dialog" id="ttEdit" aria-labelledby="ttEditTitle"><form method="dialog" novalidate><h3 id="ttEditTitle">إضافة محاضرة</h3>
+  <div class="tt-form">
+    <label class="full">المادة<input name="subject" required maxlength="80" dir="auto" autocomplete="off"></label>
+    <label class="full">عنوان المحاضرة<input name="topic" maxlength="140" dir="auto" autocomplete="off"></label>
+    <label>الأستاذ<input name="lecturer" maxlength="60" dir="auto" autocomplete="off"></label>
+    <label>القاعة<input name="room" maxlength="40" dir="auto" autocomplete="off"></label>
+    <label>التكرار<select name="repeat"><option value="weekly">كل أسبوع</option><option value="once">مرة واحدة</option></select></label>
+    <label data-for="weekly">اليوم<select name="weekday"></select></label>
+    <label data-for="once" hidden>التاريخ<input name="date" type="date"></label>
+    <label>من الساعة<input name="start" type="time" required></label>
+    <label>إلى الساعة<input name="end" type="time" required></label>
+    <label data-for="weekly">يبدأ من (اختياري)<input name="from" type="date"></label>
+    <label data-for="weekly">ينتهي في (اختياري)<input name="to" type="date"></label>
+    <label class="full tt-check"><input type="checkbox" name="publish"> <span>منشورة للطلاب</span></label>
+  </div>
+  <div class="tt-msg" id="ttEditMsg"></div>
+  <div class="tt-actions"><button class="tt-btn" value="cancel" type="button" data-close>إلغاء</button><button class="tt-btn is-primary" type="submit" id="ttEditSave">حفظ</button></div>
+</form></dialog>
+<dialog class="tt-dialog" id="ttExcDlg" aria-labelledby="ttExcDlgTitle"><form method="dialog" novalidate><h3 id="ttExcDlgTitle">تعديل موعد واحد</h3><p class="tt-sub" id="ttExcFor" dir="auto"></p>
+  <div class="tt-form">
+    <label class="full">التاريخ<input name="date" type="date" required></label>
+    <label class="full">الإجراء<select name="action"><option value="cancel">إلغاء المحاضرة في هذا اليوم</option><option value="move">نقلها (موعد أو قاعة أخرى)</option></select></label>
+    <label data-for="move" hidden>التاريخ الجديد<input name="new_date" type="date"></label>
+    <label data-for="move" hidden>القاعة الجديدة<input name="new_room" maxlength="40" dir="auto"></label>
+    <label data-for="move" hidden>من الساعة<input name="new_start" type="time"></label>
+    <label data-for="move" hidden>إلى الساعة<input name="new_end" type="time"></label>
+    <label class="full">ملاحظة للطلاب (اختياري)<input name="note" maxlength="140" dir="auto"></label>
+  </div>
+  <div class="tt-msg" id="ttExcMsg"></div>
+  <div class="tt-actions"><button class="tt-btn" type="button" data-close>إلغاء</button><button class="tt-btn is-primary" type="submit">حفظ</button></div>
+</form></dialog>
+<dialog class="tt-dialog" id="ttConfirm" aria-labelledby="ttConfirmTitle"><div class="tt-dlg"><h3 id="ttConfirmTitle">تأكيد</h3><p id="ttConfirmMsg" dir="auto"></p><div class="tt-actions"><button class="tt-btn" type="button" data-close>إلغاء</button><button class="tt-btn is-danger" type="button" id="ttConfirmOk">حذف</button></div></div></dialog>
+<div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
+</main>
+  <footer class="footer"><div class="container footer-inner"><a class="brand" href="platform.html"><img class="brand-mark" src="assets/logo.png" width="36" height="36" alt=""><span>دفعتنا</span></a><nav class="footer-links" aria-label="روابط التذييل"><a href="platform.html#semesters">المواد</a><a href="workspace.html?view=tools">أدوات الدراسة</a><a href="timetable.html">الجدول الأسبوعي</a><a href="exams.html">الامتحانات</a></nav></div></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/page-lite.js?v=1"></script>
+  <script src="js/i18n.js?v=nf1"></script>
+  <script src="js/schedule-i18n.js?v=nf1"></script>
+  <script src="js/app.js?v=nf1"></script>
+  <script src="js/auth.js?v=nf1"></script>
+  <script src="js/nav.js?v=mr1"></script>
+  <script src="js/quick.js?v=nf1"></script>
+  <script src="js/timetable.js?v=nf1"></script>
+  <script src="js/timetable-parse.js?v=1"></script>
+  <script src="js/timetable-admin.js?v=1"></script>
+  <script>SchedT.page(); I18N.apply();</script>
+  <script src="js/mobile-v1.js?v=nf1"></script>
+</body>
+</html>

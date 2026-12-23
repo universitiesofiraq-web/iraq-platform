@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1"><script src="js/theme.js?v=5"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><script src="js/theme.js?v=5"></script><link rel="stylesheet" href="css/fonts.css?v=if6">
   <meta name="robots" content="noindex, nofollow">
   <title>لوحة المشرف | دفعتنا</title>
   <link rel="icon" type="image/png" href="assets/favicon-48.png">
@@ -87,7 +87,7 @@
 
       <section class="ad-panel" id="p-users">
         <div class="ad-tools">
-          <input id="uQ" type="search" placeholder="ابحث بالاسم أو البريد" aria-label="بحث في الحسابات">
+          <input id="uQ" type="search" placeholder="ابحث بالاسم أو البريد أو اسم الدخول" aria-label="بحث في الحسابات">
           <select id="uRole" aria-label="تصفية حسب الدور"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="uploader">رافع ملفات</option><option value="rep">ممثل</option><option value="admin">مشرف</option></select>
           <select id="uState" aria-label="تصفية حسب الحالة"><option value="">كل الحالات</option><option value="on">فعّال</option><option value="off">موقوف</option></select>
         </div>
@@ -135,6 +135,7 @@
   <div class="ad-toast" id="toast" role="status" aria-live="polite"></div>
   <dialog class="ad-dlg" id="dlg" aria-labelledby="dlgT"><p id="dlgT"></p><div class="ad-acts"><button id="dlgNo" type="button">إلغاء</button><button id="dlgYes" type="button" class="danger">تأكيد</button></div></dialog>
 
+  <script src="js/push-progress.js?v=1"></script>
   <script>
   (function () {
     var $ = function (i) { return document.getElementById(i); };
@@ -237,14 +238,14 @@
         if (role && u.role !== role) return false;
         if (st === "on" && !u.active) return false;
         if (st === "off" && u.active) return false;
-        return !q || ((u.name || "") + " " + (u.email || "")).toLowerCase().indexOf(q) > -1;
+        return !q || ((u.name || "") + " " + (u.email || "") + " " + (u.login || "")).toLowerCase().indexOf(q) > -1;
       });
       var box = $("users"); box.innerHTML = "";
       $("uCount").textContent = list.length + " من " + ALL_USERS.length + " حساب";
       if (!list.length) { box.appendChild(el("p", ALL_USERS.length ? "لا توجد نتائج مطابقة." : "لا يوجد مستخدمون بعد.", "ad-none")); $("uMore").classList.add("ad-hide"); return; }
       list.slice(0, U_SHOWN).forEach(function (u) {
         var r = el("div", null, "ad-row" + (u.active ? "" : " ad-off"));
-        var l = el("div"); l.appendChild(el("b", u.name || u.email)); l.appendChild(el("small", u.email + " — " + (u.active ? "فعّال" : "موقوف")));
+        var l = el("div"); l.appendChild(el("b", u.name || u.email)); l.appendChild(el("small", (u.method === "password" ? "اسم الدخول: " + u.login + " (كلمة مرور، غير متحقَّق من بريده)" : u.email) + " — " + (u.active ? "فعّال" : "موقوف")));
         r.appendChild(l);
         var acts = el("div", null, "ad-acts");
         if (u.role === "admin") {
@@ -269,6 +270,33 @@
             else go();
           };
           acts.appendChild(t);
+          if (u.method === "password" && u.active) {
+            var k = el("button", "كلمة مرور مؤقتة"); k.type = "button";
+            k.onclick = function () {
+              confirmBox("إنشاء كلمة مرور مؤقتة لحساب " + u.name + " (" + u.login + ")؟ تُنهى جلساته، ويُطلب منه تغييرها عند الدخول. تأكد أن الطالب هو صاحب الحساب.", "إنشاء").then(function (ok) {
+                if (!ok) return;
+                busy(k, true);
+                api("POST", "auth/password/reset", { id: u.id }).then(function (x) {
+                  busy(k, false);
+                  if (!x.ok) return msg("تعذّر إنشاء كلمة المرور.");
+                  /* تظهر مرة واحدة فقط ولا تُحفظ */
+                  confirmBox("اسم الدخول: " + x.login + " — كلمة المرور المؤقتة: " + x.temp + " — أرسلها إلى الطالب بنفسك، فلن تظهر مرة ثانية.", "تم", false);
+                });
+              });
+            };
+            acts.appendChild(k);
+          }
+          if (String(u.email).indexOf("@deleted.invalid") < 0) {
+            var w = el("button", "حذف نهائي", "danger"); w.type = "button";
+            w.onclick = function () {
+              confirmBox("حذف حساب " + (u.name || u.email) + " نهائياً مع كل بياناته ورسائله وملفاته؟ لا يمكن التراجع.", "حذف نهائي").then(function (ok) {
+                if (!ok) return;
+                busy(w, true);
+                api("POST", "auth/user/delete", { id: u.id, confirm: "DELETE" }).then(function (x) { msg(x.ok ? "حُذف الحساب." : "تعذّر الحذف.", x.ok); loadUsers(); });
+              });
+            };
+            acts.appendChild(w);
+          }
         }
         r.appendChild(acts);
         box.appendChild(r);
@@ -414,7 +442,7 @@
       var t = $("aTitle").value.trim(), b = $("aBody").value.trim();
       if (!t || !b) return msg("اكتب العنوان والنص.");
       api("POST", "announcements", { title: t, body: b }).then(function (d) {
-        if (d.ok) { msg("تم النشر.", true); $("aTitle").value = ""; $("aBody").value = ""; loadAnns(); } else msg("تعذّر النشر.");
+        if (d.ok) { msg("تم النشر.", true); $("aTitle").value = ""; $("aBody").value = ""; loadAnns(); IqPushProgress(d.push, function (t) { msg("تم النشر. " + t, true); }); } else msg("تعذّر النشر.");
       });
     };
 
@@ -440,6 +468,6 @@
     }).catch(function () { $("gate").textContent = "تعذّر التحقق من الحساب."; });
   })();
   </script>
-  <script src="js/upload-link.js?v=3"></script>
+  <script src="js/upload-link.js?v=nf1"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="preload" href="fonts/cairo-normal-400-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=if6">
   <title>الكورس | دفعتنا</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/favicon-48.png">
@@ -10,17 +10,17 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=ds3">
-  <link rel="stylesheet" href="css/mobile-v1.css?v=ds1">
-  <link rel="stylesheet" href="css/semester.css?v=ui2"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=nf1">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=if6">
+  <link rel="stylesheet" href="css/semester.css?v=sub1"><link rel="stylesheet" href="css/motion.css?v=if6"><link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
-    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
   </script>
 </head>
 <body class="semester-design">
   <noscript>
-    <p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript لعرض المواد. <span lang="fa">برای نمایش دروس، JavaScript را فعال کنید.</span> <span lang="en" dir="ltr">Please enable JavaScript to see the subjects.</span></p>
+    <p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript لعرض المواد. <span lang="en" dir="ltr">Please enable JavaScript to see the subjects.</span></p>
   </noscript>
   <a class="skip" href="#content">تخطَّ إلى المحتوى</a>
 
@@ -39,7 +39,6 @@
         <a class="icon-btn" id="favLink" href="platform.html#favorites" aria-label="المفضلة"></a>
         <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
           <option value="ar" lang="ar">عربي</option>
-          <option value="fa" lang="fa">فارسی</option>
           <option value="en" lang="en">English</option>
         </select>
         <button class="icon-btn" id="themeBtn" type="button"></button>
@@ -59,7 +58,6 @@
     <p class="sem-count" id="semName"></p>
     <section class="banner" aria-label="دفعتنا">
       <div>
-        <span class="banner-tag en" dir="ltr">UNIVERSITY LEARNING</span>
         <p class="banner-title"><span>معرفة أعمق.</span> <span>دراسة أذكى.</span></p>
         <p class="banner-sub">محاضرات المواد ومصادرها في مكان واحد</p>
       </div>
@@ -90,32 +88,22 @@
     <div class="container footer-bottom" id="footBottom"></div>
   </footer>
 
-  <nav class="mobile-dock" aria-label="التنقل الرئيسي">
-    <a href="platform.html" data-dock="home"><span>الرئيسية</span></a>
-    <a href="#content" data-dock="grid" aria-current="page"><span>المواد</span></a>
-    <button type="button" data-dock="search" onclick="document.getElementById('searchBtn').click()"><span>بحث</span></button>
-    <a href="platform.html#latest" data-dock="file"><span>المحاضرات</span></a>
-    <a href="platform.html#favorites" data-dock="star"><span>المفضلة</span></a>
-  </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/api-client.js"></script>
-  <script src="data/courses.js?v=p3-26"></script>
-  <script src="js/boot.js?v=1"></script>
+  <script src="data/courses.js?v=if6"></script>
+  <script src="js/boot.js?v=2"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
-  <script type="text/iq-defer" src="js/i18n.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/app.js?v=ui2"></script>
-  <script type="text/iq-defer" src="js/auth.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/nav.js?v=ds2"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/app.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/auth.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/nav.js?v=mr1"></script>
   <script type="text/iq-defer">
     (function () {
       var $ = MS.$, el = MS.el;
       if (MS.dataError()) return;
       MS.initShared();
       MS.initHeader();
-      document.querySelectorAll('[data-dock]').forEach(function (node) {
-        node.insertBefore(MS.icon(node.getAttribute('data-dock'), 22), node.firstChild);
-      });
 
       var id = parseInt(new URLSearchParams(location.search).get("id"), 10);
       var sem = SEMESTERS.filter(function (s) { return s.id === id; })[0];
@@ -185,6 +173,9 @@
     })();
   </script>
   <script type="text/iq-defer">if (window.I18N) I18N.apply();</script>
-<script type="text/iq-defer" src="js/mobile-v1.js?v=m12"></script>
+<script type="text/iq-defer" src="js/mobile-v1.js?v=nf1"></script>
+<script type="text/iq-defer" src="js/motion.js?v=if6"></script>
+<script type="text/iq-defer" src="js/offline-auto.js?v=if6"></script>
+<script type="text/iq-defer">if ("serviceWorker" in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

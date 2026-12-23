@@ -28,11 +28,13 @@ export async function handleGlobalAdmins(req, env, user) {
   if (!body || !Number.isSafeInteger(body.user_id) || body.user_id < 1 || !["grant", "revoke"].includes(body.action)) {
     return fail("bad_request", 400);
   }
-  const target = await env.DB.prepare("SELECT id,email,active FROM users WHERE id=?").bind(body.user_id).first();
+  const target = await env.DB.prepare("SELECT id,email,active,google_sub FROM users WHERE id=?").bind(body.user_id).first();
   if (!target) return fail("not_found", 404);
   if (isAdminUser(target, env)) return fail("admin_locked", 409);
   const now = Date.now();
   if (body.action === "grant") {
+    // صلاحية المنصة كلها لحساب بريده متحقَّق منه عبر Google فقط
+    if (String(target.google_sub).startsWith("pw:")) return fail("password_account", 409);
     if (!target.active) return fail("inactive_account", 409);
     await env.DB.prepare(
       `INSERT INTO global_admins(user_id,active,changed_by,changed_at)

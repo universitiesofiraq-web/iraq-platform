@@ -1,5 +1,6 @@
 import { currentUser } from "./auth.js";
 import { policy } from "./scope.js";
+import { withShown } from "./onboarding.js";
 import { serviceErrorResponse } from "./service-errors.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -53,15 +54,15 @@ export async function handleUploadOptions(request, env) {
         const parent = await env.DB.prepare(`SELECT d.id ${joins} WHERE ${filters.join(" AND ")} LIMIT 1`).bind(...args).first();
         if (!parent) return fail("forbidden", 403);
       }
-      const { results } = await env.DB.prepare(`SELECT sb.id,sb.name_ar,sb.name_en,sb.professor,
+      const { results } = await withShown(shown => env.DB.prepare(`SELECT sb.id,sb.name_ar,sb.name_en,sb.professor,NOT (${shown}) AS hidden,
         st.id AS stage_id,st.number AS stage,t.number AS term,d.id AS department_id,
         c.id AS college_id,u.id AS university_id,${publish} AS can_publish
         FROM subjects sb JOIN terms t ON t.id=sb.term_id JOIN stages st ON st.id=t.stage_id
         JOIN departments d ON d.id=st.department_id JOIN colleges c ON c.id=d.college_id
         JOIN universities u ON u.id=c.university_id WHERE ${subjectFilters.join(" AND ")}
-        ORDER BY st.number,t.number,sb.name_ar`).bind(...(permission.admin ? [] : [user.id]), ...subjectArgs).all();
+        ORDER BY st.number,t.number,sb.name_ar`).bind(...(permission.admin ? [] : [user.id]), ...subjectArgs).all());
       if (ids.subject_id && !results?.length) return fail("forbidden", 403);
-      return json({ ok: true, items: (results || []).map(item => ({ ...item, can_publish: !!item.can_publish })) });
+      return json({ ok: true, items: (results || []).map(item => ({ ...item, hidden: !!item.hidden, can_publish: !!item.can_publish })) });
     }
     // Narrow the tree by indexed ancestors before expanding descendants.
     const cte = permission.admin ? "" : "WITH grants AS (SELECT type,node_id FROM scopes WHERE user_id=? AND level IN ('rep','uploader'))";

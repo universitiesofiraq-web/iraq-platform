@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1"><script src="js/theme.js?v=5"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><script src="js/theme.js?v=5"></script><link rel="preload" href="fonts/cairo-normal-400-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=if6">
   <title>وضع الدراسة | دفعتنا</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/favicon-48.png">
@@ -10,15 +10,15 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=ds3"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=nf1"><link rel="stylesheet" href="css/motion.css?v=if6"><link rel="stylesheet" href="css/dfa.css?v=8"><link rel="stylesheet" href="css/ai-modal.css?v=as1"><style>@view-transition { navigation: none; } /* تُحوِّل فوراً إن لم يكن للمحاضرة محتوى */</style>
   <script>
-    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
+    try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
   </script>
 </head>
 <body>
   <noscript>
-    <p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript لعرض المواد. <span lang="fa">برای نمایش دروس، JavaScript را فعال کنید.</span> <span lang="en" dir="ltr">Please enable JavaScript to see the subjects.</span></p>
+    <p class="load-error">هذا الموقع يحتاج إلى تفعيل JavaScript لعرض المواد. <span lang="en" dir="ltr">Please enable JavaScript to see the subjects.</span></p>
   </noscript>
   <a class="skip" href="#content">تخطَّ إلى المحتوى</a>
 
@@ -36,7 +36,6 @@
         <a class="icon-btn" id="favLink" href="platform.html#favorites" aria-label="المفضلة"></a>
         <select class="lang-sel" id="langSel" aria-label="اللغة" data-i18n-skip>
           <option value="ar" lang="ar">عربي</option>
-          <option value="fa" lang="fa">فارسی</option>
           <option value="en" lang="en">English</option>
         </select>
         <button class="icon-btn" id="themeBtn" type="button"></button>
@@ -67,7 +66,7 @@
     <div class="container footer-inner">
       <div>
         <a class="brand" href="platform.html">
-          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.4" d="M6 24V8l10 10L26 8v16"/><path stroke-width="2" d="M13.5 24h5M16 21.5v5"/></g></svg>
+          <img class="brand-mark" src="assets/logo.png" width="36" height="36" alt="">
           <span data-site-title></span>
         </a>
         <p class="foot-uni" id="footUni" hidden></p>
@@ -86,13 +85,13 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/courses.js?v=p3-26"></script>
-  <script src="js/boot.js?v=1"></script>
-  <script type="text/iq-defer" src="js/i18n.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/app.js?v=ui2"></script>
-  <script type="text/iq-defer" src="js/auth.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/nav.js?v=p3-24"></script>
-  <script type="text/iq-defer" src="js/ai-chat.js?v=p3-23"></script>
+  <script src="data/courses.js?v=if6"></script>
+  <script src="js/boot.js?v=2"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/app.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/auth.js?v=nf1"></script>
+  <script type="text/iq-defer" src="js/nav.js?v=mr1"></script>
+  <script type="text/iq-defer" src="js/ai-chat.js?v=nf1"></script>
   <script type="text/iq-defer">
     (function () {
       var $ = MS.$, el = MS.el;
@@ -123,13 +122,17 @@
         root.appendChild(box);
       }
 
-      if (!course || !lecture || !lecture.study) {
+      var pdf = lecture && (lecture.files || []).filter(function (f) { return !f.external && !f.draft && (/\.pdf$/i.test(f.path || f.url || "") || /api\/file\//.test(f.url || "")); })[0];
+      if (!course || !lecture || (!lecture.study && !pdf)) {
         showMessage("وضع الدراسة غير جاهز", "الرابط غير صحيح أو أن وضع الدراسة غير جاهز لهذه المحاضرة.", "platform.html#semesters", "المواد الدراسية");
         return;
       }
 
       MS.setLast(course.id);
-      if (lecture.ai && SITE.aiEndpoint) AIChat.mount($("aiPanel"), { endpoint: SITE.aiEndpoint, lectureId: course.id + "-" + lecture.number });
+      /* المساعد يقرأ ملف المحاضرة نفسه: شرح واختبار وبطاقات وخريطة. ملخص الدراسة المعدّ يُرسل معه إن وُجد */
+      function assistant(context) {
+        AIChat.mount($("aiPanel"), { courseName: course.name, course: course.id, lectureTitle: lecture.title, context: context || "", file: pdf ? (pdf.url || SITE.filesBase + String(pdf.path).split("/").map(encodeURIComponent).join("/")) : null });
+      }
       var courseHref = "course.html?id=" + encodeURIComponent(course.id);
       var semester = SEMESTERS.filter(function (s) { return s.id === course.semester; })[0];
       if (semester) { $("crumbSem").textContent = semester.name; $("crumbSem").href = "semester.html?id=" + semester.id; }
@@ -146,6 +149,9 @@
       actions.appendChild(back);
       head.appendChild(actions);
 
+      // لا محتوى معدّاً لهذه المحاضرة: يدرسها الطالب مع المساعد من ملفها
+      if (!lecture.study) { assistant(); return; }
+
       var loading = el("p", "study-loading", "جارٍ تحميل محتوى الدراسة…");
       loading.setAttribute("role", "status");
       root.appendChild(loading);
@@ -160,9 +166,10 @@
         var data = window.STUDY && STUDY[key];
         root.removeChild(loading);
         if (!data || !data.topics || !data.topics.length) { failLoad(); return; }
+        assistant(data.topics.map(function (t) { return t.term + ": " + (t.facts || []).map(function (f) { return f.en; }).join(" "); }).join("\n").slice(0, 6000));
         start(data.topics);
       };
-      loader.onerror = function () { if (loading.parentNode) root.removeChild(loading); failLoad(); };
+      loader.onerror = function () { if (loading.parentNode) root.removeChild(loading); failLoad(); if (pdf) assistant(); };
       document.head.appendChild(loader);
 
       function failLoad() {
@@ -182,6 +189,7 @@
           var ti = Math.min(Math.max(parseInt(s.ti, 10) || 0, 0), topics.length - 1);
           return { ti: ti, ans: s.ans && typeof s.ans === "object" ? s.ans : {} };
         })();
+        if (params.get("exam")) topics.forEach(function (tp, i) { if (tp.id === "exam") st.ti = i; });
         function save() {
           var all = MS.load(MS.KEY.study, {}) || {};
           all[key] = { ti: st.ti, ans: st.ans };
@@ -400,6 +408,7 @@
           var right = rightCount(), answered = answeredCount();
           var pct = Math.round(right / total * 100);
           var pass = answered >= total && pct >= PASS;
+          if (pass) card.classList.add("is-pass");
           card.appendChild(el("strong", "study-score", right + " / " + total));
           var sb = el("div", "bar");
           var sf = el("i");
@@ -482,5 +491,6 @@
       var reg = function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }; if (document.readyState === "complete") reg(); else window.addEventListener("load", reg);
     }
   </script>
+<script type="text/iq-defer" src="js/motion.js?v=if6"></script>
 </body>
 </html>

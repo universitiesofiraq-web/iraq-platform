@@ -30,6 +30,7 @@
     missing_chunk: "انقطع الرفع في المنتصف. حاول مرة أخرى.",
     busy: "الخادم مشغول. حاول بعد قليل.",
     not_found: "العنصر غير موجود.",
+    forbidden: "لا تملك صلاحية على هذه المادة.",
     network: "لا يوجد اتصال بالإنترنت. حاول مرة أخرى.",
     server: "حدث خطأ غير متوقع. حاول مرة أخرى."
   };
@@ -80,7 +81,8 @@
       $("who").textContent = "مرحباً " + r.data.name;
       $("loginCard").hidden = true;
       $("appArea").hidden = false;
-      await refreshList();
+      $("lead").textContent = IQ_DEPT ? IQ_DEPT.name : "";
+      await Promise.all([refreshList(), loadScope()]);
       return true;
     }
     code = "";
@@ -116,7 +118,7 @@
       var group = document.createElement("optgroup");
       group.label = sem.name;
       COURSES.filter(function (c) { return c.semester === sem.id; }).forEach(function (c) {
-        group.appendChild(new Option(c.nameAr, c.id));
+        group.appendChild(new Option(c.nameAr + (c.hidden ? " (مخفية عن الطلاب)" : ""), c.id));
       });
       if (group.children.length) sel.appendChild(group);
     });
@@ -124,6 +126,51 @@
     if (last && MS.course(last)) sel.value = last;
   }
   fillCourses();
+
+  /* مواد القسم كما يراها فريقه: تضاف المخفية، وتُزال ما لا يرفع إليه هذا الحساب. رمز الرفع بلا حساب: القائمة العامة كما هي */
+  var tools = null, original = COURSES.slice();
+  async function loadScope() {
+    if (!IQ_DEPT) return;
+    var r = await api("upload-options?department_id=" + IQ_DEPT.id, { method: "GET" });
+    if (r.status === 200 && r.data.ok) {
+      var staged = original.length && !r.data.items.some(function (s) { return original.some(function (c) { return c.id === "s" + s.id; }); });
+      if (!staged) { // أقسام الكليات المدمجة تجمع أكثر من قسم، فلا تُصفّى قائمتها
+        var known = {}; original.forEach(function (c) { known[c.id] = c; });
+        COURSES = r.data.items.filter(function (s) { return !IQ_STAGE || s.stage === IQ_STAGE; }).map(function (s) {
+          var id = "s" + s.id, c = known[id] || { id: id, category: "general", icon: "book", code: "", professors: [], lectures: [] };
+          c.semester = s.stage * 10 + s.term; c.nameAr = s.name_ar; c.name = s.name_en || s.name_ar; c.hidden = s.hidden; c.manage = s.can_publish; return c;
+        });
+        COURSES.forEach(function (c) {
+          if (!SEMESTERS.some(function (x) { return x.id === c.semester; })) SEMESTERS.push({ id: c.semester, name: "المرحلة " + Math.floor(c.semester / 10) + " — الكورس " + (c.semester % 10) });
+        });
+        SEMESTERS.sort(function (a, b) { return a.id - b.id; });
+      }
+    }
+    var keep = $("course").value; $("course").textContent = ""; fillCourses(); if (keep && MS.course(keep)) $("course").value = keep;
+    paintLatest(); renderBoard(); renderList(); updateSendState();
+    if (!tools) tools = SubjectTools.mount($("overview"), {
+      departmentId: IQ_DEPT.id, stage: IQ_STAGE || 0, note: stateOf, onChange: function () { return Promise.all([loadScope(), refreshList()]); },
+      onPick: function (id) { $("course").value = "s" + id; onCourseChange(); showTab("file", true); window.scrollTo({ top: 0 }); }
+    });
+    else tools.refresh();
+  }
+
+  /* التبويبات: الأسهم تتنقل بينها كما في نمط ARIA */
+  var TABS = ["file", "link", "list", "subjects"];
+  function showTab(name, focus) {
+    TABS.forEach(function (t) {
+      var on = t === name, b = $("tab-" + t);
+      b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; $("pane-" + t).hidden = !on;
+      if (on && focus) b.focus({ preventScroll: true });
+    });
+  }
+  TABS.forEach(function (t, i) {
+    $("tab-" + t).addEventListener("click", function () { showTab(t); });
+    $("tab-" + t).addEventListener("keydown", function (e) {
+      var step = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; // الصفحة من اليمين إلى اليسار
+      if (step) { e.preventDefault(); showTab(TABS[(i + step + TABS.length) % TABS.length], true); }
+    });
+  });
 
   function semesterOf(c) {
     return SEMESTERS.filter(function (s) { return s.id === c.semester; })[0];
@@ -135,7 +182,7 @@
     var extras = { quiz: 0, exam: 0 };
     var c = MS.course(courseId);
     if (c) c.lectures.forEach(function (l) {
-      var staticFiles = l.files.filter(function (f) { return !f.uploaded; });
+      var staticFiles = l.files.filter(function (f) { return !f.uploaded || listError === "review"; }); // الرافع لا يرى قائمة المراجعة، فتُحسب من المنشور
       if (staticFiles.length) map[l.number] = { title: l.title, labels: staticFiles.map(function (f) { return f.label; }) };
     });
     items.forEach(function (it) {
@@ -213,38 +260,10 @@
     renderBoard();
   }
 
-  function renderOverview() {
-    var box = $("overview");
-    box.textContent = "";
-    SEMESTERS.forEach(function (sem) {
-      var list = COURSES.filter(function (c) { return c.semester === sem.id; });
-      if (!list.length) return;
-      var group = el("section", "up-ov-group");
-      group.appendChild(el("h3", "up-ov-title", sem.name));
-      list.forEach(function (c) {
-        var lv = liveLectures(c.id);
-        var nums = numbersOf(lv.map);
-        var gaps = N.gaps(nums);
-        var row = el("button", "up-ov-row");
-        row.type = "button";
-        var names = el("span", "up-ov-names");
-        names.appendChild(el("strong", "", c.nameAr));
-        names.appendChild(el("small", "up-ltr", c.name));
-        row.appendChild(names);
-        var state = nums.length ? MS.lecturesLabel(nums.length) : "بلا محاضرات";
-        if (gaps.length) state += " · ناقص: " + gaps.join("، ");
-        var ex = extrasText(lv.extras);
-        if (ex) state += " · " + ex;
-        row.appendChild(el("span", "up-ov-state" + (nums.length ? "" : " is-empty"), state));
-        row.addEventListener("click", function () {
-          $("course").value = c.id;
-          onCourseChange();
-          $("course").scrollIntoView({ block: "center" });
-        });
-        group.appendChild(row);
-      });
-      box.appendChild(group);
-    });
+  /* سطر حالة المادة في تبويب المواد */
+  function stateOf(id) {
+    var lv = liveLectures("s" + id), nums = numbersOf(lv.map), gaps = N.gaps(nums), ex = extrasText(lv.extras);
+    return (nums.length ? MS.lecturesLabel(nums.length) : "بلا محاضرات") + (gaps.length ? " · ناقص: " + gaps.join("، ") : "") + (ex ? " · " + ex : "");
   }
 
   /* «أحدث المحاضرات»: الافتراضي مفعّل لمواد كورس الطالب الحالي فقط، ويستطيع المشرف تغييره لكل دفعة */
@@ -492,6 +511,7 @@
       if (lecture) body.showInLatest = $("latest").checked;
       var fin = await api("finish", { body: body });
       if (fin.status !== 200) { var fe = new Error(fin.data.error); fe.code = fin.data.error || "server"; throw fe; }
+      return fin.data.status;
     } catch (err) {
       await api("abort", { body: { id: id, courseId: courseId } });
       throw err;
@@ -523,7 +543,7 @@
 
     var pending = queue.filter(function (r) { return r.state !== "done"; });
     var totalBytes = pending.reduce(function (n, r) { return n + r.file.size; }, 0) || 1;
-    var sentBefore = 0, ok = 0, failed = 0, stopped = false;
+    var sentBefore = 0, ok = 0, failed = 0, stopped = false, waiting = 0;
     setBusy(true);
     progress(0, "بدأ الرفع");
 
@@ -532,11 +552,12 @@
       row.state = "up";
       paintRowState(row);
       try {
-        await uploadOne(row, courseId, function (sent) {
+        var state = await uploadOne(row, courseId, function (sent) {
           progress(Math.round(((sentBefore + sent) / totalBytes) * 100), "الملف " + (k + 1) + " من " + pending.length + ": تم رفع " + mb(sent) + " من " + mb(row.file.size));
         });
         row.state = "done";
         ok++;
+        if (state === "pending") waiting++;
       } catch (err) {
         row.state = "error";
         row.error = errText(err.code);
@@ -561,7 +582,7 @@
       var a = el("a", "", "افتح المادة");
       a.href = "course.html?id=" + encodeURIComponent(courseId);
       wrap.appendChild(a);
-      wrap.appendChild(document.createTextNode(" (قد يتأخر ظهورها للطلاب نصف دقيقة)."));
+      wrap.appendChild(document.createTextNode(waiting ? " تظهر للطلاب بعد موافقة ممثل المادة." : " (قد يتأخر ظهورها للطلاب نصف دقيقة)."));
       showMsg(msgBox, wrap, true);
     } else {
       showMsg(msgBox, "رُفع " + ok + " من " + (ok + failed) + ". الملفات التي فشلت بقيت في القائمة مع سبب الخطأ، وتستطيع إعادة المحاولة.");
@@ -636,7 +657,7 @@
     var r = await api("link", { body: body });
     $("linkSend").disabled = false;
     if (r.status !== 200) { showMsg(box, errText(r.data.error)); return; }
-    showMsg(box, "تمت إضافة الرابط.", true);
+    showMsg(box, r.data.status === "pending" ? "أُضيف الرابط، ويظهر للطلاب بعد موافقة ممثل المادة." : "تمت إضافة الرابط.", true);
     MS.toast("تمت إضافة الرابط");
     $("linkUrl").value = "";
     await refreshList();
@@ -672,23 +693,34 @@
   function visibleItems() {
     var by = $("filterBy").value, type = $("filterType").value, onlyCourse = $("filterCourse").checked ? $("course").value : "";
     return items.filter(function (it) {
-      return (!by || it.by === by) && (!type || it.type === type) && (!onlyCourse || it.courseId === onlyCourse);
+      return (!by || it.by === by) && (!type || it.type === type) && (!onlyCourse || it.courseId === onlyCourse) && (!$("filterPending").checked || it.status === "pending");
     }).reverse();
   }
-  ["filterBy", "filterType", "filterCourse"].forEach(function (id) { $(id).addEventListener("change", renderList); });
+  ["filterBy", "filterType", "filterCourse", "filterPending"].forEach(function (id) { $(id).addEventListener("change", renderList); });
 
   async function refreshList() {
     var r = await api("admin");
     if (r.status === 200 && r.data.ok) items = r.data.items || [];
+    listError = r.status === 200 ? "" : r.status === 403 ? "review" : (r.data.error || "server");
     paintFilterBy();
     renderList();
     renderBoard();
-    renderOverview();
+    var waiting = items.filter(function (it) { return it.status === "pending"; }).length;
+    $("pendingCount").hidden = !waiting; $("pendingCount").textContent = waiting; $("pendingCount").title = "بانتظار المراجعة: " + waiting;
+    if (tools) tools.refresh();
   }
 
+  var listError = "";
   function renderList() {
     var box = $("list");
     box.textContent = "";
+    if (listError) {
+      var note = el("div", "empty");
+      note.appendChild(el("strong", "", listError === "review" ? "المراجعة والتعديل لممثل المادة. ما ترفعه يظهر للطلاب بعد موافقته." : errText(listError)));
+      if (listError !== "review") { var again = el("button", "btn btn-secondary btn-sm", "إعادة المحاولة"); again.type = "button"; again.addEventListener("click", refreshList); note.appendChild(again); }
+      box.appendChild(note);
+      return;
+    }
     var list = visibleItems();
     if (!list.length) {
       var empty = el("div", "empty");
@@ -699,6 +731,12 @@
     list.forEach(function (it) { box.appendChild(itemRow(it)); });
   }
 
+  async function review(it, action, done) {
+    var r = await api("review", { body: { id: it.id, action: action } });
+    MS.toast(r.status === 200 ? done : errText(r.data.error));
+    refreshList();
+  }
+
   function itemRow(it) {
     var c = MS.course(it.courseId);
     var row = el("div", "up-item");
@@ -706,6 +744,8 @@
     main.appendChild(el("div", "up-item-name", (c ? c.nameAr : it.courseId) + " — " + (it.number ? "محاضرة " + it.number : "للمادة كلها")));
     var sub = el("div", "up-item-sub");
     sub.appendChild(el("span", "up-type is-" + it.type, TYPE_NAME[it.type] || it.type));
+    if (it.status === "pending") sub.appendChild(el("span", "up-type is-pending", "بانتظار المراجعة"));
+    if (it.status === "rejected") sub.appendChild(el("span", "up-type is-rejected", "مرفوض"));
     sub.appendChild(el("span", "up-ltr", " " + (it.title ? it.title + " / " : "") + it.label));
     main.appendChild(sub);
     if (it.kind === "link") main.appendChild(el("div", "up-item-sub up-ltr up-url", it.url));
@@ -715,6 +755,17 @@
     row.appendChild(main);
 
     var actions = el("div", "up-item-actions");
+    if (it.kind !== "link") {
+      var open = el("a", "btn btn-secondary btn-sm", "فتح"); open.href = "/api/file/" + encodeURIComponent(it.id); open.target = "_blank"; open.rel = "noopener"; actions.appendChild(open);
+    }
+    if (it.status === "pending" || it.status === "rejected") {
+      var pub = el("button", "btn btn-primary btn-sm up-approve", "نشر"); pub.type = "button";
+      pub.addEventListener("click", function () { review(it, "approve", "نُشر الملف"); }); actions.appendChild(pub);
+    }
+    if (it.status === "pending") {
+      var rej = el("button", "btn btn-secondary btn-sm", "رفض"); rej.type = "button";
+      rej.addEventListener("click", function () { review(it, "reject", "رُفض الملف"); }); actions.appendChild(rej);
+    }
     var editBtn = el("button", "btn btn-secondary btn-sm up-edit", "تعديل");
     editBtn.type = "button";
     editBtn.addEventListener("click", function () { row.replaceWith(editRow(it)); });

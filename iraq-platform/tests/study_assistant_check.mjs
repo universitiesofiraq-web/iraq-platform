@@ -149,6 +149,11 @@ const dst = (await call("GET", "/api/study-assistant/dept/status", null, boss)).
 ok(dst.canManage && dst.indexed === 1 && dst.files[0].indexed, "status shows indexed file");
 ok((await call("GET", "/api/study-assistant/dept/status", null, cc)).body.files.length === 0, "student sees no file list");
 toolMode = 'TOOL: {"name":"search_materials","args":{"query":"glomerulus filtration"}}';
+// نص المحاضرات لمواد مرحلة الطالب من ملفه الشخصي فقط: اختيار القسم في المتصفح وحده لا يفتحه
+const dno = await call("POST", "/api/study-assistant/assistant/run", { task: "ask", question: "اشرح glomerulus filtration" }, cc);
+ok(dno.body.ok && !dno.body.citations.some((x) => x.fileUrl), "a browser-chosen department opens no lecture text");
+const ccId = (await db.prepare("SELECT id FROM users WHERE email='cc@x.com'").first()).id;
+await db.prepare("INSERT OR REPLACE INTO user_profile (user_id, college_id, stage_id) VALUES (?,1,1)").bind(ccId).run();
 const dtr = await call("POST", "/api/study-assistant/assistant/run", { task: "ask", question: "ما هو glomerulus filtration؟" }, cc);
 ok(dtr.body.ok && /جواب من الأداة/.test(dtr.body.answer) && /glomerulus/.test(dtr.body.answer), "tool loop runs search_materials and answers");
 ok(dtr.body.citations.some((x) => x.fileUrl === "/api/file/x" && x.pageNumber === 4), "dept citation has fileUrl and page");

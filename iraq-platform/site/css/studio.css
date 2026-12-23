@@ -147,7 +147,12 @@ body.medixa-dark .page .ink-live,body.medixa-dark .st-blank .ink-live{mix-blend-
 /* touch belongs to the ink engine inside the document (draw / one-finger pan / two-finger pan + pinch). Text selection
    is MEDIXA's own (studio-smart.js, 2026-10-21): the browser never selects inside the document, so iPad shows no tall
    blue blocks, no edit menu and no Touch-to-Search; editors inside a page keep normal text editing */
-main#pages{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+main#pages,main#pages canvas.ink{touch-action:none!important}
+/* the finger only navigates: the browser scrolls (studio-ink.js syncNative); no pull-to-refresh over someone's notes */
+html.st-native main#pages,html.st-native main#pages canvas.ink{touch-action:pan-x pan-y!important}
+html.st-native main#pages .mx-mask,html.st-native main#pages .study-mask,html.st-native main#pages .mx-occlusion-draw,html.st-native main#pages .mx-occlusion-draw canvas.ink,html.st-native body.study-mask-mode main#pages,html.st-native body.study-mask-mode main#pages canvas.ink{touch-action:none!important}
+html.st-native,html.st-native body{overscroll-behavior-y:none}
+main#pages{overflow-y:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 main#pages textarea,main#pages input,main#pages [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html[data-studio-tool=select] main#pages canvas.ink{cursor:text}
 .page canvas,.st-blank canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

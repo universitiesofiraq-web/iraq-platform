@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>لا يوجد اتصال | دفعتنا</title>
+  <meta name="theme-color" content="#0A1C4E">
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Cairo, Tahoma, system-ui, sans-serif; background: Canvas; color: CanvasText; }
+    main { max-width: 26rem; padding: 24px; text-align: center; line-height: 1.9; }
+    h1 { margin: 12px 0 0; font-size: 1.4rem; }
+    a, button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 6px; padding: 8px 20px; border: 1px solid currentColor; border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/assets/brand.svg" width="64" height="64" alt="">
+    <h1>لا يوجد اتصال بالإنترنت</h1>
+    <p>هذه الصفحة لم تُحفظ على جهازك بعد. المواد والمحاضرات التي فتحتها سابقاً تعمل بلا إنترنت.</p>
+    <button type="button" id="retry">إعادة المحاولة</button>
+    <a href="/platform.html">موادي المحفوظة</a>
+    <p lang="en" dir="ltr">You are offline. Pages and lectures you opened before still work.</p>
+  </main>
+  <script>
+    document.getElementById("retry").onclick = function () { location.reload(); };
+    addEventListener("online", function () { location.reload(); });
+  </script>
+</body>
+</html>
