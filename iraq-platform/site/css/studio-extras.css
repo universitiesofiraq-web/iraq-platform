@@ -144,8 +144,6 @@ body.st-compact #mx-timer-float{display:none!important}
 html[data-studio-tool=laser] #studio-toolbar .st-style{display:none}
 
 /* ---------- المساعد الذكي داخل القارئ (js/studio-assistant.js) ---------- */
-#st-ai-btn{color:#0f7c7c}
-body.medixa-dark #st-ai-btn{color:#6fd3cb}
 #st-ai{position:fixed;z-index:60;inset-inline:0;top:calc(var(--ai-top,0px) + var(--ai-vh,100dvh)*.1);height:calc(var(--ai-vh,100dvh)*.9);display:flex;flex-direction:column;overflow:hidden;direction:rtl;background:#fff;color:#1f2328;border-radius:22px 22px 0 0;box-shadow:0 -8px 40px #18273a40;animation:st-ai-in .28s cubic-bezier(.32,.72,0,1)}
 #st-ai[hidden]{display:none}
 #st-ai .ai-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding-inline:18px 6px;border-bottom:1px solid #e7eaed;font:600 15px system-ui}
@@ -161,3 +159,6 @@ body.medixa-dark #st-ai .ai-bar{border-color:#34363b}
 /* five buttons and the account chip share a phone's width */
 @media(max-width:430px){body.st-compact #st-compact-nav button,body.st-compact #st-compact-nav a.st-hdr-btn,body.st-compact #studio-hdr-actions>button{width:40px;min-width:40px}}
 @media(max-width:360px){body.st-compact #st-compact-nav button,body.st-compact #st-compact-nav a.st-hdr-btn,body.st-compact #studio-hdr-actions>button{width:32px;min-width:32px}}
+#st-ai .ai-bar strong{flex:1;min-width:0}
+#st-ai .ai-old{min-height:44px;padding:0 10px;border:0;border-radius:12px;background:transparent;color:var(--ds-accent,currentColor);font:600 13px system-ui;cursor:pointer}
+html.st-ai-open .sab-fab{display:none}
