@@ -52,6 +52,7 @@
     var base = baseName(filename);
     var num = lectureNumber(filename);
     if (num) base = base.replace(num.match, " ");
+    if (num) base = base.replace(/^\s?(?:(?:\s*(?:,|،|&|\+|and|to|و)\s*|[-–])\d{1,3}(?![\da-z])\s*)+/i, " ");   // «session 4, 5 and 6»: بقية الأرقام ليست من العنوان
     base = base.replace(/\(\d+\)/g, " ").replace(/[_]+/g, " ").replace(/\s*[-–—.]+\s*/g, " ");
     base = base.replace(NOISE, " ").replace(/\s+/g, " ").trim();
     // بقايا فارغة أو أرقام فقط لا تصلح عنواناً

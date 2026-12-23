@@ -11,6 +11,9 @@
   var I18N = (window.I18N = { lang: lang, dir: LANGS[lang], langs: LANGS });
 
   var EN = {
+    "اضغط لاختيار الملفات أو اسحبها إلى هنا": "Tap to choose files or drag them here",
+    "PDF أو صور أو PowerPoint أو Word — تصير كلها PDF وتُفحص قبل الرفع (حتى 20 ميغا)": "PDF, images, PowerPoint or Word — all become PDF and are checked before upload (up to 20 MB)",
+    "إن اخترت عدة صور معاً فاجعلها ملف PDF واحداً": "Combine images picked together into one PDF",
     "من تفاصيل التشريح إلى التفكير السريري.": "From anatomical detail to clinical reasoning.", "استكشف المواد": "Explore subjects", "مختبر التشريح": "Anatomy Lab", "تدرّب بنماذج ثلاثية الأبعاد": "Practise with 3D models", "إيقاف الحركة": "Pause motion", "تشغيل الحركة": "Play motion", "نموذج فني للدماغ تحيط به بطاقات التشريح ووظائف الأعضاء والملاحظات والتفكير السريري": "Artistic brain model surrounded by anatomy, physiology, notes and clinical reasoning cards",
     "تم نسخ رابط المحاضرة": "Lecture link copied", "صفحات الملف": "File pages", "ملاحظاتي": "My notes", "ملاحظاتي على هذا الملف": "My notes on this file", "اكتب ما تريد تذكّره من هذه المحاضرة": "Write what you want to remember from this lecture", "تعذّر عرض الملف هنا. افتحه في تبويب مستقل.": "Could not show the file here. Open it in a tab.", "معاينة": "Preview", "مشاركة": "Share", "الملف": "File", "المحاضرة": "Lecture", "بطاقات": "cards", "ملاحظات": "notes", "رسومات": "drawings", "أقنعة": "masks", "آخر دراسة": "Last studied", "للمراجعة الآن": "Due now",
     /* الشريط السفلي والقائمة والرئيسية */

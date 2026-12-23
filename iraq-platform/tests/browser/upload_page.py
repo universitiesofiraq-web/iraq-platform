@@ -4,7 +4,7 @@ import os, subprocess, sys, re
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); B = "http://127.0.0.1:8875"; SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
 S = subprocess.Popen(["node", "--no-warnings", os.path.join(HERE, "grades_server.mjs"), "8875"], stdout=subprocess.PIPE, text=True); S.stdout.readline()
-PDF = subprocess.run(["node", "--input-type=module", "-e", "import {tinyPdf} from '%s/../helpers/pdf.mjs';process.stdout.write(Buffer.from(tinyPdf()))" % HERE], capture_output=True).stdout
+PDF = subprocess.run(["node", "--input-type=module", "-e", "import {inkPdf} from '%s/../helpers/pdf.mjs';process.stdout.write(Buffer.from(inkPdf()))" % HERE], capture_output=True).stdout
 fails, errs = [], []
 def ok(name, cond):
     print(("ok   " if cond else "FAIL ") + name)
