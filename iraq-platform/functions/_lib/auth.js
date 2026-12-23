@@ -216,7 +216,7 @@ async function eraseData(env, id) {
     ["DELETE FROM ai_document_chunks WHERE user_id = ?", sid], ["DELETE FROM ai_documents WHERE user_id = ?", sid],
     ["DELETE FROM ai_artifacts WHERE user_id = ?", sid], ["DELETE FROM ai_quiz_attempts WHERE user_id = ?", sid],
     ["DELETE FROM ai_notebook_notes WHERE user_id = ?", sid], ["DELETE FROM ai_mistakes WHERE user_id = ?", sid],
-    ["DELETE FROM ai_quota_ledger WHERE user_id = ?", sid], ["UPDATE ai_audit_logs SET user_id = NULL WHERE user_id = ?", sid],
+    ["DELETE FROM ai_quota_ledger WHERE user_id = ?", sid], ["DELETE FROM ai_limits WHERE user_id = ?", id], ["DELETE FROM ai_limit_requests WHERE user_id = ?", id], ["UPDATE ai_audit_logs SET user_id = NULL WHERE user_id = ?", sid],
     ["UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?", id],
     // الرسائل الخاصة: يُمسح نص رسائل الحساب (ونسخها في قائمة المحادثات)، وتبقى رسائل الطرف الآخر له.
     // نسخة الرسالة المبلَّغ عنها في dm_reports تبقى للإشراف كما تنص سياسة الخصوصية.

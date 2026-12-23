@@ -1,6 +1,9 @@
 // functions/_lib/assistant_models.js — مزوّدو النماذج للمساعد الذكي (منقول من assistant.js في ميدكسا).
 // الترتيب: Gemini ← Groq ← OpenRouter (لمن له مفتاح) ← Workers AI. كل نموذج بمحاولة ومهلة خاصة به، والمتعطل يُتخطى
 // حتى وقته في كل الطلبات (جدول ai_cooldown) لأن نسخ الخادم قصيرة العمر فلا تتذكر وحدها.
+// env.AI_METERED=1 (يضعه المعالج للمساعد المحسَّن ولمن له حد خاص): حدود المزوّدين اليومية وعدّ الاستهلاك (assistant_usage.js).
+import { loadUsage, overCap, recordUsage, estTokens } from "./assistant_usage.js";
+
 export function aiText(out) {
   if (!out) return "";
   if (typeof out === "string") return out.trim();
@@ -27,12 +30,14 @@ const PROVIDERS = {
 export function providerChain(env) {
   const order = String(env.AI_PROVIDERS || "gemini,groq,openrouter,workers").split(",").map((s) => s.trim()).filter(Boolean);
   const out = [];
+  // WORKERS_CHAT=0 (مقارنة النماذج فقط): Workers AI يبقى للبحث بالمعنى، ولا يجيب بدل النموذج المختبَر
+  const chatWorkers = !!env.AI && String(env.WORKERS_CHAT == null ? "1" : env.WORKERS_CHAT) !== "0";
   for (const name of order) {
-    if (name === "workers") { if (env.AI) out.push({ name: "workers" }); continue; }
+    if (name === "workers") { if (chatWorkers) out.push({ name: "workers" }); continue; }
     const p = PROVIDERS[name];
     if (p && env[p.key]) out.push({ name, url: p.url, key: env[p.key], model: env[p.model] || p.def, ...(p.lite ? { lite: env[p.lite] || p.liteDef } : {}) });
   }
-  if (env.AI && !out.some((x) => x.name === "workers")) out.push({ name: "workers" });
+  if (chatWorkers && !out.some((x) => x.name === "workers")) out.push({ name: "workers" });
   return out;
 }
 
@@ -41,9 +46,17 @@ export function bodyFor(p, model, messages, maxTokens, env, extra = {}) {
   const gem = /^gemini/.test(p.name);
   return { model, messages, max_tokens: gem ? Math.max(maxTokens, 4096) : maxTokens, ...(gem ? {} : { temperature: 0.3 }), ...extraParams({ ...p, model }, env), ...extra };
 }
+// نماذج تفكّر قبل الجواب على Workers AI: تفكير أقل كي لا ينفد حد الكلمات قبل أن تكتب
+export function workersParams(model, env = {}) {
+  if (String(env.AI_REASONING || "") === "default") return {};
+  if (/gemma-4/.test(model)) return { chat_template_kwargs: { enable_thinking: false } };
+  if (/qwen3\.8/.test(model)) return { reasoning_effort: "low" };
+  return {};
+}
 // Workers AI بلا مهلة قد يعلّق الجواب دقائق؛ 25 ثانية ثم ننتقل
 export const aiRun = (env, model, input, ms = 25000) => {
   let t;
+  input = { ...workersParams(model, env), ...input };
   const lim = Math.min(ms, Number(env.AI_TIMEOUT_MS) || ms);
   return Promise.race([env.AI.run(model, input), new Promise((_, bad) => { t = setTimeout(() => bad(new Error("workers timeout")), lim); })]).finally(() => clearTimeout(t));
 };
@@ -51,7 +64,7 @@ export const aiRun = (env, model, input, ms = 25000) => {
 // تفكير أقصر = جواب أسرع: لنماذج gpt-oss على Groq ونماذج Gemini فقط (يمكن إيقافه بـ AI_REASONING=default).
 export function extraParams(p, env) {
   if (String(env.AI_REASONING || "") === "default") return {};
-  if ((p.name === "groq" && /gpt-oss/.test(p.model)) || (p.name === "gemini" && /gemini/.test(p.model || ""))) return { reasoning_effort: "low" };
+  if ((p.name === "groq" && /gpt-oss/.test(p.model)) || (p.name === "gemini" && /gemini/.test(p.model || ""))) return { reasoning_effort: env.AI_EFFORT === "medium" ? "medium" : "low" }; // طلب الشرح يفكّر أكثر
   return {};
 }
 
@@ -83,11 +96,15 @@ export function deltaOf(o) {
 }
 
 /* ---------- Workers AI ---------- */
+// بالترتيب. CF_AI_STRICT=1 (مقارنة النماذج فقط): النموذج المطلوب وحده، حتى لا يُنسب جواب نموذج احتياطي إليه.
+// llama-3.1-8b-instruct-fp8 أوقفته Cloudflare (يرد 410)، فحلّ محله gpt-oss-20b
+export const workersModels = (env) => (String(env.CF_AI_STRICT || "") === "1" ? [env.CF_AI_MODEL || "@cf/openai/gpt-oss-120b"]
+  : [env.CF_AI_MODEL || "@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b"].filter((m, i, a) => a.indexOf(m) === i));
 async function streamWorkers(p, env, messages, maxTokens, emit, info) {
   let text = "";
   const push = (d) => { if (d) { text += d; emit(d); } };
   const models = p.vision ? [env.CF_AI_VISION_MODEL || "@cf/meta/llama-4-scout-17b-16e-instruct"]
-    : [env.CF_AI_MODEL || "@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct-fp8"].filter((m, i, a) => a.indexOf(m) === i);
+    : workersModels(env);
   let last = new Error("empty_response");
   for (const model of models) {
     try {
@@ -191,17 +208,22 @@ export function visionCapable(p) {
 }
 
 async function chainOnce(env, messages, maxTokens, fetchImpl, emit, reset, { vision, fast, cd, attempts }) {
+  const metered = env.AI_METERED === "1" && !!env.DB, usage = metered ? await loadUsage(env, Date.now()) : null, tin = metered ? estTokens(messages) : 0;
+  const note = async (name, list, out) => { if (metered) for (const a of list) await recordUsage(env, Date.now(), name, a, tin, a === list[list.length - 1] ? estTokens(out) : 0); };
   let last = new Error(vision ? "no_vision_provider" : "no_provider");
   for (const p0 of providerChain(env)) {
     if (vision && !visionCapable(p0)) continue;
     const p = vision ? { ...p0, vision: true } : p0;
-    let started = false; const info = { attempts: [], cd, fast: fast && !vision };
+    const capped = metered && overCap(env, p.name, usage);
+    if (capped) { attempts.push({ provider: p.name, model: p.model || p.name, why: "skipped: " + capped }); continue; }
+    let started = false, out = ""; const info = { attempts: [], cd, fast: fast && !vision };
     try {
-      const text = await streamOne(p, env, messages, maxTokens, fetchImpl, (d) => { started = true; emit(d); }, info);
+      const text = await streamOne(p, env, messages, maxTokens, fetchImpl, (d) => { started = true; out += d; emit(d); }, info);
+      await note(p.name, info.attempts, text || out);
       attempts.push(...info.attempts.map((a) => ({ provider: p.name, ...a })));
       if (text && text.trim()) return { text, via: p.name, model: info.model || null, cut: !!info.cut, fails: attempts.slice(0, -1).map((a) => a.provider + ": " + attLine(a)), attempts };
       last = new Error(p.name + " empty");
-    } catch (e) { attempts.push(...info.attempts.map((a) => ({ provider: p.name, ...a }))); last = e; console.error("assistant stream", p.name, String(e && e.message).slice(0, 120)); }
+    } catch (e) { await note(p.name, info.attempts, ""); attempts.push(...info.attempts.map((a) => ({ provider: p.name, ...a }))); last = e; console.error("assistant stream", p.name, String(e && e.message).slice(0, 120)); }
     if (started) reset();
   }
   last.attempts = attempts;
@@ -212,7 +234,7 @@ async function chainOnce(env, messages, maxTokens, fetchImpl, emit, reset, { vis
 export async function streamChain(env, messages, maxTokens, fetchImpl, emit, reset, { vision = false, fast = false } = {}) {
   const cd = env.DB ? await loadCooldown(env, Date.now()) : new Map(), attempts = [], o = { vision, fast, cd, attempts };
   try { return await chainOnce(env, messages, maxTokens, fetchImpl, emit, reset, o); } catch (e) {
-    if (!attempts.length || !attempts.every((a) => /^skipped until/.test(a.why || ""))) throw e;
+    if (!attempts.length || !attempts.every((a) => /^skipped/.test(a.why || ""))) throw e; // skipped: daily cap يبقى متوقفاً
     let freed = 0;
     for (const [k, c] of cd) if (/HTTP 5\d\d|no first byte/.test(c.why || "")) { cd.delete(k); freed++; }
     if (!freed) throw e;
@@ -230,7 +252,9 @@ export async function stepFetch(env, p, cd, messages, maxTokens, extra, fetchImp
   for (const m of models) {
     const key = p.name + "|" + m;
     if (cd.has(key)) continue;
+    const t0 = Date.now();
     const r = await fetchImpl(p.url, { method: "POST", signal, headers: { "content-type": "application/json", authorization: "Bearer " + p.key }, body: JSON.stringify(bodyFor(p, m, messages, maxTokens, env, extra)) });
+    if (env.AI_METERED === "1") await recordUsage(env, Date.now(), p.name, { model: m, status: r.status, ms: Date.now() - t0, ...(r.ok ? {} : { why: "HTTP " + r.status }) }, estTokens(messages), 0); // خطوة أدوات: الخرج لا يُعرف قبل قراءته
     if (r.ok) return r;
     const att = { model: m, status: r.status }; let why = "";
     try { why = await r.text(); } catch { /* بلا نص */ }
