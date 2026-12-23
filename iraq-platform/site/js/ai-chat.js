@@ -502,7 +502,7 @@
     opts = opts || {};
     root.hidden = false;
     var history = [];
-    var current = opts.file ? { url: opts.file, course: opts.courseName || "", title: opts.lectureTitle || "" } : null;
+    var current = opts.file ? { url: opts.file, course: opts.courseName || "", courseId: opts.course || null, title: opts.lectureTitle || "" } : null;
     var conv = null, busy = false, ctl = null, picked = null, convs = [], convsLoaded = false, gen = 0;
     // جواب جارٍ ثم «محادثة جديدة» أو فتح محادثة أخرى: نوقفه ولا نترك نتيجته تدخل المحادثة الجديدة
     function dropCurrent() { setQueued(null); if (!busy) return; gen++; if (ctl) ctl.abort(); ctl = null; setBusy(false); }

@@ -78,6 +78,18 @@ try:
         c, g, seen = app(b, 390, 844, me={"ok": False, "error": "unauthorized", "message": "سجّل الدخول"}, status=401); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-signin"); ck("a guest gets a sign-in link that returns here", "login.html?next=assistant.html" in g.get_attribute(".ai-signin", "href"), g.get_attribute(".ai-signin", "href")); shot(g, "guest"); c.close()
         c, g, seen = app(b, 390, 844, me={**ME, "ready": False}); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-note.is-quota"); ck("a server without AI says so", "غير مفعّل" in g.inner_text(".ai-note")); c.close()
         c, g, seen = app(b, 390, 844); g.goto(B + "study-assistant.html?x=1"); g.wait_for_selector(".ai-input"); ck("the old address opens the one assistant", "/assistant.html" in g.url, g.url); c.close()
+        # وضع الدراسة: محاضرة بلا محتوى معدّ تُدرس من ملفها، وبمحتوى معدّ تظهر المواضيع والمساعد معاً
+        PDFJS = "window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:n=>Promise.resolve({getTextContent:()=>Promise.resolve({items:[{str:'Contract law offer and acceptance consideration',transform:[1,0,0,1,0,0]}]})})})})};"
+        LEC = {"number": 1, "title": "تكوين العقد", "files": [{"label": "PDF", "url": "/api/file/x1"}]}
+        TOP = "window.STUDY=window.STUDY||{};STUDY['s5-2']={topics:[{id:'a',term:'Offer',pron:'أو-فر',facts:[{en:'An offer is a promise.',ar:'وعد بالتعاقد.',tip:'عرض'}],quiz:[{q:'What is an offer?',options:['A promise','A gift'],answer:0,why:'وعد'}]},{id:'exam',term:'Exam',pron:'إك-زام',facts:[{en:'Past.',ar:'سابق.',tip:'سابق'}],quiz:[{q:'Q?',options:['A','B'],answer:0,why:'-'}]}]};"
+        plat = {"ok": True, "dept": {"id": 41, "name": "القانون"}, "site": {"department": "القانون", "university": "جامعة بغداد", "college": "كلية القانون"}, "semesters": [{"id": 11, "name": "الكورس الأول", "nameEn": "1st", "current": True}], "courses": [{"id": "s5", "semester": 11, "name": "القانون المدني", "nameEn": "Civil Law", "category": "general", "professors": [], "lectures": [LEC, {**LEC, "number": 2, "study": True}]}]}
+        for w, h, lang, lec in ((390, 844, "ar", 1), (1280, 860, "en", 1), (390, 844, "ar", 2)):
+            c, g, seen = app(b, w, h, lang=lang, extra=PDFJS); c.route("**/api/platform**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(plat)))
+            c.route("**/api/auth/me", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok":true,"user":{"id":7,"name":"نور","scopes":[]}}')); c.route("**/data/study/**", lambda r: r.fulfill(status=200, content_type="text/javascript", body=TOP))
+            t = "study %d %s lecture %d" % (w, lang, lec); g.goto(B + "study.html?id=s5&lec=%d&dept=41&stage=2%s" % (lec, "&exam=1" if lec == 2 else "")); g.wait_for_selector("#aiPanel .ai-input"); g.wait_for_timeout(600); shot(g, "study-%d-%d" % (w, lec))
+            ck(t + ": the assistant is ready for the lecture file", g.locator("#aiPanel .ai-sg").count() >= 2 and wide(g) <= 0 and not g.errs, (g.errs, wide(g)))
+            if lec == 2: ck(t + ": the prepared topics open at the past-exam topic", g.locator(".study-step").count() == 2 and "Exam" in g.inner_text(".study-card"))
+            ask(g, "اشرح العرض"); g.wait_for_function("document.querySelector('#aiPanel .ai-log').innerText.includes('سائل')"); ck(t + ": the question carries the file text", "offer" in json.dumps(seen["ask"][0]["pages"]) and seen["ask"][0]["courseName"] == "القانون المدني", seen["ask"][0]); c.close()
         b.close()
 finally: srv.shutdown()
 print("%d/%d" % (sum(res), len(res))); sys.exit(0 if all(res) else 1)
