@@ -72,6 +72,7 @@ try:
     for w, lang, th in [(820, "ar", "dark"), (1280, "ar", "light"), (1280, "en", "light"), (1280, "en", "dark"), (390, "fa", "dark")]:
         g = page(3, w, lang, th); tag = "%d-%s-%s" % (w, lang, th)
         go(g, "profile.html", 1500); ok("fits " + tag, fits(g)); shot(g, "card-" + tag)
+        ok("edit button covers nothing " + tag, g.evaluate("(()=>{const r=document.querySelector('.pf-edit').getBoundingClientRect();return [...document.querySelectorAll('.pf-v > *')].every(e=>{const q=e.getBoundingClientRect();return q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom})})()"))
         for v in ["activity", "settings", "security", "info", "work"]:
             g.evaluate("v=>location.hash=v", v); g.wait_for_timeout(500); ok("%s fits %s" % (v, tag), fits(g) and g.locator(".pf-pane-b").is_visible())
             if v in ("settings", "activity", "info"): shot(g, v + "-" + tag, False)
@@ -84,6 +85,17 @@ try:
         for d in ["privacy", "terms"]:
             go(h, d + ".html", 500); ok("%s fits %s" % (d, tag), fits(h))
             if lang == "en": ok("%s fully translated" % d, not h.evaluate("(()=>{const m=document.querySelector('main').cloneNode(true);return /[\\u0600-\\u06FF]/.test(m.textContent.replace(/دفعتنا/g,''))})()"))
+    # الرسم البياني بأيام فيها نشاط (الأرقام تأتي من الخادم؛ نبدّل قسم النشاط وحده)
+    import json
+    for w, th in [(390, "light"), (1280, "dark")]:
+        g = page(3, w, "ar", th)
+        def busy(r):
+            x = r.fetch(); d = x.json(); rec = d["activity"]["recent"]
+            for i, q in enumerate(rec): q["site"] = (i % 5) * 1500; q["study"] = (i % 5) * 900
+            d["activity"].update(site=86400, study=50400, days=11, streak=4); d["league"] = {"title": "دوري الخريف", "points": 120}
+            r.fulfill(response=x, body=json.dumps(d))
+        g.route("**/api/profile/overview", busy); go(g, "profile.html#activity", 1500)
+        ok("activity chart %d" % w, g.locator(".pf-bar").count() == 14 and "14 ساعة" in g.inner_text(".pf-lead-t") and "دوري الخريف" in g.inner_text(".pf-pane-b") and fits(g)); g.locator(".pf-bar").nth(3).click(); shot(g, "chart-%d" % w, False)
     g = page(3); g.route("**/api/auth/me", lambda r: r.abort()); go(g, "profile.html", 1200); ok("offline: retry shown", g.get_by_role("button", name="إعادة المحاولة").is_visible())
     b.close()
 finally:

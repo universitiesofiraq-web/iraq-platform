@@ -169,7 +169,6 @@ html[dir="rtl"] { --pf-x: -60px; }
   .pf-fields > div:nth-child(-n+3) { margin-inline-end: var(--space-6); padding-inline-end: 0; }
   .pf-fields::before { content: ""; position: absolute; inset-block: var(--space-4); inset-inline-start: 50%; border-inline-start: 1px solid var(--color-border); }
   .pf-fields .pf-v { font-size: var(--text-md); }
-  .pf-edit { position: absolute; inset-inline-end: var(--space-6); bottom: 38px; margin: 0; } /* الخانة السادسة من الشبكة */
   .pf[data-v=""] .pf-nav .pf-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-7); margin-top: var(--space-5); }
   .pf[data-v=""] .pf-list[data-n="4"], .pf[data-v=""] .pf-list[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf[data-v=""] .pf-list .pf-row { min-height: 60px; }
@@ -213,3 +212,4 @@ html[dir="rtl"] { --pf-x: -60px; }
 .pf-ok { color: var(--color-success); }
 .pf-no { color: var(--color-warning); }
 .pf-toast.is-bad { background: var(--color-danger); color: var(--ds-surface); }
+@media (min-width: 760px) { .pf-edit { width: fit-content; margin-top: var(--space-5); } }

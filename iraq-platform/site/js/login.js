@@ -100,10 +100,10 @@
         say("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.");
       });
     });
-    box.appendChild(out);
     var pf = row("الملف الشخصي", ICON.go);
     pf.addEventListener("click", function () { location.href = "profile.html"; });
-    box.insertBefore(pf, out);
+    box.appendChild(pf);
+    box.appendChild(out);
     var del = row("حذف حسابي وبياناتي", ICON.out);
     del.addEventListener("click", function () {
       if (u.method === "password") { location.href = "profile.html#delete"; return; } // يلزمها كلمة المرور
@@ -189,6 +189,7 @@
     $("pwGo").textContent = T(reg ? "إنشاء حساب" : "دخول");
     pwSay("");
   }
+  if (form) {
   $("pwIn").addEventListener("click", function () { mode(false); });
   $("pwUp").addEventListener("click", function () { mode(true); });
   $("pwHelp").addEventListener("click", openContact);
@@ -217,12 +218,14 @@
     });
   });
 
+  }
+
   $("googleBtn").addEventListener("click", function () { say("تسجيل الدخول بحساب Google غير مفعّل بعد."); });
 
   MSAuth.me().then(function (u) {
     if (u) { showUser(u); return; }
     MSAuth.api("GET", "auth/config").then(function (r) {
-      if (r.status === 200 && r.data.password === false) { $("pwToggle").hidden = true; form.hidden = true; }
+      if (r.status === 200 && r.data.password === false && form) { $("pwToggle").hidden = true; form.hidden = true; }
       if (r.status === 200 && r.data.ready && r.data.googleClientId) setupGoogle(r.data.googleClientId);
     });
   });

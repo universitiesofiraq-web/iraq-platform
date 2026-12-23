@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { currentUser } from "../functions/_lib/auth.js";
+import { currentUser, handleAuth } from "../functions/_lib/auth.js";
 import { handleProfile } from "../functions/_lib/profile.js";
 import { streakOf } from "../functions/_lib/overview.js";
 import { ideas, problem, usernameIds, usernamesOf } from "../functions/_lib/username.js";
@@ -67,4 +67,17 @@ test("streak counts back from today, or from yesterday before today's first visi
   assert.equal(streakOf(["2026-12-18", "2026-12-19", "2026-12-20"], now), 3);
   assert.equal(streakOf(["2026-12-18", "2026-12-19"], now), 2);
   assert.equal(streakOf(["2026-12-17"], now), 0);
+});
+
+test("a tab left open on one account cannot write its data into the account now signed in", async () => {
+  const { DB, sql } = database(); seedAcademic(sql);
+  const put = (user) => {
+    const base = signedRequest(sql, "/api/sync", 3, {});
+    return handleAuth(new Request(base.url, { method: "PUT", headers: base.headers, body: JSON.stringify({ user, items: { "ms.fav": { v: ["x"], t: 5 } } }) }), { DB });
+  };
+  const stale = await put(2);
+  assert.equal(stale.status, 409); assert.equal((await stale.json()).error, "account_changed");
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM user_data").get().n, 0);
+  assert.equal((await put(3)).status, 200);
+  assert.equal(sql.prepare("SELECT user_id FROM user_data").get().user_id, 3);
 });

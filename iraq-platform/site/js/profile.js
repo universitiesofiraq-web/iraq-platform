@@ -378,7 +378,6 @@
     var s = el("section", "pf-sec"); s.id = "pfDelete";
     add(s, el("h3", "", L("حذف الحساب", "Delete account", "حذف حساب")), el("p", "", L("يُحذف حسابك وبياناتك نهائياً: المفضلة والتقدم وكتابتك على الملفات وملفاتك الخاصة ومحادثات المساعد. لا يمكن التراجع.", "Your account and data are deleted for good: favorites, progress, notes on files, private files and assistant chats. This cannot be undone.", "حساب و داده‌هایتان برای همیشه حذف می‌شود: علاقه‌مندی‌ها، پیشرفت، یادداشت‌ها، فایل‌های خصوصی و گفتگوهای دستیار. برگشت‌پذیر نیست.")));
     b.appendChild(s);
-    if (user.admin) return s.appendChild(el("p", "", L("حساب المشرف لا يُحذف من هنا.", "An admin account cannot be deleted here.", "حساب مدیر از اینجا حذف نمی‌شود.")));
     var go = btn(L("حذف حسابي", "Delete my account", "حذف حساب من"), "btn pf-del", function () {
       go.remove();
       var f = el("form", "pf-form"), p = user.method === "password" ? input("pfDelPass", L("كلمة المرور للتأكيد", "Password to confirm", "گذرواژه برای تأیید"), { type: "password", auto: "current-password", ltr: true, max: 128 }) : null, err = el("p", "pf-err"), ok = btn(L("تأكيد الحذف النهائي", "Delete permanently", "تأیید حذف همیشگی"), "btn pf-del is-final"), no = btn(L("إلغاء", "Cancel", "انصراف"), "btn btn-secondary", function () { f.remove(); s.appendChild(go); go.focus(); });
@@ -389,7 +388,7 @@
         ok.disabled = true;
         MSAuth.deleteAccount(p ? p.i.value : undefined).then(function () { location.replace("login.html"); }, function (x) {
           ok.disabled = false; var c = x && x.message;
-          err.textContent = c === "bad_credentials" ? L("كلمة المرور غير صحيحة.", "Wrong password.", "گذرواژه نادرست است.") : c === "too_many" ? passError("too_many") : L("تعذّر حذف الحساب. حاول مرة أخرى.", "Could not delete the account. Try again.", "حساب حذف نشد. دوباره تلاش کنید.");
+          err.textContent = c === "bad_credentials" ? L("كلمة المرور غير صحيحة.", "Wrong password.", "گذرواژه نادرست است.") : c === "too_many" ? passError("too_many") : c === "last_owner" ? L("لا يمكن حذف حساب المالك الوحيد للمنصة.", "The platform’s only owner account cannot be deleted.", "حساب تنها مالک سایت قابل حذف نیست.") : L("تعذّر حذف الحساب. حاول مرة أخرى.", "Could not delete the account. Try again.", "حساب حذف نشد. دوباره تلاش کنید.");
         });
       });
     });

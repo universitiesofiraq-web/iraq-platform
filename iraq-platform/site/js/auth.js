@@ -25,7 +25,10 @@
   var OWNER = "ms.owner", VAULT = "iqv:", swapped = false;
   var MINE = /^(iq\.(my\.|msgdraft|sa\.idx\.|guide\.history$|dept$|stage$)|ms\.(ai|sem|notes|quizHistory|uploadCode|uploadCourse)$)/;
   function lsKeys(test) { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (test(k)) out.push(k); } } catch (e) { /* لا شيء */ } return out; }
-  function mineNow() { return lsKeys(function (k) { return MINE.test(k) || k === TKEY || SYNC.indexOf(k) !== -1; }); }
+  function mineNow() {
+    var known = SYNC.concat([TKEY, "iq.dept", "iq.stage"]);
+    return known.filter(function (k) { return lsGet(k) !== null; }).concat(lsKeys(function (k) { return MINE.test(k) && known.indexOf(k) === -1; }));
+  }
   function move(from, to) { // المفتاح يُحذف أولاً حتى لا نحتاج ضعف المساحة
     var v = lsGet(from); lsDel(from); lsSet(to, v);
   }
@@ -58,9 +61,14 @@
     if (!cur) return;
     stash(cur); lsDel(OWNER); swapped = true; notifyReaderTabs();
   }
+  function tidy() { // ما تخبئه القائمة وصفحة المختبر عن صاحب الجلسة
+    try { sessionStorage.removeItem("iq.nav.user"); sessionStorage.removeItem("ms.unread"); } catch (e) { /* محجوب */ }
+    lsDel("iq.lab.ok");
+    if (window.caches) caches.delete("ms-anatomy-1");
+  }
   function stillMine() { return !!user && lsGet(OWNER) === String(user.id); }
   // دخل حساب آخر أو خرج صاحبه في تبويب ثانٍ: هذه الصفحة مرسومة ببياناته، فتُعاد
-  window.addEventListener("storage", function (e) { if (e.key === OWNER && user && !stillMine()) location.reload(); });
+  if (window.addEventListener) window.addEventListener("storage", function (e) { if (e.key === OWNER && user && !stillMine()) location.reload(); });
 
   function api(method, path, body) {
     var opts = { method: method, credentials: "same-origin", headers: {} };
@@ -217,7 +225,7 @@
         if (r.status !== 200) throw new Error(r.data.error || "delete_failed");
         var pre = user ? VAULT + user.id + ":" : "";
         mineNow().concat(pre ? lsKeys(function (k) { return k.indexOf(pre) === 0; }) : [], [OWNER]).forEach(lsDel);
-        try { sessionStorage.removeItem("iq.nav.user"); } catch (e) { /* محجوب */ }
+        tidy();
         user = null; notifyReaderTabs();
       });
     },
@@ -227,8 +235,9 @@
           if (r.status !== 200 || !r.data.ok) throw new Error("logout_failed");
           // ما وصل إلى الحساب لا يبقى على الجهاز؛ وما لم يُرفع (انقطع الاتصال) يبقى في خزنة صاحبه
           if (saved) SYNC.concat([TKEY]).forEach(lsDel);
-          try { sessionStorage.removeItem("iq.nav.user"); } catch (e) { /* محجوب */ }
-          disown(); user = null; notifyReaderTabs();
+          tidy();
+          disown(); mineNow().forEach(lsDel); // حتى لو تعذّرت الكتابة في الخزنة لا يبقى شيء
+          user = null; notifyReaderTabs();
         });
       });
     }
