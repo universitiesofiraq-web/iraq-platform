@@ -142,3 +142,22 @@ body.st-compact #mx-timer-float{display:none!important}
 @media(prefers-reduced-motion:reduce){.st-laserpop:not([hidden]),.st-timerpop:not([hidden]),#st-timer-float.tm-anim,#st-timer-float.tm-pulse{animation:none}#studio-toolbar,body.st-viewmode #studio-toolbar,#st-timer-float,#st-timer-float.tm-out{transition:none}}
 /* the laser has its own colour in its own sheet: no generic colour dot on the bar */
 html[data-studio-tool=laser] #studio-toolbar .st-style{display:none}
+
+/* ---------- المساعد الذكي داخل القارئ (js/studio-assistant.js) ---------- */
+#st-ai-btn{color:#0f7c7c}
+body.medixa-dark #st-ai-btn{color:#6fd3cb}
+#st-ai{position:fixed;z-index:60;inset-inline:0;top:calc(var(--ai-top,0px) + var(--ai-vh,100dvh)*.1);height:calc(var(--ai-vh,100dvh)*.9);display:flex;flex-direction:column;overflow:hidden;direction:rtl;background:#fff;color:#1f2328;border-radius:22px 22px 0 0;box-shadow:0 -8px 40px #18273a40;animation:st-ai-in .28s cubic-bezier(.32,.72,0,1)}
+#st-ai[hidden]{display:none}
+#st-ai .ai-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding-inline:18px 6px;border-bottom:1px solid #e7eaed;font:600 15px system-ui}
+#st-ai .ai-x{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:400 17px system-ui;cursor:pointer}
+#st-ai iframe{flex:1;min-height:0;width:100%;border:0;background:transparent}
+@keyframes st-ai-in{from{transform:translateY(40px);opacity:0}}
+@media(min-width:700px){
+ #st-ai{inset-inline:auto;left:12px;width:min(420px,46vw);top:calc(var(--ai-top,0px) + 68px);height:calc(var(--ai-vh,100dvh) - 80px);border-radius:22px;box-shadow:0 12px 44px #18273a38}
+}
+@media(prefers-reduced-motion:reduce){#st-ai{animation:none}}
+body.medixa-dark #st-ai{background:#1e1f23;color:#e6e6e9}
+body.medixa-dark #st-ai .ai-bar{border-color:#34363b}
+/* five buttons and the account chip share a phone's width */
+@media(max-width:430px){body.st-compact #st-compact-nav button,body.st-compact #st-compact-nav a.st-hdr-btn,body.st-compact #studio-hdr-actions>button{width:40px;min-width:40px}}
+@media(max-width:360px){body.st-compact #st-compact-nav button,body.st-compact #st-compact-nav a.st-hdr-btn,body.st-compact #studio-hdr-actions>button{width:32px;min-width:32px}}
