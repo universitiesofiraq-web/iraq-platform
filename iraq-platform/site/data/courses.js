@@ -74,6 +74,7 @@ var IQ_READY = (function () {
     SITE.university = { name: d.site.department, nameEn: "", nameFa: "", image: "", imageWidth: 0, imageHeight: 0, imageAlt: "" };
     SITE.title = d.site.department + " — " + d.site.university;
     SITE.subtitle = d.site.university + " · " + d.site.college;
+    SITE.college = d.site.college;
     try { localStorage.setItem("iq.dept", JSON.stringify({ id: id, name: d.dept.name })); } catch (e) {}
     return true;
   }

@@ -1,0 +1,18 @@
+/* بانر الرئيسية بحسب مجال الكلية (js/field-banner.js). لكل مجال لونان فقط؛ الباقي مشترك. */
+#home[data-field="computing"] { --field-a: #12233f; --field-b: #0d5c63; --field-art: #7ff0d8; }
+#home[data-field="health"] { --field-a: #0f4650; --field-b: #137a72; --field-art: #c5f5ea; }
+#home[data-field="engineering"] { --field-a: #1c2b4a; --field-b: #9a4f12; --field-art: #ffd9a0; }
+#home[data-field="islamic"] { --field-a: #0f3b2e; --field-b: #1f6b4f; --field-art: #ecd58f; }
+#home[data-field="law"] { --field-a: #3a1420; --field-b: #6e2a35; --field-art: #f0cf9a; }
+#home[data-field="business"] { --field-a: #14324a; --field-b: #1d6b52; --field-art: #bff0c8; }
+#home[data-field="agriculture"] { --field-a: #213d17; --field-b: #5b6f1d; --field-art: #e4f2a8; }
+#home[data-field="arts"] { --field-a: #2e1a4a; --field-b: #8a2f6b; --field-art: #ffd0e8; }
+#home[data-field="sport"] { --field-a: #15314d; --field-b: #a8321f; --field-art: #ffd5c4; }
+#home[data-field="science"] { --field-a: #1a2160; --field-b: #2b5fa8; --field-art: #c4dcff; }
+#home[data-field="education"] { --field-a: #3b2a14; --field-b: #7a5a24; --field-art: #ffe6b3; }
+
+body.mv[data-mv="home"] #home[data-field]:not(.is-med) .hero-text { background: linear-gradient(115deg, var(--field-b), var(--field-a) 72%); }
+body.mv #home[data-field]:not(.is-med) .study-art { color: var(--field-art); opacity: .9; }
+body:not(.mv) #home[data-field]:not(.is-med) { background: linear-gradient(115deg, var(--field-b), var(--field-a) 72%); --band-strong: #fff; --band-muted: #dce8ee; }
+body:not(.mv) #home[data-field]:not(.is-med) .study-art { display: block; position: absolute; inset-inline-end: 0; bottom: 0; width: 34%; height: 90%; color: var(--field-art); opacity: .55; pointer-events: none; }
+#home[data-field]:not(.is-med) .eyebrow.field-line { display: block; color: var(--field-art); font-weight: 700; }
