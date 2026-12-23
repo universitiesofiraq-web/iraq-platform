@@ -3,6 +3,7 @@
 
 
 .up-main { max-width: 960px; padding-block: var(--space-6) var(--space-8); }
+body:not(:has(.sidebar)) { padding-inline-start: 0; } /* لا قائمة جانبية في هذه الصفحة */
 .up-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); padding: var(--space-5) var(--space-6); border-radius: var(--radius-lg); background: var(--banner-bg); color: var(--color-on-petrol); }
 .up-title { margin: 0; color: inherit; font-size: var(--text-xl); font-weight: 800; }
 .up-lead { margin-top: var(--space-1); color: var(--color-on-petrol-muted); }
@@ -43,7 +44,7 @@
 .up-wanted { margin-top: var(--space-2); color: var(--color-secondary-ink); font-size: var(--text-sm); font-weight: 600; }
 
 /* شريط المادة: ثابت أعلى الشاشة على الكمبيوتر، فتبقى المادة ظاهرة أثناء العمل */
-.up-bar { position: sticky; top: var(--space-2); z-index: 5; margin-top: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.up-bar { position: sticky; top: calc(var(--header-h) + var(--space-2)); z-index: 5; margin-top: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .up-bar .up-who { margin-bottom: var(--space-3); }
 .up-bar .up-board { max-height: 26vh; overflow: auto; }
 .up-course { width: 100%; font-weight: 700; }
@@ -54,6 +55,10 @@
 .up-pane { margin-top: var(--space-3); }
 .up-pane[hidden] { display: none; }
 .up-main .btn, .up-main .field, .up-chip.is-gap { min-height: 44px; }
+.up-main .btn-secondary { border: 1px solid var(--color-border-strong); }
+.up-main .btn.up-del { border-color: var(--color-danger); color: var(--color-danger); }
+.up-chips { align-items: center; }
+.up-pane > .up-hint:first-child { margin: 0 0 var(--space-3); }
 
 /* منطقة الإفلات */
 .up-drop { display: grid; gap: var(--space-1); padding: var(--space-5); border: 2px dashed var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); text-align: center; cursor: pointer; }

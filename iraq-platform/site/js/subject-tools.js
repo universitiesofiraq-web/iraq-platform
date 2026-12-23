@@ -1,6 +1,6 @@
 /* subject-tools.js — إدارة مواد القسم: إضافة وتعديل وإخفاء وحذف مع الملفات. الصلاحية يفرضها الخادم (subject_admin.js).
    التركيب في أي صفحة إدارة: SubjectTools.mount(عنصر, { departmentId, stage?, note?(معرّف), onPick?(معرّف), onChange?() })
-   ومعه css/subject-tools.css. يعيد { reload }. */
+   ومعه css/subject-tools.css. يعيد { reload, refresh }. */
 (function () {
   "use strict";
   var lang = (window.I18N && I18N.lang) || "ar";
@@ -52,7 +52,7 @@
         items = (d.items || []).filter(function (s) { return !opt.stage || s.stage === opt.stage; }); render();
       });
     }
-    function changed() { return load().then(function () { if (opt.onChange) opt.onChange(); }); }
+    function changed() { return load().then(function () { if (opt.onChange) return opt.onChange(); }); }
     function render() {
       box.replaceChildren();
       var canAdd = !items.length || items.some(function (s) { return s.can_publish; });
@@ -92,7 +92,7 @@
       api("catalog/stages?department_id=" + opt.departmentId).then(function (d) {
         var n = names(), st = el("select"), tm = el("select"), ids = {};
         (d.items || []).forEach(function (x) { if (!opt.stage || x.number === opt.stage) { ids[x.number] = x.id; st.appendChild(new Option(L("المرحلة " + (ORD[x.number] || x.number), "Stage " + x.number, "مرحله " + x.number), x.number)); } });
-        if (!st.options.length) for (var i = opt.stage || 1; i <= (opt.stage || 1); i++) st.appendChild(new Option(L("المرحلة " + ORD[i], "Stage " + i, "مرحله " + i), i));
+        if (!st.options.length) { var i = opt.stage || 1; st.appendChild(new Option(L("المرحلة " + ORD[i], "Stage " + i, "مرحله " + i), i)); }
         [1, 2, 3].forEach(function (t) { tm.appendChild(new Option(L("الكورس " + TERM[t], "Semester " + t, "ترم " + t), t)); });
         dialog(L("إضافة مادة", "Add a subject", "افزودن درس"), nameFields(n).concat([field(L("المرحلة", "Stage", "مرحله"), st), field(L("الكورس", "Semester", "ترم"), tm)]), L("إضافة", "Add", "افزودن"), false, function () {
           if (!n.ar.value.trim()) return Promise.resolve(errText("name_required"));
@@ -117,7 +117,7 @@
         return step();
       });
     }
-    return { reload: load, ready: load() };
+    return { reload: load, refresh: function () { if (box.getAttribute("aria-busy") === "false" && items.length) render(); }, ready: load() };
   }
   window.SubjectTools = { mount: mount };
 })();

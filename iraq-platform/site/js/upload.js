@@ -149,10 +149,10 @@
     var keep = $("course").value; $("course").textContent = ""; fillCourses(); if (keep && MS.course(keep)) $("course").value = keep;
     paintLatest(); renderBoard(); renderList(); updateSendState();
     if (!tools) tools = SubjectTools.mount($("overview"), {
-      departmentId: IQ_DEPT.id, stage: IQ_STAGE || 0, note: stateOf, onChange: loadScope,
+      departmentId: IQ_DEPT.id, stage: IQ_STAGE || 0, note: stateOf, onChange: function () { return Promise.all([loadScope(), refreshList()]); },
       onPick: function (id) { $("course").value = "s" + id; onCourseChange(); showTab("file", true); window.scrollTo({ top: 0 }); }
     });
-    else tools.reload();
+    else tools.refresh();
   }
 
   /* التبويبات: الأسهم تتنقل بينها كما في نمط ARIA */
@@ -182,7 +182,7 @@
     var extras = { quiz: 0, exam: 0 };
     var c = MS.course(courseId);
     if (c) c.lectures.forEach(function (l) {
-      var staticFiles = l.files.filter(function (f) { return !f.uploaded; });
+      var staticFiles = l.files.filter(function (f) { return !f.uploaded || listError === "review"; }); // الرافع لا يرى قائمة المراجعة، فتُحسب من المنشور
       if (staticFiles.length) map[l.number] = { title: l.title, labels: staticFiles.map(function (f) { return f.label; }) };
     });
     items.forEach(function (it) {
@@ -701,17 +701,26 @@
   async function refreshList() {
     var r = await api("admin");
     if (r.status === 200 && r.data.ok) items = r.data.items || [];
+    listError = r.status === 200 ? "" : r.status === 403 ? "review" : (r.data.error || "server");
     paintFilterBy();
     renderList();
     renderBoard();
     var waiting = items.filter(function (it) { return it.status === "pending"; }).length;
     $("pendingCount").hidden = !waiting; $("pendingCount").textContent = waiting; $("pendingCount").title = "بانتظار المراجعة: " + waiting;
-    if (tools) tools.reload();
+    if (tools) tools.refresh();
   }
 
+  var listError = "";
   function renderList() {
     var box = $("list");
     box.textContent = "";
+    if (listError) {
+      var note = el("div", "empty");
+      note.appendChild(el("strong", "", listError === "review" ? "المراجعة والتعديل لممثل المادة. ما ترفعه يظهر للطلاب بعد موافقته." : errText(listError)));
+      if (listError !== "review") { var again = el("button", "btn btn-secondary btn-sm", "إعادة المحاولة"); again.type = "button"; again.addEventListener("click", refreshList); note.appendChild(again); }
+      box.appendChild(note);
+      return;
+    }
     var list = visibleItems();
     if (!list.length) {
       var empty = el("div", "empty");

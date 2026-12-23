@@ -54,7 +54,7 @@ test("الطالب المؤكد يربط رقمه مرة واحدة ويرى د�
   assert.deepEqual(c.d.terms[0].rows, [{ course: "الرياضيات", grade: "80" }, { course: "الفيزياء", grade: "70" }]);
   assert.equal(c.d.terms[0].average, 75);
   const text = JSON.stringify((await api(10, "me")).d);
-  for (const leak of ["طالب آخر", "55", "غائب", "20231002", "20231001", "id_hash", "top"]) assert.ok(!text.includes(leak), leak);
+  for (const leak of ["طالب آخر", "\"55\"", "غائب", "20231002", "20231001", "id_hash", "top"]) assert.ok(!text.includes(leak), leak);
   assert.equal((await api(10, "claim", { identifier: "20231002" })).status, 409, "لا رقم ثانياً للحساب نفسه");
   // الرقم لا يُخزَّن في أي جدول
   for (const t of sql.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()) {

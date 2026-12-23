@@ -1,5 +1,5 @@
 // خادم فحص الدرجات وتلغرام والمواد والرفع: الموقع الثابت + واجهة /api الحقيقية على قاعدة في الذاكرة. الاستعمال: node grades_server.mjs PORT
-// 3 و9 طالبان مؤكدان في المرحلة 11 · 10 غير مؤكد · 5 القسم الثاني · 7 ممثل القسم · 6 ممثل المرحلة · 1 المشرف العام · 8 بلا مرحلة. البيانات وهمية.
+// 3 و9 طالبان مؤكدان في المرحلة 11 · 10 غير مؤكد · 5 القسم الثاني · 7 ممثل القسم · 6 ممثل المرحلة · 1 المشرف العام · 8 بلا مرحلة · 11 رافع المرحلة. البيانات وهمية.
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { database, seedAcademic, signedRequest } from "../helpers/d1.mjs";
 import { onRequest } from "../../functions/api/[[path]].js";
@@ -17,7 +17,8 @@ sql.exec(`INSERT INTO users (id,google_sub,email,name,role,active,created_at) VA
   INSERT INTO user_profile (user_id,stage_id) VALUES (9,11),(10,11);
   INSERT INTO scopes (user_id,type,node_id,level) VALUES (7,'department',1,'rep'); UPDATE users SET name='أحمد علي حسين' WHERE id=3;`);
 sql.exec('INSERT INTO student_verification VALUES (3,11,6,1),(5,21,1,1),(9,11,6,1)');
-for (const id of [1, 2, 3, 5, 6, 7, 8, 9, 10]) signedRequest(sql, '/', id);
+sql.exec("INSERT INTO users (id,google_sub,email,name,role,active,created_at) VALUES (11,'11','l@e.t','رافع المرحلة','student',1,0); INSERT INTO scopes (user_id,type,node_id,level) VALUES (11,'stage',11,'uploader')");
+for (const id of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]) signedRequest(sql, '/', id);
 sql.exec("UPDATE sessions SET expires_at=" + (Date.now() + 864e5));
 const M = new Map(); // تخزين KV في الذاكرة
 const kv = { async get(k, t) { const v = M.has(k) ? M.get(k).v : null; return v !== null && t === "json" ? JSON.parse(v) : v; }, async getWithMetadata(k) { const e = M.get(k); return e ? { value: new Response(e.v).body, metadata: e.meta } : { value: null }; },
