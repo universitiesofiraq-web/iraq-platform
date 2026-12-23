@@ -12,6 +12,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8791), functools.partial(Q, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 sys.path.insert(0, HERE)
 from ui_mock import route_for
+from reader_owner import is_reader_page, fulfill_stamped
 res = []
 def ck(name, ok, info=""): res.append(bool(ok)); print(("PASS " if ok else "FAIL ") + name + (("  " + str(info)) if info else ""))
 
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     c.add_init_script("try{localStorage.setItem('ms.theme','\"light\"')}catch(e){}")
     pg = c.new_page(); errs, api = [], []; pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     base = route_for("student")
-    pg.route("**/*", lambda r: r.fulfill(status=200, content_type="application/pdf", body=PDF) if r.request.url.split("?")[0].endswith("/files/test/reader-sample.pdf") else base(r, api))
+    pg.route("**/*", lambda r: fulfill_stamped(r, "7") if is_reader_page(r.request.url) else r.fulfill(status=200, content_type="application/pdf", body=PDF) if r.request.url.split("?")[0].endswith("/files/test/reader-sample.pdf") else base(r, api))
     pg.goto("http://127.0.0.1:8791/pdf-notes.html?file=files/test/reader-sample.pdf"); pg.wait_for_selector("#pages section.page canvas.pdf"); pg.wait_for_timeout(1500)
     for pen, op in (("ballpoint", 1), ("fountain", 1), ("brush", 1), ("ballpoint", 0.5)):
         r = pg.evaluate(DRAW, {"pen": pen, "op": op, "n": 120, "up": False})

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script src="js/theme.js?v=5"></script><link rel="preload" href="fonts/cairo-normal-400-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=if6">
   <title>دفعتنا</title>
   <meta name="description" content="ملازم ومحاضرات وأسئلة سنوات سابقة لقسمك، في مكان واحد.">
   <link rel="manifest" href="manifest.webmanifest">
@@ -11,9 +11,9 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=ds4">
+  <link rel="stylesheet" href="css/style.css?v=if6">
   <link rel="stylesheet" href="css/ai-guide.css?v=3">
-  <link rel="stylesheet" href="css/mobile-v1.css?v=ds2"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=if6"><link rel="stylesheet" href="css/motion.css?v=if6"><link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
     try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
@@ -54,13 +54,6 @@
   .mv-home .mv-tile:first-child .mv-ic { color: #ffe1a4; background: #ffffff14; }
   .mv-home .mv-tile:first-child small { color: #d6e8ed; }
   .mv-home .mv-tile.is-soon { background: var(--ds-surface); box-shadow: none; }
-  /* «دفتري»: بطاقة عريضة بشكل تطبيق */
-  .mv-home .mv-tile.mv-app {
-    grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start;
-    min-height: 84px; gap: 14px; background: linear-gradient(120deg, #1d5a6b, #1b3a66); border-color: #2b5f73; color: #fff;
-  }
-  .mv-home .mv-tile.mv-app .mv-ic { color: #ffe1a4; background: #ffffff1f; width: 48px; height: 48px; }
-  .mv-home .mv-tile.mv-app small { color: #d6e8ed; }
   /* مجلدات المواد: اسم المادة ثم أسماء محاضراتها عند الفتح */
   .subj-list { display: grid; gap: 10px; }
   .subj-folder { background: var(--ds-surface); border: 1px solid var(--ds-line, #e2e8f0); border-radius: 16px; box-shadow: var(--ds-shadow-sm); overflow: hidden; }
@@ -97,17 +90,10 @@
     .mv-home .mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .mv-home .mv-tile { flex-direction: row; align-items: center; justify-content: start; min-height: 72px; gap: 8px; padding: 10px; }
     .mv-home .mv-tx { justify-items: stretch; }
-    .mv-home .mv-tile:first-child { grid-column: 1 / -1; }
   }
-  /* 420–640: البطاقات الأربع في صف واحد، و«دفتري» بطاقة عادية حتى لا يبقى الصف الأول فارغاً */
   @media (min-width: 420px) and (max-width: 640px) {
-    .mv-home .mv-tile, .mv-home .mv-tile.mv-app { grid-column: auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 92px; gap: 6px; padding: 10px 6px; }
-    .mv-home .mv-tile.mv-app .mv-ic { width: 38px; height: 38px; }
+    .mv-home .mv-tile { align-items: center; justify-content: center; text-align: center; min-height: 92px; gap: 6px; padding: 10px 6px; }
     .mv-home .mv-tx { justify-items: center; }
-  }
-  /* الآيباد والكمبيوتر: المواد والمرشد والدردشة في صف واحد، و«دفتري» عريضة تحتها بلا خانات فارغة */
-  @media (min-width: 641px) {
-    .mv-home .mv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; }
   }
   @keyframes book-arrival { from { transform: translateY(12px); opacity: .35; } to { transform: none; opacity: 1; } }
   @keyframes book-float { 50% { transform: translateY(-5px); } }
@@ -196,20 +182,13 @@
   </section>
 
   <!-- ===== الوصول السريع ===== -->
-  <section aria-label="الوصول السريع" class="wide-hide">
+  <section aria-label="الوصول السريع" class="wide-hide home-quick">
     <div class="quick">
       <a class="quick-item card hue-1" href="#semesters"><span class="tile" data-ico="book"></span><span class="quick-text"><strong>المواد الدراسية</strong><small>كل المواد في مكان واحد</small></span></a>
       <a class="quick-item card hue-2" href="#latest"><span class="tile" data-ico="file"></span><span class="quick-text"><strong>أحدث المحاضرات</strong><small>آخر الملفات المرفوعة</small></span></a>
       <button class="quick-item card hue-2 quick-ai" type="button" data-open-guide aria-haspopup="dialog"><span class="tile" data-ico="sparkles"></span><span class="quick-text"><strong>المرشد الذكي</strong><small>اسأل، لخّص، واختبر نفسك</small></span><span class="badge badge-new">جديد</span></button>
       <button class="quick-item card hue-5" type="button" data-go="fav"><span class="tile" data-ico="star"></span><span class="quick-text"><strong>المفضلة</strong><small>موادك المحفوظة</small></span><span class="badge" id="favCount">0</span></button>
       <a class="quick-item card hue-6" id="reviewShortcut" href="#review" hidden><span class="tile" data-ico="list"></span><span class="quick-text"><strong>قائمة المراجعة</strong><small>راجعها لاحقاً</small></span><span class="badge" id="reviewCount">0</span></a>
-    </div>
-  </section>
-
-  <section class="section upcoming-section wide-hide">
-    <div class="quick">
-      <a class="quick-item card hue-3" href="qbank.html"><span class="tile" data-ico="help"></span><span class="quick-text"><strong>بنك الأسئلة</strong><small>أسئلة اختيار من متعدد للتدرّب</small></span></a>
-      <span class="quick-item card is-soon hue-4" aria-disabled="true"><span class="tile" data-ico="calendar"></span><span class="quick-text"><strong>التقويم الأكاديمي</strong><small>مواعيد المحاضرات والامتحانات</small></span><span class="badge badge-soon">قريباً</span></span>
     </div>
   </section>
 
@@ -257,6 +236,10 @@
     </div>
   </section>
 
+  <!-- ===== جدول اليوم والامتحانات القريبة: يملؤهما js/timetable-home.js وjs/exams-home.js ويُظهرانهما عند وجود بيانات حقيقية فقط ===== -->
+  <section class="section" id="ttHome" hidden></section>
+  <section class="section" id="examsHome" hidden></section>
+
   <!-- ===== تبليغات ممثل الدفعة (تظهر فقط إن وُجد تبليغ) ===== -->
   <section class="section" id="announcements" hidden>
     <div class="container">
@@ -295,6 +278,9 @@
       <div id="latestList"></div>
     </div>
   </section>
+
+  <!-- ===== مختبر التشريح: تُرسم البطاقة لطلاب كلية الطب فقط بعد تأكيد الخادم ===== -->
+  <section class="section" id="labHome" hidden></section>
 
   <!-- ===== 4. الأساتذة ===== -->
   <section class="section" id="professors">
@@ -432,13 +418,13 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/api-client.js"></script>
-  <script src="data/courses.js?v=p3-26"></script>
+  <script src="data/courses.js?v=if6"></script>
   <script src="js/boot.js?v=1"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
-  <script type="text/iq-defer" src="js/i18n.js?v=p3-24"></script>
-  <script type="text/iq-defer" src="js/app.js?v=ui2"></script>
-  <script type="text/iq-defer" src="js/auth.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/nav.js?v=ds2"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=if6"></script>
+  <script type="text/iq-defer" src="js/app.js?v=if6"></script>
+  <script type="text/iq-defer" src="js/auth.js?v=sc1"></script>
+  <script type="text/iq-defer" src="js/nav.js?v=if6"></script>
   <script type="text/iq-defer" src="js/ai-guide.js?v=sec2"></script>
   <script type="text/iq-defer">
     (function () {
@@ -624,6 +610,7 @@
         main.appendChild(el("div", "latest-name en", l.title));
         if (l.pron) main.appendChild(el("div", "latest-pron", l.pron));
         var sub = el("div", "latest-sub en", c.name + " · " + c.professors.map(function (p) { return p.name; }).join("، ").replace(/، /g, ", "));
+        sub.setAttribute("data-i18n-skip", ""); sub.dir = "auto";
         if (tag) sub.appendChild(el("span", "tag", "  " + tag));
         main.appendChild(sub);
         a.appendChild(main);
@@ -915,7 +902,7 @@
         }
         items.sort(function (a, b) { return b.d.localeCompare(a.d); });
         var list = el("div", "latest card");
-        items.slice(0, 6).forEach(function (it) { list.appendChild(lectureItem(it.c, it.l)); });
+        items.slice(0, 40).forEach(function (it) { list.appendChild(lectureItem(it.c, it.l)); });
         box.appendChild(list);
       })();
 
@@ -942,6 +929,8 @@
             box.appendChild(wait);
           }
           if (!notices.length && !pendingStage) return;
+          window.IQ_NOTICES = notices.slice(0, 5); // يقرؤها البانر الطبي (js/medical-home.js)
+          document.dispatchEvent(new CustomEvent("ms:announcements", { detail: window.IQ_NOTICES }));
           notices.slice(0, 5).forEach(function (a) {
             var card = el("article", "card ann-item");
             card.appendChild(el("h3", "ann-title", a.title));
@@ -974,7 +963,7 @@
   fetch("/api/catalog/department?id="+IQ_DEPT.id).then(function(r){return r.json()}).then(function(d){
     if(!d||!d.can)return;
     var m=document.createElement("a");m.className="btn btn-secondary";m.href="dept.html?id="+IQ_DEPT.id+"&manage=1";m.textContent="إدارة القسم";cta.appendChild(m);
-    fetch("/api/auth/me").then(function(r){return r.json()}).then(function(me){
+    MS.me().then(function(me){
       if(!me||!me.user)return;
       var ok=me.user.admin||(me.user.scopes||[]).some(function(x){return x.level==="rep"});
       if(!ok)return;
@@ -986,7 +975,7 @@
 <script type="text/iq-defer">
 (function(){try{
   var cta=document.querySelector(".hero-cta");if(!cta||!window.IQ_DEPT)return;
-  fetch("/api/auth/me").then(function(r){return r.json()}).then(function(me){
+  MS.me().then(function(me){
     var u=me&&me.user;
     if(!u){var l=document.createElement("a");l.className="btn btn-secondary";l.href="login.html?next="+encodeURIComponent("platform.html?dept="+IQ_DEPT.id);l.textContent="سجّل الدخول لطلب تمثيل القسم";cta.appendChild(l);return;}
     var stageScope = (u.scopes || []).find(function (scope) { return scope.type === "stage" && scope.level === "rep"; });
@@ -1005,7 +994,10 @@
   }).catch(function(){});
 }catch(e){}})();
 </script>
-<script type="text/iq-defer" src="js/mobile-v1.js?v=m14"></script>
+<script type="text/iq-defer" src="js/mobile-v1.js?v=if6"></script>
+<script type="text/iq-defer" src="js/medical-home.js?v=if6"></script>
+<script type="text/iq-defer" src="js/timetable-home.js?v=1"></script>
+<script type="text/iq-defer" src="js/exams-home.js?v=1"></script>
 <script type="text/iq-defer">
 (function(){try{
   if(!window.IQ_DEPT)return;
@@ -1027,5 +1019,7 @@
   }).catch(function(){});
 }catch(e){}})();
 </script>
+<script type="text/iq-defer" src="js/motion.js?v=if6"></script>
+<script type="text/iq-defer" src="js/offline-auto.js?v=if6"></script>
 </body>
 </html>

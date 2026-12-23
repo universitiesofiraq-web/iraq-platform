@@ -16,9 +16,9 @@
   const notebooks = () => (Array.isArray(rd(NBKEY, [])) ? rd(NBKEY, []) : []).filter(n => n && typeof n.id === 'string' && /^[a-z0-9]{3,20}$/.test(n.id));
   function titleFor(s) {
     if (/^notebook:/.test(s)) { const n = notebooks().find(x => 'notebook:' + x.id === s); return n ? n.title : 'دفتر'; }
+    const my = /(?:^|\/)api\/mine\/file\/([0-9a-f]{32})$/.exec(s); if (my) { const f = ((rd('medixa.mine.v1', {}) || {}).files || []).find(x => x && x.id === my[1]); return f ? String(f.name) : 'ملفي الخاص'; }   /* الملفات الخاصة: الاسم من قائمة صاحبها */
     try {
       const path = decodeURIComponent(new URL(s, location.href).pathname.replace(/^\/+/, ''));
-      if (typeof COURSES !== 'undefined') for (const c of COURSES) for (const l of (c.lectures || [])) for (const f of (l.files || [])) if (f.path && path.endsWith(f.path)) return String(l.titleAr || l.title || 'ملف');   /* the real lecture title beats a file name */
       const f = path.split('/').pop().replace(/\.pdf$/i, '').replace(/^المحاضرة-\d+-/, '').replace(/[-_]+/g, ' ');
       return /^[0-9a-f]{6,}( [0-9a-f]{3,})*$/i.test(f) ? 'ملف' : (f || 'ملف');   /* uploaded files are named by an id: not a title */
     } catch { return 'ملف'; }
@@ -67,6 +67,25 @@
   }
   M.on('state', () => { clearTimeout(render.t); render.t = setTimeout(render, 120); });
 
+  /* ---- lecture files of the student's department ----
+     data/courses.js is not loaded here: it sends a page without a chosen department to the catalogue, which would close the
+     reader over the student's writing. The department is a site preference, so it is read from the unscoped storage. */
+  const script = u => new Promise(res => { const s = document.createElement('script'); s.src = u; s.onload = s.onerror = () => res(); document.head.append(s); });
+  const uploads = async () => { if (!Array.isArray(window.UPLOADS)) await script('./api/uploads.js'); return Array.isArray(window.UPLOADS) ? window.UPLOADS : []; };
+  const site = k => { try { return JSON.parse(window.localStorage.getItem(k)) || {}; } catch { return {}; } };
+  async function deptFiles() {
+    const dept = +site('iq.dept').id || 0, sv = site('iq.stage'), stage = +sv.dept === dept ? +sv.stage || 0 : 0; if (!dept) throw Error('no_dept');
+    const [res, ups] = await Promise.all([fetch('/api/platform?dept=' + dept, { credentials: 'same-origin' }), uploads()]), d = await res.json(); if (!res.ok || !d.ok) throw Error('server');
+    const out = [];
+    for (const c of d.courses || []) {
+      if (stage && Math.floor(c.semester / 10) !== stage) continue;
+      const add = (n, title, label, src) => out.push({ src, text: (c.nameAr || c.name) + ' — ' + (n ? 'محاضرة ' + n + ': ' : '') + (title || label) + (label && title ? ' (' + label + ')' : '') });
+      for (const l of c.lectures || []) if (!l.draft) for (const f of l.files || []) if (!f.draft && !f.external && f.url) add(l.number, l.title, f.label, f.url);
+      for (const u of ups) if (u && u.courseId === c.id && u.kind !== 'link') add(u.number, u.title, u.label, 'api/file/' + u.id);
+    }
+    return out;
+  }
+
   /* ---- "+" menu: closed tabs, notebooks, lecture picker ---- */
   function openMenu(onPick) {
     const pick = typeof onPick === 'function' ? onPick : go;
@@ -80,14 +99,16 @@
     if (t.closed.length) { const ul1 = sec('أُغلقت مؤخراً (ما زالت محفوظة)'); for (const c of t.closed.slice().reverse()) item(ul1, c.title, () => pick(c.src)); }
     const others = t.open.filter(x => x.src !== src); if (others.length && (pick !== go || matchMedia('(max-width:720px)').matches)) {   /* phones show only the current tab in the strip */ const ul3 = sec('التبويبات المفتوحة'); for (const o of others) item(ul3, o.title, () => pick(o.src)); }
     const ul2 = sec('محاضرات الموقع'); const q = el('input'); q.type = 'search'; q.placeholder = 'ابحث عن محاضرة…'; q.setAttribute('aria-label', 'بحث في المحاضرات'); ul2.before(q);
+    let L = null, failed = '';
     const fill = () => {
       ul2.replaceChildren(); const needle = q.value.trim().toLowerCase(); let n = 0;
-      if (typeof COURSES === 'undefined') { ul2.append(el('li', '', 'جارٍ التحميل…')); return; }
-      for (const c of COURSES) for (const l of (c.lectures || [])) { if (l.draft) continue; for (const f of (l.files || [])) { if (f.draft) continue; const label = (c.nameAr || c.name) + ' — محاضرة ' + l.number + ': ' + (l.titleAr || l.title) + ' (' + f.label + ')'; if (needle && !label.toLowerCase().includes(needle)) continue; if (n++ < 60) item(ul2, label, () => pick('files/' + f.path)); } }
+      if (failed) { ul2.append(el('li', '', failed)); return; }
+      if (!L) { ul2.append(el('li', '', 'جارٍ التحميل…')); return; }
+      for (const f of L) { if (needle && !f.text.toLowerCase().includes(needle)) continue; if (n++ < 60) item(ul2, f.text, () => pick(f.src)); }
       if (!n) ul2.append(el('li', '', 'لا توجد نتائج.'));
     };
-    q.oninput = fill;
-    if (typeof COURSES === 'undefined') { const s = document.createElement('script'); s.src = './data/courses.js'; s.onload = () => Promise.resolve(window.IQ_READY).then(fill); s.onerror = () => { ul2.replaceChildren(el('li', '', 'تعذر تحميل قائمة المحاضرات.')); }; document.head.append(s); fill(); } else fill();
+    q.oninput = fill; fill();
+    deptFiles().then(x => { L = x; }, e => { failed = e && e.message === 'no_dept' ? 'اختر قسمك من المنصة أولاً لتظهر محاضراتك هنا.' : 'تعذر تحميل قائمة المحاضرات.'; }).then(fill);
     const row = el('div', 'st-cust-row'); const cl = el('button', 'st-btn', 'إغلاق'); cl.type = 'button'; cl.onclick = () => d.close(); row.append(cl); d.append(row);
     document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
   }
@@ -100,6 +121,40 @@
     ok.onclick = () => { const title = inp.value.trim().slice(0, 60) || 'دفتر'; const id = 'n' + Math.random().toString(36).slice(2, 9); const list = notebooks(); list.push({ id, title, created: Date.now() }); if (wr(NBKEY, list)) { d.close(); pick('notebook:' + id); } };
     document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
   }
+  /* ---- the other files of the same lecture (طلب محمد 2026-12-23) ----
+     A lecture can hold several files; once one is open the rest must stay one tap away. A row above the first page names them
+     all and scrolls away with it, and the documents menu repeats them from any page. The list of uploads is
+     loaded after the reader and never delays opening the PDF; without it (offline, first visit) nothing shows. */
+  const pathOf = s => { try { return decodeURIComponent(new URL(s, location.href).pathname); } catch { return ''; } };
+  async function lectureOf(target) {
+    if (/^notebook:|api\/mine\//.test(target)) return null;
+    const ups = await uploads(), all = [], at = pathOf(target), root = /^\//.test(target) ? '/' : '';   /* the same form of address as the open tab */
+    for (const u of ups) if (u && u.number) all.push({ key: u.courseId + '#' + u.number, n: u.number, lec: u.title, src: u.kind === 'link' ? u.url : root + 'api/file/' + u.id, external: u.kind === 'link', name: u.label, title: u.title });
+    const me = all.find(f => !f.external && pathOf(f.src) === at); if (!me) return null;
+    const files = all.filter(f => f.key === me.key), title = files[0].lec || '', seen = {};
+    files.forEach((f, i) => { const k = f.name || 'PDF ' + (i + 1); f.sub = f.title && f.title !== title && f.title !== f.name ? f.title : ''; seen[k] = (seen[k] || 0) + 1; f.name = seen[k] > 1 && !f.sub ? k + ' (' + seen[k] + ')' : k; f.current = f === me; });
+    return { n: me.n, title, files, me };
+  }
+  function siblingLinks(L, cls) {
+    const box = el('div', cls); box.append(el('b', 'st-sibs-h', 'ملفات المحاضرة ' + L.n)); const row = el('div', 'st-sibs-row'); box.append(row);
+    for (const f of L.files) {
+      const a = el('a', 'st-sib'); a.href = f.external ? f.src : href(f.src); a.append(el('span', '', f.name)); a.firstChild.dir = 'auto'; if (f.sub) { const m = el('small', '', f.sub); m.dir = 'auto'; a.append(m); }
+      if (f.current) { a.setAttribute('aria-current', 'page'); a.onclick = e => e.preventDefault(); } else if (f.external) { a.target = '_blank'; a.rel = 'noopener'; } else a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(f.src); };
+      row.append(a);
+    }
+    return box;
+  }
+  async function siblings() {
+    const L = await lectureOf(src).catch(() => null); if (!L) return;
+    /* an uploaded file is named by an id: its tab was only «ملف» */
+    const t = load(), tab = t.open.find(x => x.src === src); if (tab && tab.title === 'ملف') { tab.title = (L.files.length > 1 ? L.me.name + ' · ' : '') + (L.me.sub || L.title || L.me.name); save(t); render(); }
+    const main = $('pages'); if (L.files.length < 2 || !main) return;
+    const strip = siblingLinks(L, 'st-sibs'), y = scrollY; strip.id = 'st-sibs'; strip.setAttribute('role', 'navigation'); strip.setAttribute('aria-label', 'ملفات المحاضرة ' + L.n);
+    const h0 = main.getBoundingClientRect().top; main.before(strip); document.body.classList.add('st-has-sibs');
+    if (y > 80) { const d = main.getBoundingClientRect().top - h0 - (y - scrollY); if (d > 0 && scrollY === y) scrollBy({ top: d, behavior: 'instant' }); }   /* already reading: the page must not jump */
+    const menu = $('st-compact-documents') || $('st-docmenu'); if (menu) menu.append(siblingLinks(L, 'st-sibs-menu'));
+  }
+
   M.tabs = { render, openMenu, go, close, notebooks, titleFor, state: () => load(), newNotebook };
 
   /* ---- restore reading position ---- */
@@ -107,5 +162,14 @@
      Skipped if the reader already interacted (wheel / touch / key / pointer) so we never hijack someone who moved. */
   let moved = false; for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(ev, () => { moved = true; }, { capture: true, passive: true, once: true });
   if (M.reader) M.reader.on('opened', () => { const p = load().pos[src]; if (!p || location.hash) return; setTimeout(() => { if (moved) return; const pg = M.reader.byId.get(p.id); if (!pg) return; const r = pg.el.getBoundingClientRect(); scrollBy({ top: r.top + p.frac * r.height - 140, behavior: 'instant' }); }, 1500); });
+  /* «جلسة سابقة» (study-recovery-v88): this file already returns to the exact place, so the prompt is only for when that did
+     not happen, and it leaves by itself (2026-12-22, محمد). A storage warning in the same box always stays. */
+  (() => {
+    const bar = $('mx88-recovery'), rec = window.medixaSessionRecovery; if (!bar || !rec || !M.reader) return;
+    const asking = () => rec.getStatus().storageOK && rec.getStatus().previousPage && bar.style.display !== 'none', leave = () => { if (asking()) { const x = bar.querySelector('button:last-of-type'); if (x) x.click(); } };
+    const known = !!load().pos[src] && !location.hash; bar.hidden = known && !!asking();
+    M.reader.on('opened', () => setTimeout(() => { bar.hidden = false; if ((known && !moved) || rec.getStatus().previousPage === 1) leave(); else setTimeout(leave, 9000); }, 1700));
+  })();
   build();
+  if (M.reader) { let once = false; M.reader.on('opened', () => { if (once) return; once = true; siblings(); }); }
 })();

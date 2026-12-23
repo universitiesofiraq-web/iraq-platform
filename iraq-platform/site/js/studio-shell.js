@@ -8,7 +8,15 @@
   /* way back to the site (iPad home-screen app has no browser back button): the page that opened the reader, else home */
   if (!$('st-back')) {
     let back = 'index.html', label = 'الرئيسية';
-    try { const r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && !/pdf-notes/.test(r.pathname)) { back = r.pathname + r.search + r.hash; label = 'رجوع'; } } catch {}
+    /* a referrer has no #hash, so dafter.js keeps «دفتري»'s own (the open subject) here; another file of the same lecture keeps it too */
+    try {
+      const KEY = 'medixa.studio.back', r = document.referrer && new URL(document.referrer), kept = sessionStorage.getItem(KEY) || '';
+      if (r && r.origin === location.origin) {
+        const reader = /pdf-notes/.test(r.pathname), from = r.pathname + r.search;
+        if (!reader) { back = kept.split('#')[0] === from ? kept : from; label = 'رجوع'; sessionStorage.setItem(KEY, back); }
+        else if (/^\/(?!\/)/.test(kept)) { back = kept; label = 'رجوع'; }
+      }
+    } catch {}
     const a = document.createElement('a'); a.id = 'st-back'; a.className = 'st-hdr-btn st-back'; a.href = back; a.setAttribute('aria-label', label === 'رجوع' ? 'رجوع إلى المادة' : 'الصفحة الرئيسية');
     a.innerHTML = '<span>‹ <span class="st-lab"></span></span>'; a.querySelector('.st-lab').textContent = label; a.title = a.getAttribute('aria-label'); hdr.prepend(a);
     if (label === 'رجوع') { const h = document.createElement('a'); h.id = 'st-home'; h.className = 'st-hdr-btn st-back'; h.href = 'index.html'; h.setAttribute('aria-label', 'الصفحة الرئيسية'); h.title = 'الصفحة الرئيسية'; h.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'; a.after(h); }

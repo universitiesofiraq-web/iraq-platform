@@ -6,12 +6,13 @@
 //           GET /api/announcements (عام)، POST /api/announcements وPOST /api/announcements/delete (ممثل الدفعة أو المشرف).
 // الأدوار: student (الأصل) | uploader (رفع الملفات) | rep (ممثل الدفعة: رفع + تبليغات) | admin (من ADMIN_EMAILS).
 
+import { wipeMine } from "./mine.js";
 import { handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./scope.js";
 
 import { handleGlobalAdmins } from "./global-admin.js";
 import { sameOriginOrAbsent, sameOriginOrFetchSite } from "./origin.js";
 
-export const SYNC_KEYS = ["ms.fav", "ms.read", "ms.last", "ms.exam", "ms.review", "ms.study", "iq.dept"];
+export const SYNC_KEYS = ["ms.fav", "ms.read", "ms.last", "ms.exam", "ms.review", "ms.study", "iq.dept", "ms.planner", "ms.tasks", "ms.focus"];
 export const ROLES = ["student", "uploader", "rep"];          // يعيّنها المشرف؛ admin يأتي من ADMIN_EMAILS فقط
 export const UPLOAD_ROLES = ["uploader", "rep", "admin"];
 export const ANNOUNCE_ROLES = ["admin"]; // التبليغات عامة للمنصة: للمشرف العام فقط (الممثل مقيّد بنطاقه)
@@ -155,6 +156,7 @@ async function deleteAccount(req, env, user) {
     "UPDATE users SET email=?, name=?, google_sub=?, active=0 WHERE id=? AND active=1" + ownerGuard
   ).bind(...args).run();
   if (!updated.meta.changes) return fail(owner ? "last_owner" : "account_inactive", 409);
+  await wipeMine(env, id);   // ملفاته الخاصة ودفاتره
   const stmts = [
     ["DELETE FROM sessions WHERE user_id = ?", id], ["DELETE FROM user_data WHERE user_id = ?", id],
     ["DELETE FROM user_avatars WHERE user_id = ?", id],
