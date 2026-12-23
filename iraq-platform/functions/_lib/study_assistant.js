@@ -81,7 +81,7 @@ export async function discoverExistingPlatformData(env, principal) {
     const subj = (await env.DB.prepare(
       `SELECT sb.id, sb.name_ar, sb.name_en, sb.professor, sb.credits, st.number AS stage, t.number AS term
        FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id
-       WHERE st.department_id = ? ORDER BY st.number, t.number, sb.name_ar LIMIT 120`
+       WHERE st.department_id = ? AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id) ORDER BY st.number, t.number, sb.name_ar LIMIT 120`
     ).bind(principal.departmentId).all()).results || [];
     if (subj.length) {
       out.push({ category: "course", title: "المواد الدراسية في قسم الطالب (المرحلة والكورس والأستاذ)", content: JSON.stringify(subj.map((s) => ({ name: s.name_ar, en: s.name_en, professor: s.professor, credits: s.credits, stage: s.stage, term: s.term }))) });
@@ -152,7 +152,7 @@ export async function buildStudentData(env, principal, now) {
     const subj = (await env.DB.prepare(
       `SELECT sb.id, sb.name_ar, sb.professor, st.number AS stage, t.number AS term
        FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id
-       WHERE st.department_id = ? ORDER BY st.number, t.number, sb.name_ar LIMIT 150`
+       WHERE st.department_id = ? AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id) ORDER BY st.number, t.number, sb.name_ar LIMIT 150`
     ).bind(principal.departmentId).all()).results || [];
     subj.forEach((s) => names.set("s" + s.id, s));
     out.platform.subjectsCount = subj.length;
@@ -404,7 +404,7 @@ async function run(env, principal, body, now, limit) {
     if (task === "ask") {
       const names = new Map();
       if (principal.departmentId) {
-        const subj = (await env.DB.prepare("SELECT sb.id, sb.name_ar FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id WHERE st.department_id = ?").bind(principal.departmentId).all()).results || [];
+        const subj = (await env.DB.prepare("SELECT sb.id, sb.name_ar FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id WHERE st.department_id = ? AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id)").bind(principal.departmentId).all()).results || [];
         subj.forEach((x) => names.set("s" + x.id, x.name_ar));
       }
       let files = null;
@@ -523,7 +523,7 @@ export async function handleStudyAssistant(req, env, opts = {}) {
     }
     if (sub === "/dept/status" && method === "GET") {
       if (!principal.departmentId) return json({ ok: true, canManage: false, files: [] });
-      const names = new Map(((await env.DB.prepare("SELECT sb.id, sb.name_ar FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id WHERE st.department_id = ?").bind(principal.departmentId).all()).results || []).map((x) => ["s" + x.id, x.name_ar]));
+      const names = new Map(((await env.DB.prepare("SELECT sb.id, sb.name_ar FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id WHERE st.department_id = ? AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id)").bind(principal.departmentId).all()).results || []).map((x) => ["s" + x.id, x.name_ar]));
       const done = new Map();
       try { ((await env.DB.prepare("SELECT file_id, pages, chunks FROM ai_dept_files WHERE department_key = ?").bind(principal.departmentKey).all()).results || []).forEach((r) => done.set(r.file_id, r)); } catch (e) { if (!notMigrated(e)) throw e; }
       const files = (await deptFiles(env, names)).map((e) => ({ id: e.id, subject: names.get(e.course), title: e.title || e.label || "", number: e.number || null, indexed: done.has(e.id), chunks: done.has(e.id) ? done.get(e.id).chunks : 0 }));
@@ -533,7 +533,7 @@ export async function handleStudyAssistant(req, env, opts = {}) {
       if (!principal.departmentKey) return fail("NO_DEPARTMENT", 400, "اختر قسمك أولاً.");
       if (!canManageDept) return fail("FORBIDDEN", 403, "فهرسة ملفات القسم لممثل القسم أو المشرف فقط.");
       const fileId = clip(body.fileId, 80);
-      const names = new Map(((await env.DB.prepare("SELECT sb.id, sb.name_ar FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id WHERE st.department_id = ?").bind(principal.departmentId).all()).results || []).map((x) => ["s" + x.id, x.name_ar]));
+      const names = new Map(((await env.DB.prepare("SELECT sb.id, sb.name_ar FROM subjects sb JOIN terms t ON t.id = sb.term_id JOIN stages st ON st.id = t.stage_id WHERE st.department_id = ? AND NOT EXISTS (SELECT 1 FROM hidden_subjects h WHERE h.subject_id=sb.id)").bind(principal.departmentId).all()).results || []).map((x) => ["s" + x.id, x.name_ar]));
       const entry = (await deptFiles(env, names)).find((e) => e.id === fileId);
       if (!entry) return fail("FILE_NOT_IN_DEPARTMENT", 404, "الملف ليس ضمن مواد قسمك.");
       const pages = (Array.isArray(body.pages) ? body.pages : []).filter((p) => p && typeof p.text === "string");

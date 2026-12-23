@@ -48,6 +48,9 @@
     { title: "الإدارة", staff: true, items: [
       { id: "admin", label: "لوحة الإدارة", icon: "gear", href: "admin.html", enabled: true, staff: "rep" },
       { id: "upload", label: "رفع ملف", icon: "file", href: "contribute.html", enabled: true, staff: "upload" },
+      { id: "upload-manage", label: "إدارة المحاضرات والمواد", icon: "file", href: "upload.html", enabled: true, staff: "upload" },
+      { id: "grades-admin", label: "إدارة الدرجات", icon: "cap", href: "grades-admin.html", enabled: true, staff: "wide" },
+      { id: "telegram", label: "بوت تلغرام", icon: "share", href: "telegram-admin.html", enabled: true, staff: "rep" },
       { id: "upload-center", label: "مركز الرفع", icon: "file", href: "upload-center.html", enabled: true, staff: "wide" },
       { id: "invites", label: "روابط الدعوة", icon: "share", href: "invites.html", enabled: true, staff: "rep" },
       { id: "activation", label: "طلبات التفعيل", icon: "check", href: "activation-requests.html", enabled: true, staff: "admin" }
