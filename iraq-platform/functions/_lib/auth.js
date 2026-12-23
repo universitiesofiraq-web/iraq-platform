@@ -11,6 +11,7 @@ import { handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./
 
 import { handleGlobalAdmins } from "./global-admin.js";
 import { sameOriginOrAbsent, sameOriginOrFetchSite } from "./origin.js";
+import { audienceCount, drain, enqueue } from "./push.js";
 
 export const SYNC_KEYS = ["ms.fav", "ms.read", "ms.last", "ms.exam", "ms.review", "ms.study", "iq.dept", "ms.planner", "ms.tasks", "ms.focus"];
 export const ROLES = ["student", "uploader", "rep"];          // يعيّنها المشرف؛ admin يأتي من ADMIN_EMAILS فقط
@@ -60,7 +61,17 @@ export async function currentUser(req, env, now = Date.now()) {
   return row && row.active ? row : null;
 }
 
+/* إنهاء جلسة هذا المتصفح: إشعارات الهاتف مربوطة بها، فلا تصل رسائل الحساب السابق إلى جهاز مشترك */
+async function endSession(env, req) {
+  const token = readCookie(req);
+  if (!token) return;
+  const hash = await sha(token);
+  await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(hash).run();
+  await env.DB.prepare("DELETE FROM push_subs WHERE session_hash = ?").bind(hash).run().catch(() => {}); // قبل الترحيل 0032
+}
+
 async function startSession(env, userId, req, now) {
+  await endSession(env, req); // دخول حساب آخر بلا خروج: الجلسة القديمة لا تبقى حيّة على الجهاز
   const token = rand(32);
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
     .bind(await sha(token), userId, now + SESSION_MS).run();
@@ -160,6 +171,8 @@ async function deleteAccount(req, env, user) {
   const stmts = [
     ["DELETE FROM sessions WHERE user_id = ?", id], ["DELETE FROM user_data WHERE user_id = ?", id],
     ["DELETE FROM user_avatars WHERE user_id = ?", id],
+    ["DELETE FROM push_subs WHERE user_id = ?", id], ["DELETE FROM push_prefs WHERE user_id = ?", id],
+    ["UPDATE problem_reports SET name=NULL, contact=NULL, ua=NULL, user_id=NULL WHERE user_id = ?", id], ["DELETE FROM user_activity WHERE user_id = ?", id],
     ["DELETE FROM profile_changes WHERE user_id = ?", id], ["DELETE FROM user_profile WHERE user_id = ?", id], ["DELETE FROM user_scopes WHERE user_id = ?", id],
     ["DELETE FROM scopes WHERE user_id = ?", id], ["DELETE FROM rep_requests WHERE user_id = ?", id],
     ["DELETE FROM pdf_notes WHERE user_id = ?", id], ["DELETE FROM pdf_assets WHERE user_id = ?", id],
@@ -191,8 +204,7 @@ async function deleteAccount(req, env, user) {
 }
 
 async function logout(req, env) {
-  const token = readCookie(req);
-  if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha(token)).run();
+  await endSession(env, req);
   return json({ ok: true }, 200, { "set-cookie": cookieHeader("", req, 0) });
 }
 
@@ -263,7 +275,7 @@ async function announcementsList(env) {
   return json({ ok: true, items });
 }
 
-async function announcementAdd(req, user, env, now) {
+async function announcementAdd(req, user, env, now, waitUntil) {
   const b = await readJson(req);
   if (!b) return fail("bad_request", 400);
   const title = String(b.title || "").trim();
@@ -271,7 +283,20 @@ async function announcementAdd(req, user, env, now) {
   if (!title || title.length > MAX_TITLE || body.length > MAX_BODY) return fail("bad_request", 400);
   const r = await env.DB.prepare("INSERT INTO announcements (title, body, author_id, author_name, created_at) VALUES (?, ?, ?, ?, ?)")
     .bind(title, body, user.id, user.name, now).run();
-  return json({ ok: true, id: r.meta && r.meta.last_row_id });
+  const id = r.meta && r.meta.last_row_id;
+  const push = await announcePush(env, { kind: "announcement", title: "تبليغ · " + title, body, url: "platform.html#announcements", tag: "announcement-" + id, audience: { all: true }, exclude: user.id, by: user.id }, waitUntil);
+  return json({ ok: true, id, ...(push ? { push } : {}) });
+}
+
+/* يسجّل إشعار التبليغ ويبدأ إرساله. يعيد { job, devices } ليتابع الناشر الإرسال، ولا يُفشل النشر أبداً */
+export async function announcePush(env, msg, waitUntil = (p) => p) {
+  try {
+    const job = await enqueue(env, msg);
+    if (!job) return null;
+    const devices = await audienceCount(env, msg);
+    waitUntil(drain(env, { first: job.id }).catch(() => null));
+    return { job: job.id, devices };
+  } catch { return null; }
 }
 
 async function announcementDelete(req, env) {
@@ -358,7 +383,7 @@ export async function handleAuth(req, env, opts = {}) {
 
   if (isAnn && req.method === "POST") {
     if (!(await isGlobalAdmin(user, env))) return fail("forbidden", 403);
-    return p === "/api/announcements" ? announcementAdd(req, user, env, now) : announcementDelete(req, env);
+    return p === "/api/announcements" ? announcementAdd(req, user, env, now, opts.waitUntil) : announcementDelete(req, env);
   }
 
   if (p === "/api/auth/scopes" || p === "/api/auth/scope" || p.startsWith("/api/auth/rep-request")) {

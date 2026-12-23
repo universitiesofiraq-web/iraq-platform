@@ -22,6 +22,7 @@ import { handleDm } from "../_lib/dm.js";
 import { handleQb } from "../_lib/qb.js";
 import { handleAnatomy } from "../_lib/anatomy.js";
 import { handlePush } from "../_lib/push.js";
+import { withUploadNotice } from "../_lib/upload_notify.js";
 import { handleTimetable } from "../_lib/timetable.js";
 import { handleMine } from "../_lib/mine.js";
 import { handleGrades } from "../_lib/grades.js";
@@ -32,7 +33,7 @@ import { handleMsg } from "../_lib/msg.js";
 import { handleAssistant } from "../_lib/assistant.js";
 
 export async function onRequest({ request, env, waitUntil = (p) => p }) {
-  const authRes = await handleAuth(request, env, { ip: request.headers.get("CF-Connecting-IP") || "" });
+  const authRes = await handleAuth(request, env, { ip: request.headers.get("CF-Connecting-IP") || "", waitUntil });
   if (authRes) return authRes;
   const qbRes = await handleQb(request, env, { currentUser }); // بنك الأسئلة: خامل ما لم يكن QB_ENABLED=1
   if (qbRes) return qbRes;
@@ -42,7 +43,7 @@ export async function onRequest({ request, env, waitUntil = (p) => p }) {
   if (leagueRes) return leagueRes;
   const onboardingRes = await handleOnboarding(request, env);
   if (onboardingRes) return onboardingRes;
-  const workspaceRes = await handleAdminWorkspace(request, env);
+  const workspaceRes = await handleAdminWorkspace(request, env, { waitUntil });
   if (workspaceRes) return workspaceRes;
   const activationRes = await handleActivation(request, env);
   if (activationRes) return activationRes;
@@ -86,7 +87,7 @@ export async function onRequest({ request, env, waitUntil = (p) => p }) {
       headers: { "content-type": "application/json; charset=utf-8" }
     });
   }
-  return handle(request, {
+  return withUploadNotice(request, env, waitUntil, () => handle(request, {
     store: kvStore(env.LECTURES),
     manifest: env.DB ? d1Manifest(env.DB, env.LECTURES) : undefined, // القائمة في D1 (تُستورد من KV مرة واحدة)
     activeCourses: courseIds => activeUploadCourses(env.DB, courseIds),
@@ -94,5 +95,5 @@ export async function onRequest({ request, env, waitUntil = (p) => p }) {
     ip: request.headers.get("CF-Connecting-IP") || "",
     now: () => Date.now(),
     account: uploadAccount(env) // رفع بالحساب لدور رافع أو ممثل الدفعة أو مشرف
-  });
+  }));
 }
