@@ -232,6 +232,10 @@ async function eraseData(env, id) {
     ["DELETE FROM dm_prefs WHERE user_id = ?1 OR peer_id = ?1", id], ["DELETE FROM dm_pins WHERE a_id = ?1 OR b_id = ?1", id],
     ["DELETE FROM chat_join_requests WHERE user_id = ?", id], ["DELETE FROM activation_requests WHERE user_id = ?", id],
     ["DELETE FROM anatomy_progress WHERE user_id = ?", id],
+    // الدرجات: يُفك ربط السجل بالحساب ويبقى كشف القسم كما هو
+    ["UPDATE grade_people SET user_id=NULL, status=NULL, link_stage_id=NULL, linked_at=NULL WHERE user_id = ?", id], ["DELETE FROM grade_attempts WHERE user_id = ?", id],
+    ["DELETE FROM telegram_accounts WHERE user_id = ?", id], ["DELETE FROM telegram_codes WHERE user_id = ?", id], ["DELETE FROM telegram_groups WHERE created_by = ?", id],
+    ["UPDATE telegram_files SET owner_id=0, sender='', status=CASE WHEN status IN ('ask','busy','failed') THEN 'ignored' ELSE status END WHERE owner_id = ?", id],
     ["DELETE FROM qb_attempts WHERE user_id = ?", id], ["DELETE FROM qb_bookmarks WHERE user_id = ?", id],
     ["DELETE FROM qb_student_stats WHERE user_id = ?", id], ["DELETE FROM qb_card_state WHERE user_id = ?", id],
     ["DELETE FROM qb_seen WHERE user_id = ?", id], ["DELETE FROM qb_rate WHERE user_id = ?", id],

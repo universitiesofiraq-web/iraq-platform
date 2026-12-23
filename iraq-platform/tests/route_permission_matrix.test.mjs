@@ -203,6 +203,16 @@ const MATRIX = [
   ["GET", "/api/study-assistant/session", 401, 200, 200, 200, 200, null],
   ["GET", "/api/study-assistant/me", 401, 200, 200, 200, 200, null],
   ["GET", "/api/study-assistant/department/knowledge", 401, 200, 200, 200, 200, null],
+  // الدرجات وتلغرام: مطفأتان بلا متغيرات البيئة، فيُرد 503 قبل فحص الدخول
+  ["GET", "/api/grades/me", 503, 503, 503, 503, 503, null],
+  ["POST", "/api/grades/claim", 503, 503, 503, 503, 503, 403],
+  ["GET", "/api/telegram/status", 503, 503, 503, 503, 503, null],
+  ["POST", "/api/telegram/webhook", 503, 503, 503, 503, 503, 403],
+  // hook بلا كوكي: تستدعيه خوادم تلغرام ويحميه سرّ الترويسة
+  ["POST", "/api/telegram/hook", 503, 503, 503, 503, 503, 403],
+  ["POST", "/api/catalog/subjectedit", 401, 400, 400, 400, 400, 403],
+  ["POST", "/api/catalog/subjecthide", 401, 400, 400, 400, 400, 403],
+  ["POST", "/api/catalog/subjectdelete", 401, 400, 400, 400, 400, 403],
   ["GET", "/api/study-assistant/grades", 401, 200, 200, 200, 200, null],
   ["GET", "/api/study-assistant/dept/status", 401, 200, 200, 200, 200, null],
   ["POST", "/api/study-assistant/dept/index", 401, 400, 400, 400, 400, 403],

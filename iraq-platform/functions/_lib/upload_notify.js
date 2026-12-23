@@ -1,7 +1,7 @@
 // functions/_lib/upload_notify.js — إشعار «محاضرة جديدة» لطلاب مرحلة المادة، بعد أن يصبح الملف منشوراً فقط.
 // يلتفّ حول مسارات الرفع (finish وlink وreview) في core.mjs دون أن يغيّر ردّها. الملف المعلّق لا يُشعر به.
 import { enqueue, drain, vapidReady } from "./push.js";
-import { ACTIVE_UNIVERSITY } from "./onboarding.js";
+import { ACTIVE_UNIVERSITY, withShown } from "./onboarding.js";
 
 export const GROUP_WINDOW = 30 * 60 * 1000;   // عدة محاضرات للمادة خلالها تُجمع في إشعار واحد
 export const DEDUPE_WINDOW = 12 * 3600 * 1000; // ملف ثانٍ للمحاضرة نفسها خلالها لا يُشعر به
@@ -18,11 +18,11 @@ export async function lectureNotice(env, entry, now = Date.now()) {
   const type = entry && (entry.type || "lecture");
   if (!m || !KIND[type] || (entry.status && entry.status !== "approved") || entry.showInLatest === false) return null;
   const subject = Number(m[1]);
-  const place = await env.DB.prepare(
+  const place = await withShown((shown) => env.DB.prepare( // مادة مخفية لا يُشعر بها
     "SELECT sb.name_ar AS subject, st.id AS stage_id, st.number AS stage, d.id AS department_id FROM subjects sb JOIN terms t ON t.id=sb.term_id " +
     "JOIN stages st ON st.id=t.stage_id JOIN departments d ON d.id=st.department_id JOIN colleges c ON c.id=d.college_id JOIN universities u ON u.id=c.university_id " +
-    "WHERE sb.id=? AND " + ACTIVE_UNIVERSITY
-  ).bind(subject).first();
+    "WHERE sb.id=? AND " + shown + " AND " + ACTIVE_UNIVERSITY
+  ).bind(subject).first());
   if (!place) return null;
   const n = entry.number > 0 ? entry.number : 0, label = String(entry.label || "").slice(0, 80);
   const item = type + ":" + (n || label);

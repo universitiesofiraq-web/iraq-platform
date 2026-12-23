@@ -1,7 +1,7 @@
 // functions/api/platform.js — GET /api/platform?dept=ID
 // يبني بيانات منصة القسم بنفس شكل data/courses.js القديم (SITE, SEMESTERS, CATEGORIES, COURSES).
 // الأقسام المسمّاة "المرحلة ..." (كليات الطب) تُجمع مراحل الكلية كلها في منصة واحدة.
-import { ACTIVE_UNIVERSITY } from "../_lib/onboarding.js";
+import { ACTIVE_UNIVERSITY, withShown } from "../_lib/onboarding.js";
 
 const ORD = { "الأولى": 1, "الثانية": 2, "الثالثة": 3, "الرابعة": 4, "الخامسة": 5, "السادسة": 6 };
 const AR_NUM = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
@@ -27,11 +27,11 @@ export async function onRequestGet({ request, env }) {
   const depIds = deps.map((x) => x.id);
   const depName = new Map(deps.map((x) => [x.id, x.name_ar]));
 
-  const rows = depIds.length ? ((await env.DB.prepare(
+  const rows = depIds.length ? ((await withShown((shown) => env.DB.prepare(
     `SELECT sb.id, sb.name_ar, sb.name_en, sb.professor, st.number AS stage, t.number AS term, st.department_id AS dep
      FROM subjects sb JOIN terms t ON t.id=sb.term_id JOIN stages st ON st.id=t.stage_id
-     WHERE st.department_id IN (${depIds.map(() => "?").join(",")}) ORDER BY st.number, t.number, sb.name_ar`
-  ).bind(...depIds).all()).results || []) : [];
+     WHERE st.department_id IN (${depIds.map(() => "?").join(",")}) AND ${shown} ORDER BY st.number, t.number, sb.name_ar`
+  ).bind(...depIds).all())).results || []) : [];
 
   const sem = new Map();
   const courses = rows.map((r) => {

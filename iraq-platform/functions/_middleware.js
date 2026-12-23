@@ -4,7 +4,7 @@ import { currentUser } from "./_lib/auth.js";
 import { ensureSchema } from "./_lib/migrate.js";
 import { serviceErrorResponse } from "./_lib/service-errors.js";
 
-const OPEN = [/^\/(login|privacy|terms)\.html$/, /^\/css\//, /^\/js\//, /^\/assets\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/, /^\/api\/auth\//];
+const OPEN = [/^\/(login|privacy|terms)\.html$/, /^\/css\//, /^\/js\//, /^\/assets\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/, /^\/api\/auth\//, /^\/api\/telegram\/hook$/]; // تلغرام يستدعي hook بلا جلسة، ويحميه سرّ الترويسة
 
 export async function onRequest({ request, env, next }) {
   try {

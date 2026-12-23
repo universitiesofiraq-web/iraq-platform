@@ -4,12 +4,14 @@
 // إضافة (للمشرف فقط): POST /api/catalog/add  { type, ...حقول }
 //   university {name_ar,name_en?,city?}  college {university_id,name_ar}  department {college_id,name_ar}
 //   subject {department_id,stage,term,name_ar,name_en?,professor?}
+// تعديل مادة وإخفاؤها وحذفها مع ملفاتها: subject_admin.js
 // حذف (للمشرف): POST /api/catalog/delete { type, id }  (university|college|department|subject)
 import { maxStages } from "./stages.js";
 import { selectIn } from "./qb_util.js";
 import { currentUser } from "./auth.js";
 import { policy, isGlobalAdmin } from "./scope.js";
-import { ACTIVE_UNIVERSITY } from "./onboarding.js";
+import { ACTIVE_UNIVERSITY, withShown } from "./onboarding.js";
+import { SUBJECT_ACTIONS, subjectAction, purgeSubjectFiles, deleteSubjectRow } from "./subject_admin.js";
 import { resolveInvite } from "./invites.js";
 import { serviceErrorResponse } from "./service-errors.js";
 import { sameOriginOrAbsent } from "./origin.js";
@@ -77,6 +79,10 @@ export async function handleCatalog(req, env) {
     const active = await all(env, "SELECT university_id FROM university_onboarding WHERE state='active' ORDER BY university_id");
     const cacheUrl = new URL(req.url);
     cacheUrl.searchParams.set("_visibility", active.map(row => row.university_id).join(","));
+    if (part === "subjects") { // إخفاء مادة أو إظهارها يغيّر المفتاح، فلا تبقى خمس دقائق في الذاكرة المشتركة
+      const h = await all(env, "SELECT COUNT(*) AS n, MAX(hidden_at) AS at FROM hidden_subjects").catch(() => []);
+      cacheUrl.searchParams.set("_hidden", h[0] ? h[0].n + "-" + h[0].at : "");
+    }
     const key = new Request(cacheUrl, { method: "GET" });
     let hit;
     try { hit = await cache.match(key); } catch { /* Cache availability does not determine database access. */ }
@@ -139,27 +145,27 @@ async function handleCatalogRaw(req, env) {
       if (part === "subjects") {
         const id = num(q.get("department_id"));
         if (!id) return fail("bad_request", 400);
-        const items = await all(
+        const items = await withShown(shown => all(
           env,
           `SELECT sb.id, sb.name_ar, sb.name_en, sb.professor, st.number AS stage, t.number AS term
            FROM subjects sb JOIN terms t ON t.id=sb.term_id JOIN stages st ON st.id=t.stage_id
            JOIN departments d ON d.id=st.department_id JOIN colleges c ON c.id=d.college_id
            JOIN universities u ON u.id=c.university_id
-           WHERE st.department_id=? AND ${visible} ORDER BY st.number, t.number, sb.name_ar`, id);
+           WHERE st.department_id=? AND ${visible} AND ${directory ? "1=1" : shown} ORDER BY st.number, t.number, sb.name_ar`, id));
         return json({ ok: true, items });
       }
       if (part === "search") { // بحث المواد والأساتذة في كل الجامعات المفعّلة (عام)
         const term = String(q.get("q") || "").replace(/\s+/g, " ").trim().slice(0, 60);
         if (term.length < 2) return json({ ok: true, items: [] });
         const like = "%" + term.replace(/[\\%_]/g, "\\$&") + "%";
-        const items = await all(env,
+        const items = await withShown(shown => all(env,
           `SELECT sb.id, sb.name_ar, sb.name_en, sb.professor, st.number AS stage, t.number AS term,
                   d.id AS department_id, d.name_ar AS department, c.name_ar AS college, u.name_ar AS university
            FROM subjects sb JOIN terms t ON t.id=sb.term_id JOIN stages st ON st.id=t.stage_id
            JOIN departments d ON d.id=st.department_id JOIN colleges c ON c.id=d.college_id
            JOIN universities u ON u.id=c.university_id
-           WHERE ${visible} AND (sb.name_ar LIKE ?1 ESCAPE '\\' OR sb.name_en LIKE ?1 ESCAPE '\\' OR sb.professor LIKE ?1 ESCAPE '\\')
-           ORDER BY sb.name_ar LIMIT 30`, like);
+           WHERE ${visible} AND ${shown} AND (sb.name_ar LIKE ?1 ESCAPE '\\' OR sb.name_en LIKE ?1 ESCAPE '\\' OR sb.professor LIKE ?1 ESCAPE '\\')
+           ORDER BY sb.name_ar LIMIT 30`, like));
         return json({ ok: true, items });
       }
       if (part === "department") {
@@ -176,26 +182,30 @@ async function handleCatalogRaw(req, env) {
       if (part === "subject") {
         const id = num(q.get("id"));
         if (!id) return fail("bad_request", 400);
-        const row = await env.DB.prepare(
-          `SELECT sb.id, sb.name_ar, sb.name_en, sb.professor, st.number AS stage, t.number AS term,
+        const row = await withShown(shown => env.DB.prepare(
+          `SELECT sb.id, sb.name_ar, sb.name_en, sb.professor, NOT (${shown}) AS hidden, st.number AS stage, t.number AS term,
                   d.id AS department_id, d.name_ar AS department, c.id AS college_id, c.name_ar AS college,
                   u.id AS university_id, u.name_ar AS university
            FROM subjects sb JOIN terms t ON t.id=sb.term_id JOIN stages st ON st.id=t.stage_id
            JOIN departments d ON d.id=st.department_id JOIN colleges c ON c.id=d.college_id
-           JOIN universities u ON u.id=c.university_id WHERE sb.id=? AND ${visible}`).bind(id).first();
+           JOIN universities u ON u.id=c.university_id WHERE sb.id=? AND ${visible}`).bind(id).first());
         if (!row) return fail("not_found", 404);
         const me = await currentUser(req, env);
         const pol = me ? await policy(env, me) : null;
-        return json({ ok: true, item: row, can: !!(pol && (await pol.manageCourse("s" + id))), can_upload: !!(pol && (await pol.upload("s" + id))) });
+        const canUpload = !!(pol && (await pol.upload("s" + id)));
+        row.hidden = !!row.hidden;
+        if (row.hidden && !canUpload) return fail("not_found", 404); // المخفية لفريق المادة فقط
+        return json({ ok: true, item: row, can: !!(pol && (await pol.manageCourse("s" + id))), can_upload: canUpload });
       }
       return fail("not_found", 404);
     }
 
     if (req.method === "POST" && part === "join") return await join(req, env, url);
-    if (req.method !== "POST" || !["add", "delete", "import"].includes(part)) return fail("not_found", 404);
+    if (req.method !== "POST" || !["add", "delete", "import", ...SUBJECT_ACTIONS].includes(part)) return fail("not_found", 404);
     searchIndexes.delete(env.DB);
     if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
     if (!req.headers.get("content-type")?.includes("application/json")) return fail("bad_request", 400);
+    if (SUBJECT_ACTIONS.includes(part)) return await subjectAction(req, env, part);
     const me = await currentUser(req, env);
     if (!me) return fail("forbidden", 403);
     const admin = await isGlobalAdmin(me, env);
@@ -237,6 +247,10 @@ async function handleCatalogRaw(req, env) {
           env.DB.prepare("DELETE FROM universities WHERE id=?").bind(id)
         ]);
         return json({ ok: true });
+      }
+      if (type === "subject") { // لا تُترك ملفاتها يتيمة في التخزين
+        if (await purgeSubjectFiles(env, id)) return fail("not_empty", 409);
+        return (await deleteSubjectRow(env, id)) ? json({ ok: true }) : fail("in_use", 409);
       }
       await env.DB.prepare(`DELETE FROM ${tbl} WHERE id=?`).bind(id).run();
       return json({ ok: true });
