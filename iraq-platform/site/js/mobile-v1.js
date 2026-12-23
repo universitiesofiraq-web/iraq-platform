@@ -329,7 +329,7 @@
   }
   body.appendChild(scrim); body.appendChild(sheet);
 
-  fetch("/api/auth/me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (m) {
+  MS.me().then(function (m) {
     who = m || null;
     if (m && m.user && m.user.name) wName.textContent = L("مرحباً، ", "Hello, ", "سلام، ") + String(m.user.name).split(" ")[0];
   }).catch(function () {});

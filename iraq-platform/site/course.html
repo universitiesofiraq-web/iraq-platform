@@ -10,8 +10,8 @@
   <meta name="theme-color" content="#0A1C4E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="دفعتنا">
-  <link rel="stylesheet" href="css/style.css?v=if1">
-  <link rel="stylesheet" href="css/mobile-v1.css?v=if1"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=if2">
+  <link rel="stylesheet" href="css/mobile-v1.css?v=if2"><link rel="stylesheet" href="css/dfa.css?v=8">
   <script>
     try { var l = JSON.parse(localStorage.getItem("ms.lang")); if (l === "en" || l === "fa") { document.documentElement.lang = l; document.documentElement.dir = l === "en" ? "ltr" : "rtl"; } } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("ms.nav")) === "min") document.documentElement.classList.add("nav-min"); } catch (e) {}
@@ -87,12 +87,18 @@
       <div class="viewer-title en" id="viewerTitle"></div>
       <a class="btn btn-secondary btn-sm" id="viewerOpen" target="_blank" rel="noopener">فتح في تبويب</a>
       <a class="btn btn-secondary btn-sm" id="viewerDl" download>تنزيل</a>
-      <a class="btn btn-secondary btn-sm" id="annotateLink">✎ اكتب وظلّل على PDF</a>
+      <a class="btn btn-secondary btn-sm" id="annotateLink">وضع الدراسة</a>
       <button class="icon-btn" id="viewerClose" type="button" aria-label="إغلاق"></button>
     </div>
     <div class="viewer-stage">
       <p class="viewer-loading" id="viewerLoading" role="status">جارٍ تحميل الملف…</p>
-      <iframe class="viewer-frame" id="viewerFrame" title="عارض الملف"></iframe>
+      <div class="viewer-pages" id="viewerPages" tabindex="0" aria-label="صفحات الملف"></div>
+      <iframe class="viewer-frame" id="viewerFrame" title="عارض الملف" hidden></iframe>
+      <aside class="viewer-notes" aria-label="ملاحظاتي">
+        <label for="lectureNotes">ملاحظاتي على هذا الملف</label>
+        <textarea id="lectureNotes" maxlength="8000" disabled dir="auto" placeholder="اكتب ما تريد تذكّره من هذه المحاضرة"></textarea>
+        <p>تُحفظ على هذا الجهاز فقط.</p>
+      </aside>
     </div>
     <p class="viewer-note">إن لم يظهر الملف هنا، افتحه في تبويب مستقل.</p>
   </dialog>
@@ -103,10 +109,12 @@
   <script src="data/courses.js?v=p3-26"></script>
   <script src="js/boot.js?v=1"></script>
   <script type="text/iq-defer" src="api/uploads.js"></script>
-  <script type="text/iq-defer" src="js/i18n.js?v=if1"></script>
-  <script type="text/iq-defer" src="js/app.js?v=if1"></script>
+  <script type="text/iq-defer" src="js/i18n.js?v=if2"></script>
+  <script type="text/iq-defer" src="js/app.js?v=if2"></script>
   <script type="text/iq-defer" src="js/auth.js?v=p3-23"></script>
-  <script type="text/iq-defer" src="js/nav.js?v=if1"></script>
+  <script type="text/iq-defer" src="js/nav.js?v=if2"></script>
+  <script type="text/iq-defer" src="js/pdf-viewer.js?v=1"></script>
+  <script type="text/iq-defer" src="js/study-summary.js?v=1"></script>
   <script type="text/iq-defer">
     (function () {
       var $ = MS.$, el = MS.el;
@@ -260,22 +268,43 @@
       root.appendChild(listHead);
 
       /* ---------- عارض الـ PDF ---------- */
-      var dlg = $("viewer"), frame = $("viewerFrame");
+      var dlg = $("viewer"), frame = $("viewerFrame"), pages = $("viewerPages"), notesBox = $("lectureNotes");
       $("viewerClose").appendChild(MS.icon("close", 22));
-            function showViewer(url, title) {
+      /* الملاحظات لصاحب الجلسة وحده: البادئة نفسها التي يستعملها قارئ الملفات */
+      var noteFile = "";
+      var meUser = null, owner = null, summaries = [];
+      function noteKey() { return "iq.reader.v2:" + owner + ":course.notes"; }
+      MS.me().then(function (m) { return (m && m.user) || null; }, function () { return undefined; }).then(function (u) {
+        if (u === undefined) return; // بلا اتصال: لا نعرف صاحب الجلسة، فلا ملاحظات ولا ملخص
+        meUser = u; owner = u ? String(u.id) : "guest";
+        notesBox.disabled = false;
+        if (window.MedixaStudySummary) { MedixaStudySummary.setOwner(owner); summaries.forEach(function (fn) { fn(); }); }
+      });
+      notesBox.addEventListener("input", function () {
+        if (!noteFile || owner === null) return;
+        var all = MS.load(noteKey(), {}) || {};
+        if (notesBox.value.trim()) all[noteFile] = notesBox.value; else delete all[noteFile];
+        MS.save(noteKey(), all);
+      });
+      function useFrame(url) { pages.hidden = true; frame.hidden = false; frame.src = url; }
+      function showViewer(url, title) {
+        if (!dlg.showModal) { window.open(url, "_blank"); return; }
         $("viewerTitle").textContent = title;
         $("viewerOpen").href = url;
         $("viewerDl").href = url;
         $("annotateLink").href = "pdf-notes.html?file=" + encodeURIComponent(url);
-        if (dlg.showModal) {
-          $("viewerLoading").hidden = false;
-          frame.src = url;
-          dlg.showModal();
-        } else {
-          window.open(url, "_blank");
-        }
+        noteFile = course.id + "|" + url;
+        notesBox.value = owner === null ? "" : (MS.load(noteKey(), {}) || {})[noteFile] || "";
+        $("viewerLoading").hidden = false;
+        frame.hidden = true; frame.src = "about:blank"; pages.hidden = false;
+        dlg.showModal();
+        if (!window.MedixaViewer) { useFrame(url); return; }
+        MedixaViewer.open(pages, url, {
+          onReady: function () { $("viewerLoading").hidden = true; },
+          onFail: function () { useFrame(url); MS.toast(I18N.t("تعذّر عرض الملف هنا. افتحه في تبويب مستقل.")); }
+        });
       }
-      frame.addEventListener("load", function () { $("viewerLoading").hidden = true; });
+      frame.addEventListener("load", function () { if (!frame.hidden) $("viewerLoading").hidden = true; });
       // حالة الخطأ: نتأكد أن الملف موجود قبل فتحه (على الخادم فقط؛ بلا اتصال يُفتح مباشرة)
       function openViewer(url, title) {
         var study = function () { location.href = "pdf-notes.html?file=" + encodeURIComponent(url); }; /* يفتح مباشرة في وضع الدراسة */
@@ -287,17 +316,39 @@
       }
       $("viewerClose").addEventListener("click", function () { dlg.close(); });
       dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
-      dlg.addEventListener("close", function () { frame.src = "about:blank"; });
+      dlg.addEventListener("close", function () {
+        frame.src = "about:blank";
+        if (window.MedixaViewer) MedixaViewer.close(pages);
+      });
 
       function fileUrl(path) {
         return SITE.filesBase + path.split("/").map(encodeURIComponent).join("/");
       }
 
+      /* مشاركة محاضرة: نافذة الدردشة (js/msgx.js) إن وُجدت للمسجّلين، وإلا مشاركة النظام أو نسخ الرابط */
+      function shareLink(url, title) {
+        if (navigator.share) { navigator.share({ title: title, url: url }).catch(function () {}); return; }
+        var fail = function () { MS.toast("انسخ الرابط من شريط العنوان"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { MS.toast("تم نسخ رابط المحاضرة"); }, fail);
+        else fail();
+      }
+      function shareLecture(lec) {
+        var dept = new URLSearchParams(location.search).get("dept");
+        var href = "course.html?id=" + encodeURIComponent(course.id) + (dept ? "&dept=" + encodeURIComponent(dept) : "") + "#lec-" + lec.number;
+        var title = lec.title || (I18N.t("المحاضرة") + " " + lec.number);
+        var plain = function () { shareLink(new URL(href, location.href).href, title); };
+        if (!meUser) { plain(); return; }
+        MS.lazy("js/msgx.js?v=1", "css/msgx.css?v=1").then(function () {
+          if (!window.MsgX || !MsgX.forward) { plain(); return; }
+          MsgX.forward({ share: { type: "file", title: title, sub: course.name + " · " + I18N.t("المحاضرة") + " " + lec.number, href: href } }, function () {});
+        }, plain);
+      }
+
       /* عنصر ملف أو رابط: المحاضرات والاختبارات وأسئلة السنوات السابقة تستعمل الشكل نفسه.
          الرابط الخارجي يُفتح في تبويب جديد، والـ PDF في العارض. */
       var DATE_LOCALE = MS.lang === "en" ? "en-GB" : MS.lang === "fa" ? "fa-IR-u-nu-latn" : "ar-u-nu-latn";
-      function fileItem(f) {
-        var li = el("li");
+      function fileItem(f, pos, total) {
+        var li = el("li", "file-row");
         var a = el("a", "file-link");
         var url = f.url || fileUrl(f.path);
         var kind = MS.fileKind(f);
@@ -307,6 +358,10 @@
         a.appendChild(el("span", "file-ico " + kind.cls, kind.ico));
         var fm = el("span", "file-main");
         fm.appendChild(el("span", "file-name en", f.label));
+        if (total > 1) {
+          var nth = el("span", "file-date file-nth", I18N.t("الملف") + " " + pos + " / " + total);
+          nth.setAttribute("data-i18n-skip", ""); fm.appendChild(nth);
+        }
         if (f.added) {
           var t = el("time", "file-date", new Date(f.added + "T00:00:00").toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric" }));
           t.setAttribute("datetime", f.added);
@@ -323,6 +378,19 @@
           });
         }
         li.appendChild(a);
+        if (!f.external) {
+          var pv = el("button", "file-peek", "معاينة");
+          pv.type = "button";
+          pv.setAttribute("aria-label", I18N.t("معاينة") + ": " + f.label);
+          pv.addEventListener("click", function () { showViewer(url, course.name + " / " + f.label); });
+          li.appendChild(pv);
+          if (window.MedixaStudySummary) {
+            summaries.push(function () {
+              var sum = MedixaStudySummary.element(url, { locale: DATE_LOCALE });
+              if (sum) { li.appendChild(sum); }
+            });
+          }
+        }
         return li;
       }
 
@@ -336,7 +404,7 @@
         xHead.appendChild(el("h2", "", "الاختبارات وأسئلة السنوات السابقة"));
         root.insertBefore(xHead, listHead);
         var xList = el("ul", "files");
-        extras.forEach(function (f) { xList.appendChild(fileItem(f)); });
+        extras.forEach(function (f, i) { xList.appendChild(fileItem(f, i + 1, extras.length)); });
         root.insertBefore(xList, listHead);
       }
 
@@ -423,23 +491,34 @@
             sl.appendChild(el("span", "", "ذاكرها خطوة بخطوة"));
             tools.insertBefore(sl, tools.firstChild);
           }
+          if (lec.files.length) {
+            var sb = el("button", "mark-btn share-lec");
+            sb.type = "button";
+            sb.appendChild(MS.icon("share", 18));
+            sb.appendChild(el("span", "", "مشاركة"));
+            sb.addEventListener("click", function () { shareLecture(lec); });
+            tools.appendChild(sb);
+          }
           body.appendChild(tools);
 
           var list = el("ul", "files");
-          lec.files.forEach(function (f) { list.appendChild(fileItem(f)); });
+          lec.files.forEach(function (f, i) { list.appendChild(fileItem(f, i + 1, lec.files.length)); });
           body.appendChild(list);
           d.appendChild(body);
           root.appendChild(d);
         });
 
         // فتح محاضرة محددة من الرابط (#lec-2)
-        if (/^#lec-\d+$/.test(location.hash)) {
+        var openLecFromHash = function () {
+          if (!/^#lec-\d+$/.test(location.hash)) return;
           var target = document.getElementById(location.hash.slice(1));
-          if (target) {
-            target.open = true;
-            setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 50);
-          }
-        }
+          if (!target) return;
+          target.open = true;
+          setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 50);
+        };
+        openLecFromHash();
+        // الضغط على إشعار محاضرة والصفحة مفتوحة يغيّر الرابط فقط (#lec-N) دون إعادة تحميل
+        window.addEventListener("hashchange", openLecFromHash);
       }
 
       /* ---------- المادة السابقة والتالية ---------- */
@@ -472,6 +551,6 @@
       var reg = function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }; if (document.readyState === "complete") reg(); else window.addEventListener("load", reg);
     }
   </script>
-<script type="text/iq-defer" src="js/mobile-v1.js?v=if1"></script>
+<script type="text/iq-defer" src="js/mobile-v1.js?v=if2"></script>
 </body>
 </html>

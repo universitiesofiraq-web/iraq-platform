@@ -224,7 +224,7 @@
     }
     try { paint(JSON.parse(sessionStorage.getItem(KEY))); } catch (e) { /* لا شيء */ }
     if (typeof fetch !== "function") return;
-    fetch("/api/auth/me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (m) {
+    MS.me().then(function (m) {
       var a = m && m.user;
       applyRole(a || null);
       if (!a) { try { sessionStorage.removeItem(KEY); } catch (e) { /* لا شيء */ } return; }

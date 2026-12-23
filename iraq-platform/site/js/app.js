@@ -208,6 +208,13 @@
     return f.external ? { ico: "رابط", open: "فتح الرابط", cls: "is-link" } : { ico: "PDF", open: "فتح الملف", cls: "" };
   };
 
+  /* جلسة الطالب مرة واحدة لكل صفحة: القائمة والرئيسية وصفحة المادة كانت تسأل الخادم كلٌّ على حدة */
+  var mePromise = null;
+  MS.me = function () {
+    if (!mePromise) mePromise = fetch("/api/auth/me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).catch(function (e) { mePromise = null; throw e; });
+    return mePromise;
+  };
+
   MS.orderedCourses = function () {
     var out = [];
     CATEGORIES.forEach(function (cat) {
