@@ -61,6 +61,8 @@
         <button class="btn btn-primary" type="submit">إضافة امتحان</button>
       </form>
       <div id="exl"></div>
+      <p class="sj-meta">التفاصيل والنوع والملاحظات والتذكير من صفحة امتحانات كل مرحلة. والجدول الأسبوعي لكل مرحلة يديره ممثلها.</p>
+      <div id="stLinks"></div>
     </section>
     <p class="ct-msg" id="msg" role="alert"></p>
     <div id="subs"><div class="sj-empty">جارٍ التحميل…</div></div>
@@ -107,6 +109,14 @@
           }).catch(function () { msg("تعذّر الاتصال بالخادم."); });
       };
       loadExams();
+      // جدول وامتحانات كل مرحلة ضمن صلاحيتي (الخادم يحدد القائمة)
+      fetch("/api/timetable/admin/stages?department_id=" + id, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+        ((d && d.items) || []).forEach(function (st) {
+          var r = el("div", null, "sj-item"), m = el("div", null, "sj-main"); m.appendChild(el("span", "المرحلة " + st.number, "sj-name")); r.appendChild(m);
+          [["الجدول", "timetable-admin.html"], ["الامتحانات", "exams.html"]].forEach(function (x) { var a = el("a", x[0], "btn btn-secondary btn-sm"); a.href = x[1] + "?stage_id=" + st.id; a.setAttribute("aria-label", x[0] + "، المرحلة " + st.number); r.appendChild(a); });
+          $("stLinks").appendChild(r);
+        });
+      }).catch(function () {});
     }
     function stageOfName(n) { var m = /المرحلة\s+(\S+)/.exec(n || ""); return m && ORD[m[1]] ? ORD[m[1]] : 0; }
 
