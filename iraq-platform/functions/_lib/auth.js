@@ -6,6 +6,7 @@
 //           GET /api/announcements (عام)، POST /api/announcements وPOST /api/announcements/delete (ممثل الدفعة أو المشرف).
 // الأدوار: student (الأصل) | uploader (رفع الملفات) | rep (ممثل الدفعة: رفع + تبليغات) | admin (من ADMIN_EMAILS).
 
+import { adminAudit } from "./admin_audit.js";
 import { wipeMine } from "./mine.js";
 import { handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./scope.js";
 
@@ -249,7 +250,7 @@ async function adminUsers(env) {
   return json({ ok: true, users });
 }
 
-async function adminUpdate(req, env) {
+async function adminUpdate(req, env, me) {
   const b = await readJson(req);
   if (!b || !Number.isInteger(b.id)) return fail("bad_request", 400);
   const target = await env.DB.prepare("SELECT id, email, active FROM users WHERE id = ?").bind(b.id).first();
@@ -263,6 +264,7 @@ async function adminUpdate(req, env) {
   if (typeof b.active === "boolean") {
     await env.DB.prepare("UPDATE users SET active = ? WHERE id = ?").bind(b.active ? 1 : 0, b.id).run();
     if (!b.active) await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(b.id).run();
+    if (!!target.active !== b.active) await adminAudit(env, me.id, b.id, b.active ? "account_enabled" : "account_suspended");
   }
   return json({ ok: true });
 }
@@ -393,6 +395,6 @@ export async function handleAuth(req, env, opts = {}) {
 
   if (!(await isGlobalAdmin(user, env))) return fail("forbidden", 403);
   if (p === "/api/auth/users" && req.method === "GET") return adminUsers(env);
-  if (p === "/api/auth/user" && req.method === "POST") return adminUpdate(req, env);
+  if (p === "/api/auth/user" && req.method === "POST") return adminUpdate(req, env, user);
   return fail("not_found", 404);
 }

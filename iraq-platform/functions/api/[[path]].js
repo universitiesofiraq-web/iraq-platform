@@ -27,6 +27,7 @@ import { handleTimetable } from "../_lib/timetable.js";
 import { handleMine } from "../_lib/mine.js";
 import { handleGrades } from "../_lib/grades.js";
 import { handleTelegram } from "../_lib/telegram.js";
+import { handleAdminCenter } from "../_lib/admin_center.js";
 import { handleProblemReports } from "../_lib/problem_reports.js";
 import { handleProfile } from "../_lib/profile.js";
 import { handleMsg } from "../_lib/msg.js";
@@ -71,7 +72,7 @@ export async function onRequest({ request, env, waitUntil = (p) => p }) {
   if (aiRes) return aiRes;
   // ميزات منقولة من ميدكسا (كل واحدة محصورة بقسم الطالب ومرحلته من student.js)
   const ctx = { currentUser, waitUntil, ip: request.headers.get("CF-Connecting-IP") || "" };
-  for (const feature of [handlePush, handleTimetable, handleMine, handleGrades, handleTelegram, handleProblemReports, handleProfile, handleMsg, handleAssistant]) {
+  for (const feature of [handlePush, handleTimetable, handleMine, handleGrades, handleTelegram, handleProblemReports, handleAdminCenter, handleProfile, handleMsg, handleAssistant]) {
     const res = await feature(request, env, ctx);
     if (res) return res;
   }
