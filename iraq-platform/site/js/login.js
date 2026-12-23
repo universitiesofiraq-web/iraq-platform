@@ -100,10 +100,14 @@
         say("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.");
       });
     });
+    var pf = row("الملف الشخصي", ICON.go);
+    pf.addEventListener("click", function () { location.href = "profile.html"; });
+    box.appendChild(pf);
     box.appendChild(out);
     var del = row("حذف حسابي وبياناتي", ICON.out);
     del.addEventListener("click", function () {
-      if (!confirm("سيُحذف حسابك وكل بياناتك (المفضلة، التقدم، ملاحظات PDF، محادثات المرشد) نهائياً ولا يمكن التراجع. متابعة؟")) return;
+      if (u.method === "password") { location.href = "profile.html#delete"; return; } // يلزمها كلمة المرور
+      if (!confirm(T("سيُحذف حسابك وكل بياناتك (المفضلة، التقدم، ملاحظات PDF، ملفاتك الخاصة، محادثات المرشد) نهائياً ولا يمكن التراجع. متابعة؟"))) return;
       MSAuth.deleteAccount().then(function () { location.href = "login.html"; }, function (error) {
         say(error.message === "last_owner" ? "لا يمكن حذف حساب المالك الوحيد للمنصة." : "تعذّر حذف الحساب. حاول مرة أخرى.");
       });
@@ -114,13 +118,18 @@
   /* ---------- Google ---------- */
   var ERR = { disabled: "هذا الحساب موقوف. تواصل معنا.", google_unavailable: "تعذّر الاتصال بـ Google. يمكنك المتابعة كزائر.", network: "لا يوجد اتصال بالإنترنت. حاول مرة أخرى." };
 
+  function entered(u) {
+    MSAuth.afterLogin(u);
+    try { sessionStorage.removeItem("ms.sync.reloaded"); } catch (e) { /* لا شيء */ }
+    if (u.must_change) { location.href = "profile.html#security"; return; } // دخل بكلمة مؤقتة من المشرف: يختار كلمته أولاً
+    goNext();
+  }
+
   function onCredential(resp) {
     say("جارٍ تسجيل الدخول…");
     MSAuth.api("POST", "auth/google", { credential: resp.credential }).then(function (r) {
       if (r.status === 200 && r.data.ok) {
-        MSAuth.afterLogin(r.data.user);
-        try { sessionStorage.removeItem("ms.sync.reloaded"); } catch (e) { /* لا شيء */ }
-        goNext();
+        entered(r.data.user);
         return;
       }
       say(ERR[r.data && r.data.error] || "تعذّر تسجيل الدخول. حاول مرة أخرى.");
@@ -154,11 +163,69 @@
     }, function () { say("تعذّر الاتصال بـ Google. يمكنك المتابعة كزائر."); });
   }
 
+  /* ---------- اسم المستخدم وكلمة المرور ---------- */
+  var PWERR = {
+    bad_login: "اكتب اسم مستخدم من 3 إلى 30 حرفاً إنجليزياً أو رقماً يبدأ بحرف، أو بريداً صحيحاً.",
+    weak_password: "كلمة المرور قصيرة (8 أحرف على الأقل).",
+    common_password: "كلمة المرور سهلة التخمين. اختر غيرها.",
+    bad_name: "اكتب اسمك.",
+    login_taken: "لا يمكن استعمال هذا الاسم أو البريد. اختر غيره، أو ادخل بحساب Google إن كان حسابك عبره.",
+    bad_credentials: "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    too_many: "محاولات كثيرة. حاول بعد ربع ساعة.",
+    disabled: ERR.disabled, network: ERR.network
+  };
+  var form = $("pwForm"), fresh = false, err = $("pwErr");
+  function pwSay(text, field) {
+    err.textContent = text ? T(text) : ""; err.hidden = !text;
+    ["pwName", "pwLogin", "pwPass"].forEach(function (id) { $(id).removeAttribute("aria-invalid"); });
+    if (field) { field.setAttribute("aria-invalid", "true"); field.focus(); }
+  }
+  function mode(reg) {
+    fresh = reg;
+    $("pwIn").setAttribute("aria-pressed", String(!reg)); $("pwUp").setAttribute("aria-pressed", String(reg));
+    $("pwNameBox").hidden = !reg; $("pwHint").hidden = !reg; $("pwForgot").hidden = reg;
+    $("pwPass").autocomplete = reg ? "new-password" : "current-password";
+    if (reg) $("pwPass").setAttribute("aria-describedby", "pwHint"); else $("pwPass").removeAttribute("aria-describedby");
+    $("pwGo").textContent = T(reg ? "إنشاء حساب" : "دخول");
+    pwSay("");
+  }
+  if (form) {
+  $("pwIn").addEventListener("click", function () { mode(false); });
+  $("pwUp").addEventListener("click", function () { mode(true); });
+  $("pwHelp").addEventListener("click", openContact);
+  $("pwToggle").addEventListener("click", function () {
+    form.hidden = !form.hidden; this.setAttribute("aria-expanded", String(!form.hidden));
+    if (!form.hidden) $("pwLogin").focus();
+  });
+  $("pwShow").addEventListener("click", function () {
+    var show = $("pwPass").type === "password";
+    $("pwPass").type = show ? "text" : "password";
+    this.textContent = T(show ? "إخفاء" : "إظهار"); this.setAttribute("aria-pressed", String(show));
+  });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault(); pwSay("");
+    var name = $("pwName").value.trim(), login = $("pwLogin").value.trim(), pass = $("pwPass").value;
+    if (fresh && name.length < 2) return pwSay(PWERR.bad_name, $("pwName"));
+    if (!login) return pwSay("اكتب اسم المستخدم أو البريد.", $("pwLogin"));
+    if (!pass) return pwSay("اكتب كلمة المرور.", $("pwPass"));
+    if (fresh && pass.length < 8) return pwSay(PWERR.weak_password, $("pwPass"));
+    var go = $("pwGo"); go.disabled = true; go.setAttribute("aria-busy", "true");
+    MSAuth.api("POST", fresh ? "auth/register" : "auth/login", fresh ? { login: login, password: pass, name: name } : { login: login, password: pass }).then(function (r) {
+      if (r.status === 200 && r.data.ok) { entered(r.data.user); return; }
+      go.disabled = false; go.removeAttribute("aria-busy");
+      var code = r.data && r.data.error;
+      pwSay(PWERR[code] || "تعذّر تسجيل الدخول. حاول مرة أخرى.", code === "bad_name" ? $("pwName") : code === "bad_login" || code === "login_taken" ? $("pwLogin") : /password|credentials/.test(code || "") ? $("pwPass") : null);
+    });
+  });
+
+  }
+
   $("googleBtn").addEventListener("click", function () { say("تسجيل الدخول بحساب Google غير مفعّل بعد."); });
 
   MSAuth.me().then(function (u) {
     if (u) { showUser(u); return; }
     MSAuth.api("GET", "auth/config").then(function (r) {
+      if (r.status === 200 && r.data.password === false && form) { $("pwToggle").hidden = true; form.hidden = true; }
       if (r.status === 200 && r.data.ready && r.data.googleClientId) setupGoogle(r.data.googleClientId);
     });
   });

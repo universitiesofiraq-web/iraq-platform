@@ -81,6 +81,31 @@ main.lg {
 /* سهم الصفوف التي يرسمها login.js بعد الدخول: لا داعي له في هذا التصميم */
 .lg .actions button > span:nth-child(3) { display: none; }
 
+/* اسم المستخدم وكلمة المرور */
+.pw-form { display: grid; gap: var(--ds-s4); padding: var(--ds-s4); border: 1px solid var(--ds-line); border-radius: var(--ds-r); background: var(--ds-surface-2); }
+.pw-form[hidden], .pw-form [hidden] { display: none; }
+.pw-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-s1); padding: var(--ds-s1); border-radius: var(--ds-r); background: var(--ds-surface); }
+.lg .actions .pw-tabs button { min-height: var(--ds-control); border-color: transparent; background: none; color: var(--ds-ink-2); font-size: var(--ds-fs-sm); }
+.lg .actions .pw-tabs button[aria-pressed="true"] { background: var(--ds-accent-soft); color: var(--ds-accent-ink); }
+.pw-f { display: grid; gap: var(--ds-s1); }
+.pw-f label { color: var(--ds-ink); font-size: var(--ds-fs-sm); font-weight: var(--ds-w-bold); }
+.pw-f input {
+  box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 var(--ds-s3); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); color: var(--ds-ink); font: inherit; font-size: var(--ds-fs-base);
+}
+.pw-f input[dir="ltr"] { text-align: left; }
+.pw-f input:focus-visible { outline: none; border-color: var(--ds-accent); box-shadow: var(--ds-ring); }
+.pw-f input[aria-invalid="true"] { border-color: var(--ds-bad); }
+.pw-f small { color: var(--ds-ink-2); font-size: var(--ds-fs-xs); line-height: var(--ds-lh); }
+.pw-wrap { display: flex; gap: var(--ds-s2); }
+.pw-wrap input { flex: 1; min-width: 0; }
+.lg .actions .pw-wrap button { width: auto; flex: none; font-size: var(--ds-fs-sm); }
+.pw-err { margin: 0; padding: var(--ds-s2) var(--ds-s3); border-radius: var(--ds-r-sm); background: var(--ds-bad-soft); color: var(--ds-bad); font-size: var(--ds-fs-sm); }
+.lg .actions .pw-go { border-color: var(--ds-accent); background: var(--ds-accent); color: var(--ds-on-accent); }
+.lg .actions .pw-go:hover { background: var(--ds-accent-ink); color: var(--ds-surface); }
+.pw-forgot { margin: 0; color: var(--ds-ink-2); font-size: var(--ds-fs-sm); }
+.lg .actions .pw-forgot .lg-link { display: inline-flex; width: auto; min-height: var(--ds-control); border: 0; background: none; color: var(--ds-accent-ink); font-size: var(--ds-fs-sm); }
+
 /* الزائر: خيار ثانوي هادئ */
 .lg .actions button[data-auth="guest"] {
   border-color: transparent;
