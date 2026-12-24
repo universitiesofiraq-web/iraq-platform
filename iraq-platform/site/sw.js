@@ -18,7 +18,8 @@ var HEAVY = /^\/(?:assets|fonts|vendor)\/|\.(?:woff2?|ttf|pfb|bcmap|webp|avif|pn
 try { if (typeof importScripts === "function") importScripts("/js/sw-push.js"); } catch (e) { /* بلا إشعارات */ }
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(V).then(function (c) { /* no-cache: نسأل الخادم دائماً، فلا تُثبَّت نسخة أبقاها المتصفح من منتصف نشر (ملف قديم تحت ?v= جديد) */
+    return Promise.all(SHELL.map(function (u) { return Promise.resolve().then(function () { return c.add(new Request(u, { cache: "no-cache" })); }).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
