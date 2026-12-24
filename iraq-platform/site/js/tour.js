@@ -172,7 +172,7 @@
     dlg.addEventListener("touchend", function (e) {
       if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
       if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      go(at + ((dx > 0) === (MS.lang !== "en") ? 1 : -1)); // العربية والفارسية: التالي يأتي من اليسار
+      go(at + ((dx > 0) === (MS.lang !== "en") ? 1 : -1)); // العربية: التالي يأتي من اليسار
     }, { passive: true });
     document.body.appendChild(dlg);
     if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(ui.stage); } else window.addEventListener("resize", fit);
