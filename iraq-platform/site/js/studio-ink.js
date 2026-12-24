@@ -33,12 +33,12 @@
   ];
   const DEF_STYLES = {
     pen: { color: '#e43d56', width: 3, pen: 'ballpoint', smooth: 0.45, wr: [0.25, 2.2], op: 1, dash: 'solid', presets: DEF_PEN_PRESETS },
-    highlight: { color: '#f2c230', width: 3, op: 0.3, straight: true, hsnap: true, alwaysStraight: false, tip: 'round', blend: 'multiply', shapeSnap: true, presets: DEF_HL_PRESETS },
-    shape: { color: '#2f6fed', width: 3, head: 'end', dash: 'solid' },
+    highlight: { color: '#f2c230', width: 3, op: 0.3, straight: true, hsnap: true, alwaysStraight: false, tip: 'round', blend: 'multiply', textSnap: true, presets: DEF_HL_PRESETS },
+    shape: { color: '#2f6fed', width: 3, head: 'end', dash: 'solid', form: 'rectangle', fill: 'none' },
     text: { color: '#18334b', width: 3, size: 18, bold: false, italic: false },
     eraser: { mode: 'stroke', size: 12, target: 'all', keepShapes: false, autoSize: true, autoBack: false }
   };
-  const DEF_INPUT = { fingerDraw: true, stylusOnly: false, palm: true, palmSens: 'medium', twoFinger: true, autoStylus: true, shapeSnap: true, fingerMode: 'auto' };
+  const DEF_INPUT = { fingerDraw: true, stylusOnly: false, palm: true, palmSens: 'medium', twoFinger: true, autoStylus: true, shapeSnap: true, scribble: false, tapUndo: true, fingerMode: 'auto' };
   const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b ? v : d);
   function cleanStyle(g, v) {
     const d = DEF_STYLES[g], o = Object.assign({}, d);
@@ -70,7 +70,7 @@
       o.alwaysStraight = !!v.alwaysStraight;
       o.tip = v.tip === 'flat' ? 'flat' : 'round';
       o.blend = v.blend === 'normal' ? 'normal' : 'multiply';
-      o.shapeSnap = v.shapeSnap !== false;
+      o.textSnap = v.textSnap !== false;
       if (Array.isArray(v.presets) && v.presets.length) {
         o.presets = v.presets.slice(0, 6).filter(p => p && typeof p === 'object' && HEX6.test(p.color || '')).map(p => ({
           color: p.color,
@@ -83,6 +83,8 @@
     }
     if (g === 'shape') {
       o.head = v.head === 'both' ? 'both' : 'end';
+      o.form = ['triangle', 'diamond'].includes(v.form) ? v.form : 'rectangle';   /* what the rectangle tool draws */
+      o.fill = ['tint', 'solid'].includes(v.fill) ? v.fill : 'none';
       o.dash = (C.DASHES || ['solid', 'dashed', 'dotted']).includes(v.dash) ? v.dash : 'solid';
     }
     if (g === 'text') { o.size = num(v.size, 6, 96, d.size); o.bold = !!v.bold; o.italic = !!v.italic; }
@@ -199,35 +201,17 @@
     for (let i = 1; i < pts.length - 1; i++) { const a = P(i), b = P(i + 1); ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
     const l = P(pts.length - 1); ctx.lineTo(l[0], l[1]);
   }
-  /* Chaikin corner cutting over [x, y, width] so curves stay round between samples (render only; stored points untouched). */
-  function chaikin(t) {
-    if (t.length < 3) return t;
-    const out = [t[0]];
-    for (let i = 0; i < t.length - 1; i++) { const a = t[i], b = t[i + 1]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25, a[2] * 0.75 + b[2] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75, a[2] * 0.25 + b[2] * 0.75]); }
-    out.push(t[t.length - 1]); return out;
-  }
-  /* A variable-width stroke as the union of round "beads" and the quads joining them, all wound the same way, so one
-     nonzero fill paints it seamlessly (no holes where a stroke crosses itself, no darker overlaps). */
-  function ribbon(pts, widths) {
-    const polys = [];
-    const circle = (x, y, r) => { const n = r > 6 ? 16 : 10, c = []; for (let k = 0; k < n; k++) { const a = -k / n * 2 * Math.PI; c.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } return c; };
-    /* bead, quad, bead, quad… in drawing order (2026-11-19): the union is the same in any order, but when the polygons
-       are filled in chunks (fillPolys) neighbours stay in the same chunk, so edges are not anti-aliased twice */
-    for (let i = 0; i < pts.length; i++) {
-      if (i > 0) {
-        const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-        if (l >= 1e-6) { const nx = -dy / l, ny = dx / l, ra = widths[i - 1] / 2, rb = widths[i] / 2; polys.push([[a[0] + nx * ra, a[1] + ny * ra], [a[0] - nx * ra, a[1] - ny * ra], [b[0] - nx * rb, b[1] - ny * rb], [b[0] + nx * rb, b[1] + ny * rb]]); }
-      }
-      polys.push(circle(pts[i][0], pts[i][1], Math.max(0.15, widths[i] / 2)));
-    }
-    for (const p of polys) { let area = 0; for (let k = 0; k < p.length; k++) { const q = p[k], r = p[(k + 1) % p.length]; area += q[0] * r[1] - r[0] * q[1]; } if (area > 0) p.reverse(); }   /* same orientation everywhere */
-    return polys;
-  }
-  function penGeometry(s, w, h) {
-    const px = s.points.map(p => [p[0] * w, p[1] * h]), widths = C.penWidths(s, w, h);
-    let tri = px.map((p, i) => [p[0], p[1], widths[i]]);
-    if (tri.length > 2 && tri.length < 3000) tri = chaikin(tri);
-    return ribbon(tri.map(t => [t[0], t[1]]), tri.map(t => t[2]));
+  /* A pen stroke as one filled path. Kept per stroke while its page size stays the same: undo, erasing and scrolling back
+     redraw a page full of notes without working every curve out again. */
+  const penPaths = new WeakMap();
+  const penCurve = (s, w, h) => { const wd = C.penWidths(s, w, h); return C.inkCurve(s.points.map((p, i) => [p[0] * w, p[1] * h, wd[i]]), 0.12); };
+  const fillAlpha = s => (s.fa || 0.25) * (s.op || 1);
+  const penAlpha = s => (C.penStyle(s.pen).alpha || 1) * (s.op || 1) * (s.pen === 'pencil' && s.sh > 0 ? 1 - 0.5 * s.sh : 1);
+  function penPath(s, w, h) {
+    const n = s.points.length, l = s.points[n - 1], key = [w, h, n, s.rev, s.width, s.pen, s.sh, s.points[0][0], s.points[0][1], l[0], l[1]].join();
+    const c = penPaths.get(s.points) || [], hit = c.find(x => x.key === key); if (hit) return hit.path;
+    const path = new Path2D(); C.inkOutline(path, penCurve(s, w, h));
+    penPaths.set(s.points, [{ key, path }].concat(c.slice(0, 1))); return path;   /* two: the page and its sharp layer when zoomed in */
   }
   /* Pencil: a grain tile (fixed seed, so the texture never "boils" between frames) used as the fill pattern. */
   const grainTiles = new Map();
@@ -240,41 +224,6 @@
       g.putImageData(im, 0, 0); if (grainTiles.size > 24) grainTiles.clear(); grainTiles.set(color, tile);
     }
     return ctx.createPattern(tile, 'repeat') || color;
-  }
-  /* Filling thousands of overlapping beads in ONE nonzero path costs O(n²) in the rasterizer: a 900-point stroke took
-     150 ms, so a long stroke lagged behind the pencil and a page full of handwriting re-drew slowly (2026-11-19).
-     Opaque ink is filled in chunks (the same pixels). Translucent ink (pencil, brush, opacity < 1) is filled opaque into
-     a scratch canvas in chunks and composited once with the stroke's alpha, so overlaps still never darken.
-     S.fillChunk is only changed by the regression test (a huge value = the old single fill). */
-  function fillRange(c, polys, i0, i1) { c.beginPath(); for (let j = i0; j < i1; j++) { const p = polys[j]; c.moveTo(p[0][0], p[0][1]); for (let k = 1; k < p.length; k++) c.lineTo(p[k][0], p[k][1]); c.closePath(); } c.fill('nonzero'); }
-  function fillChunks(c, polys, K) { for (let i = 0; i < polys.length; i += K) fillRange(c, polys, i, Math.min(polys.length, i + K)); }
-  let scratch = null, scratchT = 0;
-  function fillPolys(ctx, polys) {
-    const K = S.fillChunk || 48;
-    if (polys.length <= K) { fillRange(ctx, polys, 0, polys.length); return; }
-    if (ctx.globalAlpha >= 0.999 || !ctx.getTransform) { fillChunks(ctx, polys, K); return; }
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of polys) for (const q of p) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
-    const T = ctx.getTransform(), xs = [], ys = [];
-    for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { xs.push(T.a * x + T.c * y + T.e); ys.push(T.b * x + T.d * y + T.f); }
-    const cw = ctx.canvas.width, ch = ctx.canvas.height;
-    const dx = Math.max(0, Math.floor(Math.min(...xs)) - 2), dy = Math.max(0, Math.floor(Math.min(...ys)) - 2);
-    const W = Math.min(cw, Math.ceil(Math.max(...xs)) + 2) - dx, H = Math.min(ch, Math.ceil(Math.max(...ys)) + 2) - dy;
-    if (W <= 0 || H <= 0) return;
-    if (!scratch) scratch = document.createElement('canvas');
-    if (scratch.width < W || scratch.height < H) { scratch.width = Math.max(W, scratch.width); scratch.height = Math.max(H, scratch.height); }
-    clearTimeout(scratchT); scratchT = setTimeout(() => { if (scratch) { scratch.width = scratch.height = 0; scratch = null; } }, 3000);   /* iPad canvas memory: give it back when idle */
-    const sc = scratch.getContext('2d');
-    sc.setTransform(1, 0, 0, 1, 0, 0); sc.globalAlpha = 1; sc.globalCompositeOperation = 'source-over'; sc.clearRect(0, 0, W, H);
-    sc.setTransform(T.a, T.b, T.c, T.d, T.e - dx, T.f - dy);
-    if (typeof ctx.fillStyle === 'string') { sc.fillStyle = ctx.fillStyle; fillChunks(sc, polys, K); }
-    else {
-      /* a textured fill (pencil grain has its own transparency): fill the shape as a solid mask in chunks, then paint the
-         texture once through the mask, so where chunks overlap the grain is not laid down twice */
-      sc.fillStyle = '#000'; fillChunks(sc, polys, K);
-      sc.globalCompositeOperation = 'source-in'; sc.fillStyle = ctx.fillStyle; sc.fillRect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8); sc.globalCompositeOperation = 'source-over';
-    }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(scratch, 0, 0, W, H, dx, dy, W, H); ctx.restore();
   }
   function arrowSegs(s, w, h) {
     const a = s.points[0], b = s.points[s.points.length - 1], k = h / w, size = Math.max(0.012, (s.width || 3) * 0.0048);
@@ -319,7 +268,7 @@
       else if (!s.rot) ctx.rect(a[0] * w, a[1] * h, (b[0] - a[0]) * w, (b[1] - a[1]) * h);
       else { segs.forEach(([p], i) => i ? ctx.lineTo(p[0] * w, p[1] * h) : ctx.moveTo(p[0] * w, p[1] * h)); ctx.closePath(); }
       if (s.fill && (s.tool === 'rectangle' || s.tool === 'ellipse')) {
-        ctx.save(); ctx.fillStyle = s.fill; ctx.globalAlpha = Math.min(0.28, (s.op || 1) * 0.25); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.fillStyle = s.fill; ctx.globalAlpha = fillAlpha(s); ctx.fill(); ctx.restore();
       }
       ctx.stroke(); ctx.restore(); return;
     }
@@ -328,14 +277,20 @@
       if (!document.body.classList.contains('medixa-dark') && (!S.styles.highlight || S.styles.highlight.blend !== 'normal')) ctx.globalCompositeOperation = 'multiply';
       if (s.tip === 'flat') { ctx.lineCap = 'butt'; ctx.lineJoin = 'bevel'; }
       ctx.globalAlpha = s.op || 0.3; ctx.lineWidth = C.widthAt(s.width || 3, 1, 'highlight') * w / 800; drawPath(ctx, s.points, w, h); ctx.stroke();
+    } else if (s.poly) {                                              /* a snapped triangle / polygon: straight sides, round corners */
+      ctx.globalAlpha = s.op || 1; ctx.lineWidth = base; applyDash(s.dash); ctx.beginPath();
+      s.points.forEach((p, i) => i ? ctx.lineTo(p[0] * w, p[1] * h) : ctx.moveTo(p[0] * w, p[1] * h));
+      const a = s.points[0], b = s.points[s.points.length - 1]; if (s.points.length > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) ctx.closePath();
+      if (s.fill && C.isClosed(s)) { ctx.save(); ctx.fillStyle = s.fill; ctx.globalAlpha = fillAlpha(s); ctx.fill(); ctx.restore(); }
+      ctx.stroke();
     } else if (s.dash && s.dash !== 'solid') {
       const st = s.pen ? C.penStyle(s.pen) : { alpha: 1 };
       ctx.globalAlpha = (st.alpha || 1) * (s.op || 1); ctx.lineWidth = base; applyDash(s.dash);
       drawPath(ctx, s.points, w, h); ctx.stroke();
     } else if (s.pen) {
       /* Pen presets: a filled variable-width ribbon (pressure / speed / nib / taper from studio-core). */
-      const st = C.penStyle(s.pen); ctx.globalAlpha = (st.alpha || 1) * (s.op || 1);
-      ctx.fillStyle = s.pen === 'pencil' ? grain(ctx, col) : col; fillPolys(ctx, penGeometry(s, w, h));
+      ctx.globalAlpha = penAlpha(s);
+      ctx.fillStyle = s.pen === 'pencil' ? grain(ctx, col) : col; ctx.fill(penPath(s, w, h), 'nonzero');
     } else if (s.pr && s.pr.length === s.points.length && s.points.length > 1) {
       /* Legacy pressure pen: per-segment width, opaque so overlaps are invisible. */
       ctx.globalAlpha = s.op || 1;
@@ -405,26 +360,46 @@
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, bw, bh); ctx.clip();
     if (s.tool === 'sticky') { ctx.fillStyle = s.fill || '#fff3a3'; ctx.shadowColor = 'rgba(0,0,0,.2)'; ctx.shadowBlur = 6; ctx.fillRect(x, y, bw, bh); ctx.shadowBlur = 0; }
     ctx.fillStyle = s.color || '#18334b';
-    const size = (s.size || 18) * w / 800; ctx.font = fontOf(s, size); ctx.textBaseline = 'top';
-    const rtl = /[֐-ࣿ]/.test(s.text); ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = rtl ? 'right' : 'left';
-    const pad = size * 0.4; let ty = y + pad;
-    for (const para of String(s.text).split('\n')) {
-      let line = '';
-      for (const word of para.split(/\s+/)) {
-        const t = line ? line + ' ' + word : word;
-        if (ctx.measureText(t).width > bw - pad * 2 && line) { ctx.fillText(line, rtl ? x + bw - pad : x + pad, ty); ty += size * 1.35; line = word; } else line = t;
-      }
-      ctx.fillText(line, rtl ? x + bw - pad : x + pad, ty); ty += size * 1.35;
-    }
+    const k = w / 800, u = s.size || 18, size = u * k, pad = size * 0.4, rtl = /[\u0590-\u08ff]/.test(s.text), al = s.al || (rtl ? 'r' : 'l');
+    /* wrapped at the reference size (page = 800 units), like fitTextHeight: the same lines at every zoom, on export too */
+    ctx.font = fontOf(s, u); const lines = textLines(ctx, s.text, (b[2] - b[0]) * 800 - u * 0.8);
+    ctx.font = fontOf(s, size); ctx.textBaseline = 'top'; ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = al === 'c' ? 'center' : al === 'r' ? 'right' : 'left';
+    const tx = al === 'c' ? x + bw / 2 : al === 'r' ? x + bw - pad : x + pad; let ty = y + pad;
+    for (const line of lines) { ctx.fillText(line, tx, ty); ty += size * 1.35; }
     ctx.restore();
   }
+  /* Lines of a text at a width (current ctx.font): spaces are kept, a word longer than the line is broken. */
+  function textLines(ctx, text, max) {
+    const out = [], wide = t => ctx.measureText(t).width > max + 0.01, end = t => t.replace(/\s+$/, '');
+    for (const para of String(text).split('\n')) {
+      let line = '';
+      for (let tok of para.match(/\s+|\S+/g) || []) {
+        if (/^\s/.test(tok) || !wide(line + tok)) { line += tok; continue; }
+        if (end(line)) out.push(end(line)); line = '';
+        if (wide(tok)) { let part = ''; for (const ch of tok) { if (part && wide(part + ch)) { out.push(part); part = ch; } else part += ch; } tok = part; }
+        line = tok;
+      }
+      out.push(end(line));
+    }
+    return out;
+  }
+  const textCtx = () => (textCtx.c || (textCtx.c = document.createElement('canvas').getContext('2d')));
   /* Height (normalized) a text needs at the box width, so notes grow with their content. */
   function fitTextHeight(s, pg) {
-    const cv = fitTextHeight.cv || (fitTextHeight.cv = document.createElement('canvas')), ctx = cv.getContext('2d'), W = 800, H = 800 * pg.cssH / pg.cssW;
-    const size = s.size || 18, pad = size * 0.4, bw = (s.w || 0.28) * W; ctx.font = fontOf(s, size);
-    let lines = 0;
-    for (const para of String(s.text).split('\n')) { let line = ''; lines++; for (const word of para.split(/\s+/)) { const t = line ? line + ' ' + word : word; if (ctx.measureText(t).width > bw - pad * 2 && line) { lines++; line = word; } else line = t; } }
-    return Math.max(0.04, (pad * 2 + lines * size * 1.35) / H);
+    const ctx = textCtx(), size = s.size || 18; ctx.font = fontOf(s, size);
+    return Math.max(0.02, (size * 0.8 + textLines(ctx, s.text, (s.w || 0.28) * 800 - size * 0.8).length * size * 1.35) / (800 * pg.cssH / pg.cssW));
+  }
+  /* Width (normalized) of the longest line without wrapping. */
+  function textWidth(s) {
+    const ctx = textCtx(), size = s.size || 18; ctx.font = fontOf(s, size); let w = 0;
+    for (const p of String(s.text).split('\n')) w = Math.max(w, ctx.measureText(p).width);
+    return (w + size * 1.05) / 800;
+  }
+  /* The editor is HTML, the saved note is canvas: how far the HTML baseline must move so nothing jumps on saving. */
+  function textShift(s, size) {
+    const ctx = textCtx(); ctx.font = fontOf(s, size); ctx.textBaseline = 'alphabetic'; const a = ctx.measureText('x'); ctx.textBaseline = 'top'; const t = ctx.measureText('x'); ctx.textBaseline = 'alphabetic';
+    if (!(a.fontBoundingBoxAscent > 0)) return 0;
+    return (a.fontBoundingBoxAscent - t.fontBoundingBoxAscent) - ((size * 1.35 - a.fontBoundingBoxAscent - a.fontBoundingBoxDescent) / 2 + a.fontBoundingBoxAscent);
   }
   /* Images: pixels come from the asset store (decoded once, LRU-cached); until then a calm placeholder is drawn. */
   const pendingAssets = new Set();
@@ -457,15 +432,31 @@
       pg.ink.width = W; pg.ink.height = H; pg.dirty = true;
       if (pg.hd) { pg.hd.canvas.width = 0; pg.hd.canvas.remove(); pg.hd = null; }   /* its CSS-px geometry is stale; the reader rebuilds it */
     }
-    if (pg.over.width !== W || pg.over.height !== H) { pg.over.width = W; pg.over.height = H; pg.needsPaint = true; }
+    if (pg.over.width !== W || pg.over.height !== H) { pg.over.width = W; pg.over.height = H; pg.shown = null; pg.needsPaint = true; }
     pg.pw = W / kx; pg.ph = H / ky;                                /* page area in canvas px */
   }
-  function drawPageItems(ctx, n, pw, ph) {
+  /* the area an item can paint, in page units: pressure, taper and arrow heads included */
+  const boxes = new WeakMap();
+  function paintBox(s) {
+    const c = boxes.get(s); if (c && c.p === s.points) return c.b;
+    const q = C.bounds(s), k = kOfItem(s), r = ((s.width || 3) * Math.max(2.5, s.wr ? s.wr[1] : 0) * (1 + 5 * (s.sh || 0)) / 2 + 12) / 800, b = [q[0] - r, q[1] - r / k, q[2] + r, q[3] + r / k];
+    boxes.set(s, { p: s.points, b }); return b;
+  }
+  const kOfItem = s => Math.max(0.2, aspect(s.page));
+  const meet = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+  /* one item appeared, changed or left: only its area is drawn again */
+  function damage(pg, s) {
+    if (!pg || pg.dirty) return; if (isHl(s)) { pg.hlDirty = true; paint(pg); return; }
+    if (s.tool === 'text' || s.tool === 'sticky' || s.tool === 'image') { pg.dirty = true; paint(pg); return; }
+    const b = paintBox(s), d = pg.damaged; pg.damaged = d ? [Math.min(d[0], b[0]), Math.min(d[1], b[1]), Math.max(d[2], b[2]), Math.max(d[3], b[3])] : b.slice(); paint(pg);
+  }
+  function drawPageItems(ctx, n, pw, ph, only) {
     let batch = [];
     const flushHl = () => { if (batch.length) drawHighlights(ctx, batch, pw, ph); batch = []; };
     for (const s of S.items) {
       if (!s || s.page !== n || !C.validStroke(s)) continue;
       if (S.skip && S.skip.has(s.id)) continue;                    /* being dragged: a tool draws it on the live overlay */
+      if (only && !meet(paintBox(s), only)) continue;
       if (isHl(s)) continue;                                           /* drawn into the page picture by studio-reader (multiply), never on the ink layer */
       flushHl(); drawStroke(ctx, s, pw, ph);
     }
@@ -473,24 +464,33 @@
   }
   /* a fingerprint of the page's highlights: when it changes, the reader draws the page again (highlights are baked into it) */
   function hlSig(n) { return JSON.stringify(S.items.filter(s => s && s.page === n && isHl(s)).map(s => [s.id, s.rev, s.color, s.op, s.width, s.tip, s.mark, s.points && s.points.length, s.rects && s.rects.length, s.quote && s.quote.length])); }
-  function renderInk(pg) {
-    const sig = hlSig(pg.n);
-    if (pg.hlSigShown !== undefined && pg.hlSigShown !== sig) emit('hlchange', pg.n);
-    pg.hlSigShown = sig;
-    const ctx = pg.ink.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, pg.ink.width, pg.ink.height);
+  function checkHl(pg) {
+    const sig = hlSig(pg.n); if (pg.hlSigShown !== undefined && pg.hlSigShown !== sig) emit('hlchange', pg.n);
+    pg.hlSigShown = sig; pg.hlDirty = false;
+  }
+  /* whole pixels of a box of page units on a canvas whose page starts at (ox, oy) */
+  function clipTo(ctx, b, pw, ph, ox, oy) {
+    const x = Math.floor(b[0] * pw + ox), y = Math.floor(b[1] * ph + oy), w = Math.ceil(b[2] * pw + ox) - x, h = Math.ceil(b[3] * ph + oy) - y;
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.clearRect(x, y, w, h);
+  }
+  function renderInk(pg, only) {
+    if (!only || pg.hlDirty) checkHl(pg);
+    pg.damaged = null;
+    const ctx = pg.ink.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.save();
+    if (only) clipTo(ctx, only, pg.pw, pg.ph, pg.pw * pg.ext.l, pg.ph * pg.ext.t); else ctx.clearRect(0, 0, pg.ink.width, pg.ink.height);
     const h = pg.hd;
     if (h) {                                                         /* leave a hole where the sharp layer draws, so translucent ink is not doubled */
       const k = pg.ink.width / Math.max(1, pg.totW); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, pg.ink.width, pg.ink.height); ctx.rect(h.x0 * k, h.y0 * k, h.w * k, h.h * k); ctx.clip('evenodd');
     }
     ctx.translate(pg.pw * pg.ext.l, pg.ph * pg.ext.t);
-    drawPageItems(ctx, pg.n, pg.pw, pg.ph);
+    drawPageItems(ctx, pg.n, pg.pw, pg.ph, only);
     if (h) ctx.restore();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (h) {                                                         /* the visible part, at device resolution */
-      const c = h.canvas, x = c.getContext('2d'), kx = 1 + pg.ext.l + pg.ext.r, ky = 1 + pg.ext.t + pg.ext.b, pw = (pg.totW / kx) * h.d, ph = (pg.totH / ky) * h.d;
-      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
-      x.translate(-h.x0 * h.d + pw * pg.ext.l, -h.y0 * h.d + ph * pg.ext.t);
-      drawPageItems(x, pg.n, pw, ph); x.setTransform(1, 0, 0, 1, 0, 0);
+      const c = h.canvas, x = c.getContext('2d'), kx = 1 + pg.ext.l + pg.ext.r, ky = 1 + pg.ext.t + pg.ext.b, pw = (pg.totW / kx) * h.d, ph = (pg.totH / ky) * h.d, ox = -h.x0 * h.d + pw * pg.ext.l, oy = -h.y0 * h.d + ph * pg.ext.t;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.save(); if (only) clipTo(x, only, pw, ph, ox, oy); else x.clearRect(0, 0, c.width, c.height);
+      x.translate(ox, oy);
+      drawPageItems(x, pg.n, pw, ph, only); x.restore(); x.setTransform(1, 0, 0, 1, 0, 0);
     }
     pg.dirty = false;
   }
@@ -515,92 +515,65 @@
     if (c.previousElementSibling !== pg.ink) pg.ink.after(c);
     pg.hd = { canvas: c, x0, y0, w, h, d }; pg.dirty = true; paint(pg);
   }
+  /* What is on the screen while writing = the settled line + what is still missing up to the pen + a few ms of where it is
+     going, so the ink stays at the tip. Never stored. */
+  function liveInk(pg) {
+    const L = pg.live, a = pg.active; if (!a || !a.model || !a.raw || !(L.tool === 'pen' || L.tool === 'highlight') || L.poly || a.straight || a.onText) return L;
+    const add = a.model.tail(a.raw); if (a.ahead) add.push(...a.ahead);
+    const o = Object.assign({}, L, { points: L.points.concat(add) }); if (L.pr) { const l = L.pr[L.pr.length - 1]; o.pr = L.pr.concat(add.map(() => l)); }
+    return o;
+  }
+  /* the browser's own prediction when it has one, else 8 ms along the last direction; only for a hand moving fast enough and
+     straight enough that a wrong guess would not show */
+  function lookAhead(pg, a, e, vx, vy) {
+    const v = Math.hypot(vx, vy); if (v < 0.25) return null;
+    const pr = e.getPredictedEvents ? e.getPredictedEvents() : []; let q = null;
+    if (pr.length) { const p = pr.find(x => x.timeStamp - e.timeStamp >= 8) || pr[pr.length - 1]; q = [p.clientX - e.clientX, p.clientY - e.clientY]; }
+    else { const o = a.v || [0, 0], ov = Math.hypot(o[0], o[1]); if (!ov || (o[0] * vx + o[1] * vy) / (ov * v) < 0.9) return null; q = [vx * 8, vy * 8]; }
+    const len = Math.hypot(q[0], q[1]), cap = 14; if (!(len > 0.5)) return null; const f = Math.min(1, cap / len);
+    return [[a.raw[0] + q[0] * f / pg.cssW, a.raw[1] + q[1] * f / pg.cssH]];
+  }
+  /* The line being written: only the part that changed since the last frame is cleared and drawn, so a stroke of thousands of
+     points costs the same as a short one. The changed part is found by comparing the two outlines point by point, which stays
+     right whatever moved (the tail, the taper, the hand's pressure). Whole pixels: no seams. */
+  function drawLive(ctx, pg) {
+    const L = liveInk(pg); if (L.tool !== 'pen' || !L.pen || L.poly || (L.dash && L.dash !== 'solid')) return false;
+    const tri = penCurve(L, pg.pw, pg.ph), ox = pg.pw * pg.ext.l, oy = pg.ph * pg.ext.t, W = pg.over.width, H = pg.over.height, key = [W, H, ox, oy, penAlpha(L), L.color, L.id].join(), old = pg.shown && pg.shown.key === key ? pg.shown.tri : null;
+    let i = 0; if (old) { const m = Math.min(old.length, tri.length); while (i < m && Math.abs(old[i][0] - tri[i][0]) < 0.02 && Math.abs(old[i][1] - tri[i][1]) < 0.02 && Math.abs(old[i][2] - tri[i][2]) < 0.02) i++; }
+    pg.shown = { key, tri };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    if (old) {
+      if (i === old.length && i === tri.length) return true;
+      for (const t of [old, tri]) for (let j = Math.max(0, i - 2); j < t.length; j++) { const r = t[j][2] / 2 + 2; x0 = Math.min(x0, t[j][0] - r); x1 = Math.max(x1, t[j][0] + r); y0 = Math.min(y0, t[j][1] - r); y1 = Math.max(y1, t[j][1] + r); }
+      x0 = Math.floor(x0 + ox); y0 = Math.floor(y0 + oy); x1 = Math.ceil(x1 + ox); y1 = Math.ceil(y1 + oy);
+    } else { x0 = y0 = 0; x1 = W; y1 = H; }
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); ctx.clearRect(x0, y0, x1 - x0, y1 - y0); ctx.translate(ox, oy);
+    const path = new Path2D(); let from = -1;
+    const near = j => { const a = tri[j], b = tri[Math.min(tri.length - 1, j + 1)], r = Math.max(a[2], b[2]) / 2 + 1; return Math.max(a[0], b[0]) + r >= x0 - ox && Math.min(a[0], b[0]) - r <= x1 - ox && Math.max(a[1], b[1]) + r >= y0 - oy && Math.min(a[1], b[1]) - r <= y1 - oy; };
+    for (let j = 0; j <= tri.length; j++) {
+      if (j < tri.length && near(j)) { if (from < 0) from = j; continue; }
+      if (from >= 0) { C.inkOutline(path, tri.slice(Math.max(0, from - 2), j + 3)); from = -1; }
+    }
+    const col = L.color || '#e43d56'; ctx.globalAlpha = penAlpha(L); ctx.fillStyle = L.pen === 'pencil' ? grain(ctx, col) : col; ctx.fill(path, 'nonzero'); ctx.restore(); return true;
+  }
   function frame() {
     S.raf = 0;
     for (const pg of S.pages.values()) {
       if (!pg.on) continue;
-      if (pg.dirty) renderInk(pg);
+      if (pg.dirty) renderInk(pg); else if (pg.damaged) renderInk(pg, pg.damaged); else if (pg.hlDirty) checkHl(pg);
       if (!pg.needsPaint) continue;
       pg.needsPaint = false;
-      const ctx = pg.over.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, pg.over.width, pg.over.height);
-      if (pg.live && !liveInc(pg, pg.live)) { liveReset(pg); ctx.save(); ctx.translate(pg.pw * pg.ext.l, pg.ph * pg.ext.t); drawStroke(ctx, pg.live, pg.pw, pg.ph); ctx.restore(); }
-      else if (!pg.live) liveReset(pg);
+      const ctx = pg.over.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const other = { pg, busy: false }; if (pg.live) emit('overlay-busy', other);   /* a laser trail or a selection on the same layer: draw everything */
+      if (pg.live && !other.busy && drawLive(ctx, pg)) continue;
+      pg.shown = null; ctx.clearRect(0, 0, pg.over.width, pg.over.height);
+      if (pg.live) { ctx.save(); ctx.translate(pg.pw * pg.ext.l, pg.ph * pg.ext.t); drawStroke(ctx, liveInk(pg), pg.pw, pg.ph); ctx.restore(); }
       if (pg.active && pg.active.tool === 'eraser') {
         if (pg.active.lasso && pg.active.lasso.length > 1) drawEraserLasso(ctx, pg, pg.active.lasso);
         else if (pg.active.last) drawCursor(ctx, pg, pg.active.last, pg.active.dynR);
-      } else if (G.hover && G.hover.pg === pg) drawCursor(ctx, pg, G.hover.p, G.hover.r);
+      } else if (G.hover && G.hover.pg === pg) { if (G.hover.dot) drawDot(ctx, pg, G.hover.p); else drawCursor(ctx, pg, G.hover.p, G.hover.r); }
       emit('overlay', { pg, ctx });
     }
-  }
-  /* ---------- the live pen stroke, drawn incrementally (2026-11-19) ----------
-     Re-filling the whole live stroke every frame made a long stroke fall behind the pencil (the cost grew with its
-     length). The part of a pen stroke that can no longer change is drawn ONCE into a "pre" canvas; only the parts that
-     still change (the start taper and the last points) are re-drawn into a "tail" canvas each frame. Both sit in one
-     wrapper whose CSS opacity is the ink's alpha, so joins never darken. The geometry is exactly drawStroke's
-     (penWidths → Chaikin → beads and quads), and the committed stroke is still drawn by drawStroke (endTool).
-     Pencil (grain texture), dashed pens, shapes, snapped strokes and highlighters keep the full redraw. */
-  function liveEligible(L) {
-    return L && L.tool === 'pen' && L.pen && L.pen !== 'pencil' && !(L.dash && L.dash !== 'solid') && !C.shapeSegments(L) && L.points.length > 2 && L.points.length < 3000;
-  }
-  function liveLayer(pg) {
-    let v = pg.lv;
-    if (!v) {
-      const wrap = document.createElement('div'); wrap.className = 'ink-live'; wrap.setAttribute('aria-hidden', 'true'); wrap.hidden = true;
-      const pre = document.createElement('canvas'), tail = document.createElement('canvas'); wrap.append(pre, tail);
-      v = pg.lv = { wrap, pre, tail, L: null, start: null, done: null };
-    }
-    if (v.wrap.nextElementSibling !== pg.over) pg.over.before(v.wrap);
-    if (v.pre.width !== pg.over.width || v.pre.height !== pg.over.height) { v.pre.width = v.tail.width = pg.over.width; v.pre.height = v.tail.height = pg.over.height; v.L = null; v.start = v.done = null; v.tb = null; }   /* resizing cleared the pixels: start the stroke over */
-    clearTimeout(v.idle); v.idle = setTimeout(() => liveFree(pg), 20000);   /* iPad canvas memory: give the pixels back when idle */
-    return v;
-  }
-  function liveReset(pg) {
-    const v = pg.lv; if (!v || !v.L) return;
-    v.L = null; v.start = v.done = null; v.tb = null; v.wrap.hidden = true;
-    v.pre.getContext('2d').clearRect(0, 0, v.pre.width, v.pre.height); v.tail.getContext('2d').clearRect(0, 0, v.tail.width, v.tail.height);
-  }
-  function liveFree(pg) { const v = pg.lv; if (!v || pg.live) return; clearTimeout(v.idle); v.pre.width = v.pre.height = v.tail.width = v.tail.height = 0; v.wrap.remove(); pg.lv = null; }
-  function liveInc(pg, L) {
-    if (!liveEligible(L) || !pg.over.width) return false;
-    const v = liveLayer(pg), n = L.points.length, w = pg.pw, h = pg.ph;
-    if (v.L !== L) { liveReset(pg); v.L = L; v.start = v.done = null; v.tb = null; }
-    const st = C.penStyle(L.pen); v.wrap.style.opacity = String((st.alpha || 1) * (L.op || 1)); v.wrap.hidden = false;
-    const P = L.points.map(p => [p[0] * w, p[1] * h]), Wd = C.penWidths(L, w, h);
-    /* Chaikin point m (as in chaikin()): 0 = first point, 2n-1 = last, else 3/4–1/4 mixes of raw points i and i+1 */
-    const cp = m => {
-      if (m <= 0) return [P[0][0], P[0][1], Wd[0]];
-      if (m >= 2 * n - 1) return [P[n - 1][0], P[n - 1][1], Wd[n - 1]];
-      const i = (m - 1) >> 1, f = (m - 1) & 1 ? 0.25 : 0.75, a = P[i], b = P[i + 1];
-      return [a[0] * f + b[0] * (1 - f), a[1] * f + b[1] * (1 - f), Wd[i] * f + Wd[i + 1] * (1 - f)];
-    };
-    const ox = w * pg.ext.l, oy = h * pg.ext.t;
-    const range = (ctx, m0, m1, box, skipFirst) => {       /* beads m0..m1 and the quads between them */
-      if (m1 <= m0) return; const t = []; for (let m = m0; m <= m1; m++) t.push(cp(m));
-      if (box) for (const q of t) { const r = q[2] / 2 + 3; box[0] = Math.min(box[0], q[0] - r + ox); box[1] = Math.min(box[1], q[1] - r + oy); box[2] = Math.max(box[2], q[0] + r + ox); box[3] = Math.max(box[3], q[1] + r + oy); }
-      const polys = ribbon(t.map(q => [q[0], q[1]]), t.map(q => q[2]));
-      fillPolys(ctx, skipFirst ? polys.slice(1) : polys);  /* the shared first bead is already drawn by the range before */
-    };
-    const prep = c => { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.translate(w * pg.ext.l, h * pg.ext.t); x.fillStyle = L.color || '#e43d56'; return x; };
-    /* raw points whose width can no longer change: 1.5 taper lengths (3 line widths) away from both ends */
-    const dT = 1.5 * 3 * (L.width || 3) * w / 800, cs = [0];
-    for (let i = 1; i < n; i++) cs.push(cs[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    const tot = cs[n - 1]; let A = -1, B = -1;
-    for (let i = 2; i < n; i++) if (cs[i] >= dT) { A = i; break; }
-    for (let i = n - 5; i >= 0; i--) if (tot - cs[i] >= dT) { B = i; break; }
-    const f0 = A + 1, f1 = B - 1;                           /* frozen raw segments [f0, f1): their raw points i-1..i+1 are stable */
-    if (A >= 0 && B >= 0 && f1 > f0) {
-      if (v.start == null) { v.start = f0; v.done = f0; }
-      if (f1 > v.done) { const x = prep(v.pre); range(x, 2 * v.done, 2 * f1, null, v.done > v.start); v.done = f1; }
-    }
-    /* clear only where the tail was drawn last frame (a full clear of a 4-megapixel canvas every frame is not free) */
-    const t = prep(v.tail), ob = v.tb; t.save(); t.setTransform(1, 0, 0, 1, 0, 0);
-    if (ob) t.clearRect(Math.floor(ob[0]), Math.floor(ob[1]), Math.ceil(ob[2] - ob[0]) + 1, Math.ceil(ob[3] - ob[1]) + 1); else t.clearRect(0, 0, v.tail.width, v.tail.height);
-    t.restore();
-    const nb = [Infinity, Infinity, -Infinity, -Infinity];
-    if (v.start == null) range(t, 0, 2 * n - 1, nb);
-    else { range(t, 0, 2 * v.start, nb); range(t, 2 * v.done, 2 * n - 1, nb); }
-    v.tb = nb[0] < Infinity ? nb : null;
-    return true;
   }
   function paint(pg) { if (!pg) return; pg.needsPaint = true; if (!S.raf) S.raf = requestAnimationFrame(frame); }
   function setPageActive(n, on) { const pg = S.pages.get(n); if (!pg || pg.on === !!on) return; if (!on && pg.active) return; pg.on = !!on; sizePage(pg); if (on) { pg.dirty = true; paint(pg); } }
@@ -619,8 +592,8 @@
     return [C.clamp(((e.clientX - r.left) / r.width) * kx - x.l, -x.l, 1 + x.r), C.clamp(((e.clientY - r.top) / r.height) * ky - x.t, -x.t, 1 + x.b)];
   }
   function snapEnd(a, b, tool, pg) {
-    if (!S.snap) return b;
     const dx = (b[0] - a[0]) * pg.cssW, dy = (b[1] - a[1]) * pg.cssH;
+    if (!S.snap) { if (tool !== 'line' && tool !== 'arrow') return b; const l = C.level(dx, dy); return [a[0] + l[0] / pg.cssW, a[1] + l[1] / pg.cssH]; }
     if (tool === 'line' || tool === 'arrow') { const ang = Math.round(Math.atan2(dy, dx) / SNAP) * SNAP, len = Math.hypot(dx, dy); return [bx(pg, a[0] + Math.cos(ang) * len / pg.cssW), by(pg, a[1] + Math.sin(ang) * len / pg.cssH)]; }
     const m = Math.max(Math.abs(dx), Math.abs(dy));
     return [bx(pg, a[0] + Math.sign(dx || 1) * m / pg.cssW), by(pg, a[1] + Math.sign(dy || 1) * m / pg.cssH)];
@@ -733,7 +706,7 @@
     const pm = penMode();
     if (S.input.palm && (G.penDown != null || t - G.lastPenUp < P.window || Math.max(e.width || 0, e.height || 0) > P.size * (pm ? 1.4 : 1))) { rec.role = 'rejected'; if (pg) e.preventDefault(); return; }
     e.preventDefault();
-    if (G.nav) { rec.role = 'ignored'; return; }                   /* a third finger during a pinch changes nothing */
+    if (G.nav) { rec.role = 'ignored'; if (t - G.nav.t0 < 160) G.nav.n++; else G.nav.n = 9; return; }                   /* a third finger during a pinch changes nothing */
     const live = [...G.ptrs.values()].filter(r => r.type === 'touch' && r.role !== 'rejected' && r.role !== 'ignored');
     if (live.length >= 2) { if (S.input.twoFinger) startNav(live.slice(-2)); else rec.role = 'ignored'; return; }
     if (G.native) { rec.role = 'native'; rec.buf = null; return; }   /* the browser scrolls; it sends pointercancel when it starts */
@@ -753,6 +726,7 @@
   function onMove(e) {
     const rec = G.ptrs.get(e.pointerId);
     if (!rec) { hover(e); return; }
+    if (G.tap && Math.hypot(e.clientX - rec.x0, e.clientY - rec.y0) > 10) G.tap = null;
     if (rec.role === 'rejected' || rec.role === 'ignored') return;
     if (rec.role === 'pending') {
       rec.buf.push(e);
@@ -776,16 +750,17 @@
       endTool(rec, keep ? 'commit' : 'discard', e);
     } else if (rec.role === 'pan') { dragEnd(); if (!cancel) panEnd(rec); }
     else if (rec.role === 'nav') navUp(rec);
-    if (!G.ptrs.size) setG('idle');
+    if (!G.ptrs.size) { setG('idle'); tapHistory(); }
   }
 
   /* ----- tools on a page ----- */
   function beginTool(pg, e, rec) {
     if (pg.active) return false;                                    /* one gesture per page at a time */
     const p = posOf(pg, e), tool = rec && rec.eraserTip ? 'eraser' : S.tool, a = { id: e.pointerId, type: e.pointerType, tool, ops: [], last: p, px: e.clientX, py: e.clientY, t0: now(), lt: now(), anchor: [e.clientX, e.clientY] };
-    pg.active = a; if (rec) { rec.pg = pg; rec.len = 0; rec.lx = e.clientX; rec.ly = e.clientY; }
+    pg.active = a; a.start = p; if (rec) { rec.pg = pg; rec.len = 0; rec.lx = e.clientX; rec.ly = e.clientY; }
     setG(stateFor(tool));
-    if (TOOLS[tool]) { a.custom = TOOLS[tool]; if (!TOOLS[tool].passive) setState('editing'); if (TOOLS[tool].down(pg, e, p) === false) { pg.active = null; if (S.state === 'editing') setState(S.dirty ? 'pending' : 'saved'); return false; } return true; }
+    const adjust = C.SHAPES.includes(tool) && api.shapeEdit ? api.shapeEdit(pg, e, p) : null;   /* the shape just drawn is still held by its handles */
+    if (adjust || TOOLS[tool]) { a.custom = adjust || TOOLS[tool]; if (!a.custom.passive) setState('editing'); if (a.custom.down(pg, e, p) === false) { pg.active = null; if (S.state === 'editing') setState(S.dirty ? 'pending' : 'saved'); return false; } return true; }
     if (tool === 'eraser') {
       setState('editing');
       a.dynR = eraseSize();
@@ -801,21 +776,48 @@
         L.pen = st.pen; L.wr = st.wr.slice();
         if (st.op && st.op < 1) L.op = st.op;
         if (st.dash && st.dash !== 'solid') L.dash = st.dash;
-        if (e.pointerType === 'pen') L.pr = [C.clamp01(e.pressure)];
-        a.filter = st.smooth > 0 && C.InkFilter ? new C.InkFilter(st.smooth, k) : null;
+        startInk(pg, a, L, st, p, e);
       }
       if (tool === 'highlight') {
         L.op = st.op;
         if (st.tip === 'flat') L.tip = 'flat';
         if (st.alwaysStraight) { a.straight = true; a.hsnap = st.hsnap; }
-        else a.filter = C.InkFilter ? new C.InkFilter(0.3, k) : null;
+        else { a.model = new C.InkModeler(0.45, k, pg.cssW); a.model.push(p, e.timeStamp || now()); a.raw = p; a.rt = e.timeStamp || now(); }
       }
       if (C.SHAPES.includes(tool) && st.dash && st.dash !== 'solid') L.dash = st.dash;
       if (tool === 'arrow' && st.head === 'both') L.head = 'both';
+      if ((tool === 'rectangle' || tool === 'ellipse') && st.fill !== 'none') { L.fill = st.color; if (st.fill === 'solid') L.fa = 1; }
+      if (tool === 'rectangle' && st.form !== 'rectangle') { a.form = st.form; L.tool = 'pen'; L.pen = 'technical'; L.poly = true; }
       if (a.filter) a.filter.push(p, e.timeStamp || now());
       pg.live = L; paint(pg); return true;
     }
     pg.active = null; return false;
+  }
+  /* a pen stroke from the first touch to the last: also used by the zoom writing strip, with its own page scale */
+  function startInk(pg, a, L, st, p, e) {
+    const t = e.timeStamp || now(); a.thinBy = C.penStyle(st.pen).thin || 0; a.sh = 0; a.shN = 0; a.raw = p; a.rt = t;
+    if (e.pointerType === 'pen') L.pr = [a.p = C.clamp01(e.pressure)]; else if (a.thinBy) L.pr = [a.p = 0.5];
+    a.model = new C.InkModeler(st.smooth || 0, pg.cssH / pg.cssW, pg.cssW); a.model.push(p, t); shade(a, L, e);
+  }
+  function endInk(pg, a, L) {
+    const end = a.model.finish(a.raw); addInk(pg, a, L, end, a.p); const l = L.points[L.points.length - 1], z = end[end.length - 1];
+    if (Math.hypot((z[0] - l[0]) * pg.cssW, (z[1] - l[1]) * pg.cssH) > 0.4) { L.points.push([bx(pg, z[0]), by(pg, z[1])]); if (L.pr) L.pr.push(a.p); }
+  }
+  const tidyInk = L => { L.points = L.points.map(q => [tidy(q[0]), tidy(q[1])]); if (L.pr) L.pr = L.pr.map(x => Math.round(x * 1000) / 1000); };   /* 1/100 px is enough: half the storage */
+  /* the pencil laid on its side: decided over the first moments, then kept, so the line does not pulse */
+  function shade(a, L, e) { if (L.pen !== 'pencil' || e.pointerType !== 'pen' || a.shN >= 14) return; a.shN++; a.sh += (C.tiltShade(e) - a.sh) / a.shN; if (a.sh > 0.05) L.sh = Math.round(a.sh * 100) / 100; else delete L.sh; }
+  function modelMove(pg, a, L, ev, p) {
+    const t = ev.timeStamp || now(), dt = Math.max(1, t - a.rt), dx = (p[0] - a.raw[0]) * pg.cssW, dy = (p[1] - a.raw[1]) * pg.cssH;
+    if (dx || dy) a.v = a.vNow; a.vNow = [dx / dt, dy / dt];
+    let to = a.p; if (L.pr) to = ev.pointerType === 'pen' ? C.clamp01(ev.pressure) : C.speedPressure(Math.hypot(dx, dy) / dt, a.thinBy);
+    const p0 = a.p; if (L.pr) a.p += (to - a.p) * (1 - Math.exp(-dt / (ev.pointerType === 'pen' ? 14 : 45)));   /* a sensor's jumps are not the hand's */
+    shade(a, L, ev); a.raw = p; a.rt = t; addInk(pg, a, L, a.model.push(p, t), p0);
+  }
+  function addInk(pg, a, L, pts, p0) {
+    pts.forEach((q, i) => {
+      const last = L.points[L.points.length - 1]; if (Math.hypot((q[0] - last[0]) * pg.cssW, (q[1] - last[1]) * pg.cssH) < 0.6) return;   /* thin redundant samples */
+      L.points.push([bx(pg, q[0]), by(pg, q[1])]); if (L.pr) L.pr.push(p0 + (a.p - p0) * (i + 1) / pts.length);
+    });
   }
   function moveTool(rec, e) {
     const pg = rec.pg, a = pg && pg.active; if (!a || a.id !== e.pointerId) return;
@@ -846,34 +848,68 @@
       }
       const L = pg.live;
       if (!L) continue;
+      if (a.tool === 'highlight' && a.onText !== false && textBand(pg, a, p)) { a.last = p; continue; }
+      if (a.snapped) { dragShape(pg, a, L, p); continue; }
+      if (a.form) { L.points = C.formPoints(a.form, a.start, snapEnd(a.start, p, 'rectangle', pg)); a.box = p; continue; }
       if (C.SHAPES.includes(L.tool)) { L.points = [L.points[0], snapEnd(L.points[0], p, L.tool, pg)]; continue; }
       if (a.straight) { const s2 = C.straighten([L.points[0], p], { horizontal: a.hsnap, k: aspect(pg.n) }); L.points = s2; continue; }
+      if (a.model) { modelMove(pg, a, L, ev, p); continue; }
       const q = a.filter ? a.filter.push(p, ev.timeStamp || now()) : p;
       const last = L.points[L.points.length - 1];
       if (Math.hypot((q[0] - last[0]) * pg.cssW, (q[1] - last[1]) * pg.cssH) < 0.6) continue;   /* thin redundant samples */
       L.points.push(q); if (L.pr) L.pr.push(C.clamp01(ev.pressure)); a.raw = p;
     }
+    if (a.model && a.vNow && pg.live) a.ahead = lookAhead(pg, a, e, a.vNow[0], a.vNow[1]);
     /* hold still (pen / highlighter) -> perfect shape / straight marker line */
     if (pg.live && !a.straight && !a.snapped && (a.tool === 'pen' || a.tool === 'highlight')) {
       if (Math.hypot(e.clientX - a.anchor[0], e.clientY - a.anchor[1]) > 3) { a.anchor = [e.clientX, e.clientY]; clearTimeout(a.holdT); if (rec.len > 24) a.holdT = setTimeout(() => onHold(pg, a), HOLD_MS); }
     }
     paint(pg);
   }
+  /* The highlighter started along a line of the PDF's text (2026-12-23): it marks the words themselves, line by line, instead
+     of a loose band over them. Decided once, after 8px: a stroke that starts downwards or off the text stays freehand. */
+  function textBand(pg, a, p) {
+    const X = M_text(), st = S.styles.highlight; if (!X || !st.textSnap) return a.onText = false;
+    if (!a.onText) {
+      const dx = Math.abs(p[0] - a.start[0]) * pg.cssW, dy = Math.abs(p[1] - a.start[1]) * pg.cssH; if (Math.hypot(dx, dy) < 8) return false;
+      if (dx < dy * 1.2) return a.onText = false;
+    }
+    const b = X.band(pg.n, a.start, p); if (!b) { if (!a.onText) a.onText = false; return !!a.onText; }
+    a.onText = true; pg.live = textHl(pg, a, b); return true;
+  }
+  const M_text = () => api.textsel && api.textsel.band ? api.textsel : null;
+  function textHl(pg, a, b) {
+    const st = S.styles.highlight, xs = b.rects.flatMap(r => [r[0], r[2]]), ys = b.rects.flatMap(r => [r[1], r[3]]);
+    return { id: a.hlId || (a.hlId = C.newId()), v: 2, rev: 1, page: pg.n, tool: 'texthl', color: st.color, width: 3, op: st.op, points: [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], rects: b.rects, quote: b.quote };
+  }
+  /* still held after the snap: a line or an arrow follows the pen, a closed shape grows and shrinks around its middle. The
+     first few px do nothing, so a trembling hand does not spoil the shape. */
+  function dragShape(pg, a, L, p) {
+    const r = a.ref, k = aspect(pg.n); if (!r.on && Math.hypot((p[0] - r.p[0]) * pg.cssW, (p[1] - r.p[1]) * pg.cssH) < 8) return; r.on = true;
+    if (L.tool === 'line' || L.tool === 'arrow') { L.points = [r.pts[0], snapEnd(r.pts[0], p, L.tool, pg)]; return; }
+    const d = q => Math.hypot(q[0] - r.c[0], (q[1] - r.c[1]) * k), f = C.clamp(d(p) / Math.max(0.004, d(r.p)), 0.2, 6);
+    L.points = r.pts.map(q => [bx(pg, r.c[0] + (q[0] - r.c[0]) * f), by(pg, r.c[1] + (q[1] - r.c[1]) * f)]);
+  }
   function onHold(pg, a) {
-    const L = pg.live; if (!L || pg.active !== a) return;
+    const L = pg.live; if (!L || pg.active !== a || a.onText) return;
     const k = aspect(pg.n);
     if (a.tool === 'highlight') {
       /* a highlighter never turns into a circle or a box (holding still used to draw them): it is a band or nothing */
       if (S.styles.highlight.straight) { a.straight = true; a.hsnap = S.styles.highlight.hsnap; L.points = C.straighten(L.points, { horizontal: a.hsnap, k }); paint(pg); emit('snap', 'line'); return; }
     }
     if (a.tool === 'pen' && S.input.shapeSnap && C.recognizeShape) {
-      const r = C.recognizeShape(L.points, k); if (!r) return;
-      a.snapped = r.tool; L.tool = r.tool;
+      const r = C.recognizeShape(a.model && a.raw ? L.points.concat(a.model.tail(a.raw)) : L.points, k); if (!r) return;
+      a.snapped = r.poly ? 'poly' : r.tool; L.tool = r.tool; a.ahead = null;
+      if (r.poly) {
+        L.points = r.points; L.poly = true; L.pen = 'technical'; delete L.pr; delete L.sh; const xs = r.points.map(q => q[0]), ys = r.points.map(q => q[1]);
+        a.ref = { p: a.raw || a.last, pts: r.points, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] }; paint(pg); emit('snap', 'poly'); return;
+      }
       if (r.tool === 'line') L.points = C.straighten(r.points, { horizontal: true, k });
       else L.points = r.points;
-      delete L.pr; delete L.pen; delete L.wr; paint(pg); emit('snap', r.tool);
+      delete L.pr; delete L.pen; delete L.wr; delete L.sh; a.ref = { p: a.raw || a.last, pts: L.points, c: [(L.points[0][0] + L.points[1][0]) / 2, (L.points[0][1] + L.points[1][1]) / 2] }; paint(pg); emit('snap', r.tool);
     }
   }
+  const tidy = x => Math.round(x * 1e5) / 1e5;
   function endTool(rec, how, e) {
     const pg = rec.pg, a = pg && pg.active; if (!a || a.id !== rec.id) return;
     clearTimeout(a.holdT);
@@ -884,27 +920,40 @@
     if (a.tool === 'eraser') {
       if (!cancelled && a.lasso && a.lasso.length >= 3) eraseLasso(pg, a.lasso, a);
       if (a.ops.length) { S.hist.push(a.ops); markDirty(); } else if (S.state === 'editing') setState(S.dirty ? 'pending' : 'saved');
-      invalidate(pg.n);
+      paint(pg);
       if (!cancelled && S.styles.eraser.autoBack && !(rec && rec.eraserTip) && S.lastDrawTool && S.lastDrawTool !== 'eraser') setTool(S.lastDrawTool);
       return;
     }
-    const L = pg.live; pg.live = null; liveReset(pg);
+    let L = pg.live; pg.live = null;
     if (!L) return;
+    if (!cancelled && a.tool === 'highlight' && !a.onText && rec.len < 6 && M_text() && S.styles.highlight.textSnap) {      /* a tap: a saved highlight opens its colours, a word gets marked */
+      const X = M_text(); if (X.openAt(rec.lx, rec.ly)) { paint(pg); setState(S.dirty ? 'pending' : 'saved'); return; }
+      const b = X.band(pg.n, a.start, a.start); if (b) { a.onText = true; L = textHl(pg, a, b); }
+    }
     if (cancelled) { paint(pg); setState(S.dirty ? 'pending' : 'saved'); return; }      /* an accidental / rejected contact leaves nothing */
-    if (a.raw && !C.SHAPES.includes(L.tool) && !a.straight) {                         /* the filter trails slightly: end exactly where the pen lifted */
+    if (a.model && !a.snapped && !a.straight && !a.onText) {
+      endInk(pg, a, L);
+    } else if (a.raw && !a.snapped && !C.SHAPES.includes(L.tool) && !a.straight && !a.onText) {                         /* the filter trails slightly: end exactly where the pen lifted */
       const last = L.points[L.points.length - 1];
       if (Math.hypot((a.raw[0] - last[0]) * pg.cssW, (a.raw[1] - last[1]) * pg.cssH) > 0.3) { L.points.push(a.raw); if (L.pr) L.pr.push(L.pr[L.pr.length - 1]); }
     }
+    const drawn = C.SHAPES.includes(a.tool);
+    if (drawn && (rec.len < 4 || (a.form && !a.box))) { paint(pg); setState(S.dirty ? 'pending' : 'saved'); emit('shape-tap', { pg, p: a.start }); return; }
     if (C.SHAPES.includes(L.tool) && L.points.length < 2) { paint(pg); setState(S.dirty ? 'pending' : 'saved'); return; }
-    if (C.SHAPES.includes(L.tool) || a.straight) {
+    if (C.SHAPES.includes(L.tool) || (a.straight && !a.onText)) {
       const [a0, b0] = [L.points[0], L.points[L.points.length - 1]]; if (Math.hypot((b0[0] - a0[0]) * pg.cssW, (b0[1] - a0[1]) * pg.cssH) < 3) { paint(pg); setState(S.dirty ? 'pending' : 'saved'); return; }
     }
+    tidyInk(L);
     if (!C.validStroke(L)) { paint(pg); setState(S.dirty ? 'pending' : 'saved'); return; }
+    if (L.tool === 'pen' && !L.poly && S.input.scribble) {                      /* scratched out: what is under the scribble goes, and so does the scribble */
+      const ids = C.scribbleHits(L.points, S.items.filter(s => s && s.page === pg.n && (s.tool === 'pen' || s.tool === 'highlight' || C.SHAPES.includes(s.tool)) && C.validStroke(s)), aspect(pg.n));
+      if (ids.length) { paint(pg); api.commit(removeItems(ids)); emit('scribble', ids.length); return; }
+    }
     S.items.push(L); idx(pg.n).insert(L);
     S.hist.push([{ k: 'add', s: L }]);
-    if (isHl(L)) pg.dirty = true;                                   /* highlights repaint as a group (no darker overlaps) */
+    if (isHl(L) || pg.hd || pg.dirty) damage(pg, L);
     else { const ctx = pg.ink.getContext('2d'); ctx.save(); ctx.translate(pg.pw * pg.ext.l, pg.ph * pg.ext.t); drawStroke(ctx, L, pg.pw, pg.ph); ctx.restore(); }
-    paint(pg); markDirty();
+    paint(pg); markDirty(); if (drawn) emit('shape-done', L);
   }
 
   /* ----- erasing: whole strokes, precise split, or lasso area; filtered by target ----- */
@@ -912,7 +961,7 @@
   function canErase(s) {
     if (!s) return false;
     const st = S.styles.eraser || {};
-    if (st.keepShapes && (C.SHAPES.includes(s.tool) || s.tool === 'image' || s.tool === 'text' || s.tool === 'sticky')) return false;
+    if (st.keepShapes && (C.SHAPES.includes(s.tool) || s.poly || s.tool === 'image' || s.tool === 'text' || s.tool === 'sticky')) return false;
     if (st.target === 'highlight') return s.tool === 'highlight' || s.tool === 'texthl';
     if (st.target === 'ink') return s.tool === 'pen';
     return true;
@@ -921,17 +970,27 @@
   function erase(pg, p, dynR) {
     const a = pg.active, r = dynR || eraseSize(), ru = r / Math.min(pg.cssW, pg.cssH) + 0.03, k = aspect(pg.n);
     const hits = idx(pg.n).query(p[0], p[1], ru).filter(s => s.page === pg.n && canErase(s) && S.items.includes(s));
-    let changed = false;
     for (const s of hits) {
       const reach = r + halfInk(s, pg);
+      if (S.styles.eraser.mode === 'precise' && s.tool === 'texthl') {      /* cut the band where the eraser passes; the rest of the words stay marked */
+        const cut = cutBands(s, p, r / pg.cssW, r / pg.cssH); if (!cut) continue;
+        if (cut.length) replaceWithPieces(pg, s, [{ points: s.points, rects: cut }], a); else removeOne(pg, s, a); continue;
+      }
       if (S.styles.eraser.mode === 'precise' && C.splitStroke && (s.tool === 'pen' || s.tool === 'highlight')) {
         const res = C.splitStroke(s, p[0], p[1], reach / pg.cssW, k);
-        if (res === null || res === 'whole') { if (res === 'whole' && C.distToStroke(s, p[0], p[1], pg.cssW, pg.cssH) <= reach) { removeOne(pg, s, a); changed = true; } continue; }
-        replaceWithPieces(pg, s, res, a); changed = true; continue;
+        if (res === null || res === 'whole') { if (res === 'whole' && C.distToStroke(s, p[0], p[1], pg.cssW, pg.cssH) <= reach) removeOne(pg, s, a); continue; }
+        replaceWithPieces(pg, s, res, a); continue;
       }
-      if (C.distToStroke(s, p[0], p[1], pg.cssW, pg.cssH) <= reach) { removeOne(pg, s, a); changed = true; }
+      if (C.distToStroke(s, p[0], p[1], pg.cssW, pg.cssH) <= reach) removeOne(pg, s, a);
     }
-    if (changed) { pg.dirty = true; paint(pg); }
+  }
+  function cutBands(s, p, ru, rv) {
+    const out = []; let hit = false;
+    for (const b of s.rects) {
+      const my = (b[3] - b[1]) * 0.2; if (p[1] + rv < b[1] + my || p[1] - rv > b[3] - my || p[0] + ru <= b[0] || p[0] - ru >= b[2]) { out.push(b); continue; }
+      hit = true; for (const [x0, x1] of [[b[0], p[0] - ru], [p[0] + ru, b[2]]]) if (x1 - x0 > 0.006) out.push([+x0.toFixed(5), b[1], +x1.toFixed(5), b[3]]);
+    }
+    return hit ? out : null;
   }
   function eraseLasso(pg, poly, a) {
     const bb = poly.reduce((acc, q) => [Math.min(acc[0], q[0]), Math.min(acc[1], q[1]), Math.max(acc[2], q[0]), Math.max(acc[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
@@ -941,7 +1000,6 @@
       return b[2] >= bb[0] && b[0] <= bb[2] && b[3] >= bb[1] && b[1] <= bb[3] && C.lassoHit(s, poly, 'touch');
     });
     for (const s of hits) removeOne(pg, s, a);
-    if (hits.length) pg.dirty = true;
   }
   function clearPage(n, onlyTarget) {
     const pageId = n || (api.reader && api.reader.current ? api.reader.current() : 1);
@@ -951,14 +1009,15 @@
     commit(ops);
     return ops.length;
   }
-  function removeOne(pg, s, a) { const i = S.items.indexOf(s); if (i < 0) return; S.items.splice(i, 1); idx(pg.n).remove(s); S.deleted.add(s.id); a.ops.push({ k: 'del', s, i }); }
+  function removeOne(pg, s, a) { const i = S.items.indexOf(s); if (i < 0) return; S.items.splice(i, 1); idx(pg.n).remove(s); S.deleted.add(s.id); damage(pg, s); a.ops.push({ k: 'del', s, i }); }
   /* Each replacement is recorded where it happened (del at i, pieces added at i, i+1, ...), so replaying the gesture
      forward or backward reproduces every intermediate list exactly — even when a piece is split again. */
   function replaceWithPieces(pg, s, pieces, a) {
     const i = S.items.indexOf(s); if (i < 0) return;
-    S.items.splice(i, 1); idx(pg.n).remove(s); S.deleted.add(s.id); a.ops.push({ k: 'del', s, i });
+    S.items.splice(i, 1); idx(pg.n).remove(s); S.deleted.add(s.id); damage(pg, s); a.ops.push({ k: 'del', s, i });
     pieces.forEach((q, j) => {
       const n = Object.assign({}, s, { id: C.newId(), rev: 1, points: q.points }); if (q.pr && q.pr.length === q.points.length) n.pr = q.pr; else delete n.pr;
+      if (q.rects) { n.rects = q.rects; const xs = q.rects.flatMap(b => [b[0], b[2]]), ys = q.rects.flatMap(b => [b[1], b[3]]); n.points = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]; const t = M_text() && M_text().quoteIn(pg.n, q.rects); if (t != null) n.quote = t; }
       if (!C.validStroke(n)) return;
       S.items.splice(i + j, 0, n); idx(pg.n).insert(n); a.ops.push({ k: 'add', s: n, i: i + j });
     });
@@ -966,7 +1025,7 @@
   function hover(e) {
     if (e.pointerType === 'touch') return;
     const ink = e.target && e.target.closest && e.target.closest('canvas.ink'), pg = ink ? inkPages.get(ink) : null;
-    const want = S.tool === 'eraser' && S.styles.eraser.mode !== 'lasso' && pg ? { pg, p: posOf(pg, e), r: eraseSize() } : null;
+    const want = S.tool === 'eraser' && S.styles.eraser.mode !== 'lasso' && pg ? { pg, p: posOf(pg, e), r: eraseSize() } : e.pointerType === 'pen' && !e.buttons && pg && (S.tool === 'pen' || S.tool === 'highlight') ? { pg, p: posOf(pg, e), dot: true } : null;
     if (!want && !G.hover) return;
     const old = G.hover && G.hover.pg; G.hover = want; if (old && old !== (want && want.pg)) paint(old); if (want) paint(want.pg);
   }
@@ -978,6 +1037,11 @@
     ctx.fillStyle = onlyHl ? 'rgba(242,194,48,.14)' : 'rgba(22,140,140,.08)';
     if (S.styles.eraser && S.styles.eraser.mode === 'precise') ctx.setLineDash([3 * k, 2 * k]);
     ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  /* the Pencil hovering above the glass: where the line will start, in its colour and size */
+  function drawDot(ctx, pg, p) {
+    const st = S.styles[groupOf(S.tool)], q = pg.px(p[0], p[1]), r = Math.max(1, C.widthAt(st.width, 0.5, S.tool === 'highlight' ? 'highlight' : 'line') * pg.pw / 1600);
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = st.color; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
   }
   function drawEraserLasso(ctx, pg, pts) {
     const k = pg.ink.width / pg.totW;
@@ -1031,7 +1095,7 @@
       r.role = 'nav'; r.buf = null;
     }
     const [a, b] = recs, m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-    G.nav = { a: a.id, b: b.id, d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), m0: m, last: m, s: 1, mode: 'pan', z0: api.reader ? api.reader.zoom : 1, samples: [[now(), m[0], m[1]]] };
+    G.nav = { t0: now(), gap: Math.abs(a.t0 - b.t0), n: 2, far: 0, a: a.id, b: b.id, d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), m0: m, last: m, s: 1, mode: 'pan', z0: api.reader ? api.reader.zoom : 1, samples: [[now(), m[0], m[1]]] };
     setG('panning');
   }
   function navMove(e) {
@@ -1039,6 +1103,7 @@
     const A = G.ptrs.get(G.nav.a), B = G.ptrs.get(G.nav.b); if (!A || !B) return;
     const n = G.nav, m = [(A.x + B.x) / 2, (A.y + B.y) / 2], d = Math.max(10, Math.hypot(A.x - B.x, A.y - B.y));
     const R = api.reader, zmin = (R && R.minZoom) || 0.4, zmax = (R && R.maxZoom) || 8, s = R ? C.clamp(d / n.d0, zmin / n.z0, zmax / n.z0) : 1;
+    n.far = Math.max(n.far, Math.hypot(e.clientX - r.x0, e.clientY - r.y0));
     if (n.mode === 'pan' && R && Math.abs(s - 1) > 0.06) {         /* the fingers spread / pinch: switch to zoom preview */
       /* Scaling main#pages itself made the whole document wider, so iPad Safari shrank the entire page (toolbars too)
          and the pinch fought itself (2026-10-21, فيديو محمد). Each nearby section is scaled about the fingers instead:
@@ -1054,6 +1119,11 @@
     for (const el of n.secs) el.style.transform = tf;
     if (R.preview) R.preview(n.z0 * n.s);
   }
+  /* two fingers tapped = undo, three = redo: only once every finger has left, quickly and without moving */
+  function tapHistory() {
+    const t = G.tap; G.tap = null; if (!t || now() - t.t0 > 300 || !(t.redo ? S.hist.redoStack : S.hist.undoStack).length) return;
+    t.redo ? redo() : undo(); emit('tap-history', t.redo ? 'redo' : 'undo');
+  }
   function navUp(rec) {
     const n = G.nav; if (!n) return;
     for (const r of G.ptrs.values()) if (r.role === 'nav') r.role = 'ignored';   /* the finger left on the glass never starts ink */
@@ -1065,6 +1135,7 @@
       /* the document point that was under the fingers lands where the fingers are now (no jump) */
       if (R.zoomAt) R.zoomAt(n.z0 * n.s, n.m0[0], n.m0[1], n.last[0], n.last[1]); else R.setZoom(n.z0 * n.s);
     } else { dragEnd(); panEnd({ samples: n.samples }); }
+    if (S.input.tapUndo && n.mode === 'pan' && n.far < 10 && n.gap < 140 && n.n < 4 && now() - G.lastPenUp > 900 && G.penDown == null) G.tap = { redo: n.n === 3, t0: n.t0 };
     emit('nav-end', n.mode);
   }
   document.addEventListener('pointerdown', onDown, { passive: false });
@@ -1078,7 +1149,7 @@
     if (!ops) return;
     const pages = new Set();
     for (const o of ops) { const s = o.s || S.items.find(x => x && x.id === o.id); if (s) pages.add(s.page); }
-    pages.forEach(n => { const ix = new C.SpatialIndex(); S.items.forEach(s => s && s.id && s.page === n && C.validStroke(s) && ix.insert(s)); S.index.set(n, ix); invalidate(n); });
+    pages.forEach(n => { const ix = new C.SpatialIndex(); S.items.forEach(s => s && s.id && s.page === n && C.validStroke(s) && ix.insert(s)); S.index.set(n, ix); const pg = S.pages.get(n), mine = ops.filter(o => o.s && o.s.page === n); if (pg && ops.every(o => o.k === 'add' || o.k === 'del') && mine.length < 60) mine.forEach(o => damage(pg, o.s)); else invalidate(n); });
     S.items.forEach(s => s && s.id && S.deleted.delete(s.id));
     markDirty(); emit('select-refresh');
   }
@@ -1164,10 +1235,12 @@
         }
         const [r, g, b] = hex(s.color), color = rgb(r, g, b), op = s.tool === 'highlight' ? (s.op || 0.3) : 1;
         const draw = (d, width) => page.drawSvgPath(d, { x: 0, y: 0, borderColor: color, borderWidth: width, borderOpacity: op, borderLineCap: LineCapStyle.Round, borderLineJoin: LineJoinStyle.Round });
+        if (s.fill && C.isClosed(s)) { const [fr, fg, fb] = hex(s.fill), sg = C.shapeSegments(s); page.drawSvgPath(path(sg ? sg.map(x => x[0]) : s.points) + ' Z', { x: 0, y: 0, color: rgb(fr, fg, fb), opacity: fillAlpha(s), borderWidth: 0 }); }
         if (s.tool === 'pen' && s.pen) {
           /* the screen's variable width, exported as runs of near-equal width (round caps) so files stay small */
           const wd = C.penWidths(s, dw, dh), o = (C.penStyle(s.pen).alpha || 1) * (s.op || 1);
-          for (const run of widthRuns(s.points, wd)) page.drawSvgPath(path(run.pts), { x: 0, y: 0, borderColor: color, borderWidth: run.w, borderOpacity: o, borderLineCap: LineCapStyle.Round, borderLineJoin: LineJoinStyle.Round });
+          const cv = s.poly ? null : C.inkCurve(s.points.map((q, i) => [q[0] * dw, q[1] * dh, wd[i]]), 0.12);
+          for (const run of cv ? widthRuns(cv.map(q => [q[0] / dw, q[1] / dh]), cv.map(q => q[2])) : [{ pts: s.points, w: (s.width || 3) * dw / 800 }]) page.drawSvgPath(path(run.pts), { x: 0, y: 0, borderColor: color, borderWidth: run.w, borderOpacity: o, borderLineCap: LineCapStyle.Round, borderLineJoin: LineJoinStyle.Round });
           continue;
         }
         if (s.tool === 'arrow') { draw(segPath(arrowSegs(s, dw, dh)), wpt(s, 1)); continue; }
@@ -1236,7 +1309,7 @@
   function banner(text, actions) {
     let el = $('studio-banner');
     if (!el) { el = document.createElement('div'); el.id = 'studio-banner'; el.setAttribute('role', 'alert'); document.body.append(el); }
-    el.replaceChildren(); const sp = document.createElement('span'); sp.textContent = text; el.append(sp);
+    delete el.dataset.hint; el.replaceChildren(); const sp = document.createElement('span'); sp.textContent = text; el.append(sp);
     for (const [label, fn] of actions) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { el.classList.remove('open'); fn(); }; el.append(b); }
     el.classList.add('open');
   }
@@ -1377,8 +1450,8 @@
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; drawHighlights(ctx, list, w, h); ctx.restore();
   }
   const api = {
-    S, C, init, draftKeys, setPageActive, pageOrder, addBlank, removeBlank, moveBlank, detachPage, setSources(n) { S.nSources = n; }, marginReport, setMargins, marginsOf, needExt, saveLayout, registerTool(n, t) { TOOLS[n] = t; }, addItem, removeItems, clearPage, patchItem, reorder, commit, fitTextHeight, rebuildIndexPage, setState, banner,
-    page: n => S.pages.get(n), bakeHighlights, ready, attachPage, setTool, undo, redo, flush, mergeAndSave, recoverDraft, exportPdf, on, emit, markDirty, rebuildAll, invalidate, paint, idx, rebuildIndex, drawStroke, drawTextBox, aspect, downloadJson,
+    S, C, init, draftKeys, setPageActive, pageOrder, addBlank, removeBlank, moveBlank, detachPage, setSources(n) { S.nSources = n; }, marginReport, setMargins, marginsOf, needExt, saveLayout, registerTool(n, t) { TOOLS[n] = t; }, addItem, removeItems, clearPage, patchItem, reorder, commit, fitTextHeight, textWidth, textShift, textFont: fontOf, rebuildIndexPage, setState, banner,
+    page: n => S.pages.get(n), bakeHighlights, ready, attachPage, setTool, snapEnd, startInk, modelMove, endInk, tidyInk, undo, redo, flush, mergeAndSave, recoverDraft, exportPdf, on, emit, markDirty, rebuildAll, invalidate, paint, idx, rebuildIndex, drawStroke, drawTextBox, aspect, downloadJson,
     style: tool => S.styles[GROUPS[tool] || tool] || null, setStyle, input: () => S.input, setInput, penMode, markPen,
     gesture: { get state() { return G.state; }, get pointers() { return [...G.ptrs.values()].map(r => ({ id: r.id, type: r.type, role: r.role })); }, get penSeen() { return penSeenAt; }, get native() { return G.native; }, forgetPen() { penSeenAt = 0; syncNative(); wr(PEN_SEEN_KEY, 0); emit('input', S.input); } },
     syncNative, touchHold: false,
