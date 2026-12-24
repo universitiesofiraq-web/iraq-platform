@@ -32,8 +32,11 @@ import { handleProblemReports } from "../_lib/problem_reports.js";
 import { handleProfile } from "../_lib/profile.js";
 import { handleMsg } from "../_lib/msg.js";
 import { handleAssistant } from "../_lib/assistant.js";
+import { handleConvertConfig } from "../_lib/convert_config.js";
 
 export async function onRequest({ request, env, waitUntil = (p) => p }) {
+  const convertRes = await handleConvertConfig(request, env); // تحويل Office: مطفأ حتى يُضبط DRIVE_CONVERT=1
+  if (convertRes) return convertRes;
   const authRes = await handleAuth(request, env, { ip: request.headers.get("CF-Connecting-IP") || "", waitUntil });
   if (authRes) return authRes;
   const qbRes = await handleQb(request, env, { currentUser }); // بنك الأسئلة: خامل ما لم يكن QB_ENABLED=1

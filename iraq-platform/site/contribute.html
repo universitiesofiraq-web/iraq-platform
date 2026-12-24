@@ -7,7 +7,7 @@
   <title>رفع ملف | دفعتنا</title>
   <link rel="icon" type="image/png" href="assets/favicon-48.png">
   <meta name="theme-color" content="#0A1C4E">
-  <link rel="stylesheet" href="css/iq.css?v=ds1"><link rel="stylesheet" href="css/dfa.css?v=8">
+  <link rel="stylesheet" href="css/iq.css?v=ds1"><link rel="stylesheet" href="css/dfa.css?v=8"><link rel="stylesheet" href="css/convert.css?v=1">
 </head>
 <body>
   <header class="iq-top">
@@ -55,8 +55,10 @@
 
       <section class="up-card">
         <h2><b>3</b> الملف</h2>
-        <input id="f" type="file" accept="application/pdf,.pdf" hidden>
-        <button class="up-drop" id="pickFile" type="button"><span class="up-ico">📄</span><strong id="fileName">اضغط لاختيار ملف PDF</strong><small>حتى 20 ميغا</small></button>
+        <input id="f" type="file" accept="application/pdf,.pdf,image/*,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.odp,.odt,.ods,.rtf,.txt" multiple hidden>
+        <button class="up-drop" id="pickFile" type="button"><span class="up-ico">📄</span><strong id="fileName">اضغط لاختيار الملف</strong><small>PDF أو صور أو PowerPoint أو Word — يصير PDF ويُفحص قبل الرفع (حتى 20 ميغا)</small></button>
+        <p class="ct-note" id="prep" role="status" hidden></p>
+        <div class="cv-tools"><button class="btn btn-primary" id="conv" type="button" hidden>حوّل إلى PDF</button><button class="btn" id="prev" type="button" hidden>معاينة الصفحات</button></div>
         <details class="up-more"><summary>أو ضع رابطاً بدل الملف</summary>
           <input id="lk" type="url" placeholder="https://" dir="ltr" aria-label="رابط">
         </details>
@@ -68,6 +70,7 @@
     </div>
   </main>
   <script src="js/api-client.js"></script>
+  <script src="js/convert.js?v=1"></script>
   <script>
   (function () {
     var $ = function (i) { return document.getElementById(i); };
@@ -95,7 +98,44 @@
     });
     seg("termSeg", function (v) { TERM = Number(v); });
     $("pickFile").onclick = function () { $("f").click(); };
-    $("f").onchange = function () { var f = $("f").files[0]; $("fileName").textContent = f ? f.name : "اضغط لاختيار ملف PDF"; };
+    /* كل ملف يُجهَّز ويُفحص قبل الرفع (js/convert.js): لا يُرفع إلا ما نجح فحصه، وناتج Office بعد مراجعة صفحاته */
+    var prep = null, CV = typeof MSConvert === "undefined" ? null : MSConvert, PICK = "اضغط لاختيار الملف";
+    function show() {
+      var p = prep, el = $("prep");
+      el.hidden = !p; el.textContent = p ? p.note : "";
+      $("conv").hidden = !(p && p.office && p.drive && !p.result); $("conv").disabled = !!(p && p.busy);
+      $("prev").hidden = !(p && p.result); $("prev").textContent = p && p.ready ? "معاينة الصفحات" : "راجع الصفحات";
+    }
+    function accept(p, r) {
+      p.result = r; p.file = r.file; p.ready = !r.review;
+      p.note = "سليم: " + r.pages + " صفحة" + (r.file !== p.source ? " · حُوّل إلى PDF" : "") + (r.warnings.length ? " · " + r.warnings.join(" · ") : "") + (r.review ? " · راجع الصفحات قبل الرفع" : "");
+    }
+    function step(p) { return function (i, n) { if (p !== prep) return; p.note = "فحص الصفحة " + i + " من " + n; show(); }; }
+    function choose(files) {
+      prep = null; $("fileName").textContent = files.length ? files[0].name : PICK; show();
+      if (!files.length) return;
+      var images = files.filter(function (f) { return CV.kind(f) === "image"; });
+      if (files.length > 1 && images.length !== files.length) return msg("اختر ملفاً واحداً، أو عدة صور معاً لتصير ملفاً واحداً.");
+      if (files.length > 1) $("fileName").textContent = files.length + " صور";
+      var p = prep = { source: files[0], note: "جارٍ التجهيز والفحص…", ready: false }; msg(""); show();
+      var kind = CV.kind(p.source), work;
+      if (kind === "office") work = CV.officeReady().then(function (id) {
+        p.office = true; p.drive = !!id;
+        p.note = id ? "اضغط «حوّل إلى PDF» ووافق على Google. يُرفع الملف مؤقتاً إلى Google Drive الخاص بك ثم يُحذف." : CV.officeHelp();
+      });
+      else work = (files.length > 1 ? CV.fromImages(files, step(p)) : CV.prepare(p.source, step(p))).then(function (r) { accept(p, r); });
+      work.catch(function (e) { p.note = e.text || "تعذّر تجهيز الملف."; }).then(function () { if (p === prep) show(); });
+    }
+    $("f").onchange = function () { choose([].slice.call($("f").files)); };
+    $("conv").onclick = function () {
+      var p = prep; if (!p || p.busy) return;
+      p.busy = true; p.note = "جارٍ التحويل عبر Google…"; show();
+      CV.viaDrive(p.source, step(p)).then(function (r) { accept(p, r); }).catch(function (e) { p.note = e.text || "تعذّر التحويل."; }).then(function () { p.busy = false; if (p === prep) show(); });
+    };
+    $("prev").onclick = function () {
+      var p = prep; if (!p || !p.result) return;
+      CV.preview(p.result, !p.ready).then(function (ok) { if (ok) { p.ready = true; p.note = "روجعت: " + p.result.pages + " صفحة"; } if (p === prep) show(); });
+    };
     $("addToggle").onclick = function () { $("addBox").hidden = !$("addBox").hidden; };
 
     function fill(sel, items, placeholder, preferred) {
@@ -192,14 +232,15 @@
       if (type === "lecture" && num < 1) return msg("اكتب رقم المحاضرة.");
       if (type === "lecture" && !title) return msg("اكتب عنوان المحاضرة.");
       if (!label) return msg("اكتب اسم الملف.");
-      var cid = "s" + sid, file = $("f").files[0], url = $("lk").value.trim();
-      if (!url && (!file || file.size > MAX)) return msg(file ? ERR.too_big : "اختر ملف PDF أو ضع رابطاً.");
+      var cid = "s" + sid, file = prep && prep.ready ? prep.file : null, url = $("lk").value.trim();
+      if (!url && !file) return msg(prep ? "انتظر حتى يكتمل فحص الملف ومراجعته." : "اختر ملفاً أو ضع رابطاً.");
+      if (!url && file.size > MAX) return msg(ERR.too_big);
       $("go").disabled = true; msg("");
       var done = function (d) {
         note(); $("bar").hidden = true;
         if (d.ok) {
           msg(d.status === "pending" ? "تم الرفع، وسيظهر بعد موافقة الممثل." : "تم الرفع بنجاح ✓", true);
-          $("f").value = ""; $("lk").value = ""; $("fileName").textContent = "اضغط لاختيار ملف PDF"; $("ti").value = "";
+          $("f").value = ""; $("lk").value = ""; choose([]); $("ti").value = "";
           if (type === "lecture") $("n").value = num + 1; /* المحاضرة التالية */
         } else if (d.error === "forbidden" || d.error === "unauthorized") IQApi.showError($("msg"), { code: d.error }, loadOptions);
         else msg(er(d));

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for w in (320, 360, 390, 430):
         c = b.new_context(service_workers="block", viewport={"width": w, "height": 800}, locale="ar")
-        c.add_init_script("localStorage.setItem('ms.last', JSON.stringify('anat')); localStorage.setItem('ms.read', JSON.stringify({anat:[1,2]}))")
+        c.add_init_script("localStorage.setItem('ms.last', JSON.stringify('anat')); localStorage.setItem('ms.read', JSON.stringify({anat:[1,2]})); localStorage.setItem('ms.tour', '1')")  # الجولة شوهدت سابقاً (تُفحص في tour.py)
         pg = c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.route("**/*", lambda r: route(r) if ("/api/" in r.request.url or r.request.url.endswith("uploads.js")) else r.continue_())
         pg.goto("http://127.0.0.1:8793/platform.html?dept=4046&stage=1"); pg.wait_for_selector(".mv-nav")

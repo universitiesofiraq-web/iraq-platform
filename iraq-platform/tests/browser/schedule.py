@@ -22,7 +22,7 @@ try:
     def page(u=0, w=390, lang="ar", theme="light", dept=True):
         c = b.new_context(viewport={"width": w, "height": 844}, service_workers="block", locale="ar")
         if u: c.add_cookies([{"name": "ms_session", "value": ck(u), "url": B}])
-        c.add_init_script("if(!localStorage.getItem('ms.lang')){localStorage.setItem('ms.lang','\"%s\"');localStorage.setItem('ms.theme','\"%s\"');%s}" % (lang, theme, "localStorage.setItem('iq.dept','{\"id\":1}');localStorage.setItem('iq.stage','{\"dept\":1,\"stage\":1}')" if dept else ""))
+        c.add_init_script("if(!localStorage.getItem('ms.lang')){localStorage.setItem('ms.lang','\"%s\"');localStorage.setItem('ms.theme','\"%s\"');localStorage.setItem('ms.tour','1');%s}" % (lang, theme, "localStorage.setItem('iq.dept','{\"id\":1}');localStorage.setItem('iq.stage','{\"dept\":1,\"stage\":1}')" if dept else ""))
         g = c.new_page(); g.on("pageerror", lambda e: errs.append(g.url + " " + str(e)[:200])); g.on("dialog", lambda d: d.accept())
         def route(r):
             url = r.request.url

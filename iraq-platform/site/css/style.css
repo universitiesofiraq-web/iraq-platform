@@ -130,6 +130,7 @@
 
 /* الوضع الليلي: يُفعَّل فقط عند اختيار المستخدم (زر القمر) */
 :root[data-theme="dark"] {
+  color-scheme: dark; /* أشرطة التمرير وقوائم المتصفح داكنة أيضاً (كانت بيضاء على ويندوز) */
   --color-primary: #1d3c5c;
   --color-primary-strong: #25496f;
   --color-secondary: #3db8b3;
@@ -391,6 +392,7 @@ html[dir="rtl"].nav-min .sb-collapse .ico { transform: none; }
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
   padding: var(--space-3) var(--space-3) var(--space-4);
 }
 .sb-foot { margin-top: var(--space-3); }

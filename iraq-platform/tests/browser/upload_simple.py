@@ -1,10 +1,11 @@
 """فحص صفحة الرفع المبسّطة لممثل مرحلة واحدة (API وهمي). تشغيل: python3 -I tests/browser/upload_simple.py"""
-import json, os, threading, http.server, functools
+import json, os, threading, http.server, functools, subprocess
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "site")
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); H.log_message = lambda *a, **k: None
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8794), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 subjects, posted = [], []
+PDF = subprocess.run(["node", "--input-type=module", "-e", "import {inkPdf} from '%s/../helpers/pdf.mjs';process.stdout.write(Buffer.from(inkPdf()))" % os.path.dirname(os.path.abspath(__file__))], capture_output=True, check=True).stdout
 def route(r):
     u = r.request.url
     def j(o, c=200): r.fulfill(status=c, content_type="application/json", body=json.dumps(o))
@@ -32,6 +33,10 @@ with sync_playwright() as p:
     ck("subject added with stage_id and term 2", posted and posted[0].get("stage_id") == 11 and posted[0]["term"] == 2 and "stage" not in posted[0])
     ck("only 2 courses offered", pg.locator("#termSeg button").count() == 2)
     pg.fill("#ti", "مقدمة"); pg.set_input_files("#f", {"name": "a.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 x"})
+    pg.wait_for_function("/تالف/.test(document.getElementById('prep').textContent)")
+    pg.click("#go"); ck("damaged PDF is not sent", not [x for x in posted if isinstance(x, str)])
+    pg.set_input_files("#f", {"name": "a.pdf", "mimeType": "application/pdf", "buffer": PDF})
+    pg.wait_for_function("/سليم/.test(document.getElementById('prep').textContent)")
     pg.click("#go"); pg.wait_for_selector(".ct-msg.ok")
     ck("upload ok + next lecture number", pg.input_value("#n") == "2")
     ck("no page errors", not errs)

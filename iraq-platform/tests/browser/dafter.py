@@ -35,6 +35,7 @@ try:
 
         g = device(390, 844, touch=True); g.on("dialog", lambda x: x.accept())
         home(g); ck("guest: the shelf shows my stage's subjects as books", g.locator(".is-course").count() == 3 and g.locator(".daf-term").all_inner_texts() == ["الكورس الأول", "الكورس الثاني"])
+        ck("books stand apart (no shared ledge) with the count inside the cover", g.locator(".daf-ledge").count() == 0 and g.locator(".is-course .daf-cv .daf-label").count() == 3)
         g.click("#dfAdd"); ck("guest is asked to sign in before uploading", g.locator('#dfMenu a[href*="login"]').count() == 1 and g.locator('#dfMenu button:has-text("PDF")').count() == 0); shot(g, "guest-390"); g.keyboard.press("Escape")
         ck("390: no horizontal overflow", flat(g)); ck("390: controls are at least 44px", g.evaluate("[...document.querySelectorAll('.daf-acts button')].every(b => b.getBoundingClientRect().height >= 44)"), g.evaluate("[...document.querySelectorAll('.daf-acts button')].map(b => b.getBoundingClientRect().height)"))
         ck("one guide button", g.locator("main [data-open-guide]").count() == 1); g.click("#dfGuide"); g.wait_for_url("**/assistant.html"); ck("it opens the one assistant page", g.locator(".ai-input").count() == 1); g.go_back(); g.wait_for_selector("#dfAdd")
@@ -56,6 +57,8 @@ try:
         home(d); tab(d, "ملفاتي"); d.click(".is-file .daf-dots"); shot(d, "menu-1280-dark"); d.click('#dfMenu button:has-text("إعادة التسمية")'); d.fill("#dfName", "ملخص جديد"); d.click("#dfForm .btn-primary"); d.wait_for_timeout(600); ck("rename", files(d) == ["ملخص جديد"], files(d))
         d.click(".is-file .daf-dots"); d.click('#dfMenu button:has-text("نقل إلى مادة")'); d.wait_for_selector("#dfMenu:not([hidden])"); d.click('#dfMenu button:has-text("تحليل المنشآت")'); d.wait_for_timeout(700)
         login(g, ALI); home(g, "#s=s5"); ck("subject: each lecture with its own files", g.locator(".daf-lec").count() == 2 and g.locator(".daf-lec").first.locator(".daf-doc > b").all_inner_texts() == ["Slides", "Notes"], g.locator(".daf-doc > b").all_inner_texts()); shot(g, "subject-390"); ck("subject: no overflow", flat(g))
+        ck("subject: a single-file lecture is one row, the others are cards", g.locator(".daf-lec.is-row .daf-row").count() == 1 and g.locator(".daf-lec:not(.is-row) .daf-pages").count() == 1)
+        ck("subject: the back link is a labelled button", g.locator("a.daf-back").inner_text().strip() == "دفتري" and g.evaluate("parseFloat(getComputedStyle(document.querySelector('.daf-back')).borderTopWidth) >= 1"))
         g.click(".daf-check >> nth=0"); ck("subject: mark as read", g.locator(".daf-check[aria-pressed=true]").count() == 1 and "قرأت 1 من 2" in g.inner_text("#dfSub"), g.inner_text("#dfSub"))
         tab(g, "ملفاتي"); ck("subject: my file moved here from the other device", files(g) == ["ملخص جديد"], files(g))
         g.click("#dfAdd"); g.click('#dfMenu button:has-text("دفتر")'); g.fill("#dfName", "ملاحظات المادة"); g.click("#dfForm .btn-primary"); opened(g); draw(g, "N1", 100001); nurl = g.url
