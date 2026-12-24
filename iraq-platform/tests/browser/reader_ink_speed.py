@@ -1,6 +1,6 @@
 """سلاسة القلم في «اكتب وظلّل» — python3 -I tests/browser/reader_ink_speed.py
-1) الرسم الحي التدريجي (liveInc) يطابق رسم drawStroke الكامل بكسلاً بكسل (فروق حواف التنعيم فقط).
-2) الملء على دفعات (fillPolys) يطابق الملء القديم بمسار واحد، للحبر المعتم والشفاف والرصاص.
+1) الرسم الحي الجزئي (drawLive: يعيد رسم ما تغيّر فقط) يطابق إعادة رسم الخط كاملاً (فروق حواف التنعيم فقط).
+2) رسم خط طويل محفوظ سريع، والمسار المحفوظ يُعاد استعماله، والحبر الشفاف لا يغمق حيث يتقاطع مع نفسه.
    «يطابق» = أقل من 1% من بكسلات الحبر تختلف في حافة التنعيم، ومتوسط الفرق أقل من 2/255.
 3) زمن الإطار لا يكبر مع طول الخط: خط من ~1500 نقطة يبقى قريباً من 60 إطاراً/ثانية."""
 import json, os, sys, threading, http.server, functools
@@ -28,26 +28,23 @@ DRAW = """async ({pen, op, n, up})=>{
   const sorted=gaps.slice(20).sort((a,b)=>a-b);
   const out={median: sorted[Math.floor(sorted.length/2)], p90: sorted[Math.floor(sorted.length*.9)]};
   if (up) { document.dispatchEvent(ev('pointerup',x,y,0)); return out; }
-  const pg=MedixaStudio.page(1), L=pg.live, v=pg.lv, W=pg.over.width, H=pg.over.height;
-  out.incremental = !!(v && v.L===L && !v.wrap.hidden);
-  const gop=+(v?v.wrap.style.opacity:1);
-  const grp=document.createElement('canvas'); grp.width=W; grp.height=H; const g=grp.getContext('2d'); if(v){g.drawImage(v.pre,0,0); g.drawImage(v.tail,0,0);}
-  const a=document.createElement('canvas'); a.width=W; a.height=H; const ax=a.getContext('2d'); ax.globalAlpha=gop; ax.drawImage(grp,0,0);
-  const b=document.createElement('canvas'); b.width=W; b.height=H; const bx=b.getContext('2d'); bx.translate(pg.pw*pg.ext.l, pg.ph*pg.ext.t); MedixaStudio.drawStroke(bx, L, pg.pw, pg.ph);
-  const A=ax.getImageData(0,0,W,H).data, B=bx.getImageData(0,0,W,H).data; let cnt=0, big=0, max=0, sum=0;
+  const pg=MedixaStudio.page(1), W=pg.over.width, H=pg.over.height;
+  out.incremental = !!(pg.shown && pg.shown.tri.length);
+  const grab=()=>pg.over.getContext('2d').getImageData(0,0,W,H).data;
+  const A=grab(); pg.shown=null; MedixaStudio.invalidate(1); await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res))); const B=grab();
+  let cnt=0, big=0, max=0, sum=0;
   for(let i=3;i<A.length;i+=4){ if(A[i]>20||B[i]>20){ cnt++; sum+=Math.abs(A[i]-B[i]); } const d=Math.abs(A[i]-B[i]); if(d>max)max=d; if(d>40) big++; }
-  out.ink=cnt; out.mean=+(sum/Math.max(1,cnt)).toFixed(2); out.bigDiff=big; out.maxDiff=max; out.points=L.points.length;
+  out.ink=cnt; out.mean=+(sum/Math.max(1,cnt)).toFixed(2); out.bigDiff=big; out.maxDiff=max; out.points=pg.live.points.length;
   document.dispatchEvent(ev('pointerup',x,y,0));
   return out;
 }"""
-FILL = """({pen, op})=>{
-  const it=MedixaStudio.getItems().filter(s=>s.tool==='pen').at(-1); const s=Object.assign({}, it, {pen, op});
-  const mk=()=>{const c=document.createElement('canvas'); c.width=1200; c.height=1700; return c};
-  const draw=(K)=>{ MedixaStudio.S.fillChunk=K; const c=mk(), x=c.getContext('2d'); x.translate(5,7); const t0=performance.now(); MedixaStudio.drawStroke(x, s, 1150, 1650); return [c, performance.now()-t0]; };
-  const [o, tOld]=draw(1e9), [nw, tNew]=draw(0); MedixaStudio.S.fillChunk=0;
-  const A=o.getContext('2d').getImageData(0,0,1200,1700).data, B=nw.getContext('2d').getImageData(0,0,1200,1700).data; let ink=0, big=0, max=0, sum=0;
-  for(let i=3;i<A.length;i+=4){ if(A[i]>20||B[i]>20){ ink++; sum+=Math.abs(A[i]-B[i]); } const d=Math.abs(A[i]-B[i]); if(d>max)max=d; if(d>40) big++; }
-  return {points:s.points.length, ink, big, max, mean:+(sum/Math.max(1,ink)).toFixed(2), tOld:Math.round(tOld), tNew:Math.round(tNew)};
+COMMITTED = """({pen, op})=>{
+  const it=MedixaStudio.getItems().filter(s=>s.tool==='pen').at(-1); const s=Object.assign({}, it, {pen, op, points: it.points.map(q=>q.slice())});
+  const c=document.createElement('canvas'); c.width=1200; c.height=1700; const x=c.getContext('2d');
+  const draw=()=>{ x.clearRect(0,0,1200,1700); const t0=performance.now(); MedixaStudio.drawStroke(x, s, 1150, 1650); x.getImageData(0,0,1,1); return performance.now()-t0; };
+  const cold=draw(), again=draw();
+  const A=x.getImageData(0,0,1200,1700).data; let ink=0, top=0; for(let i=3;i<A.length;i+=4){ if(A[i]>20) ink++; if(A[i]>top) top=A[i]; }
+  return {points:s.points.length, ink, top, cold:Math.round(cold), again:Math.round(again)};
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -62,11 +59,13 @@ with sync_playwright() as p:
         ck("live %s op=%s drawn incrementally" % (pen, op), r["incremental"], r["points"])
         ck("live %s op=%s matches full drawing" % (pen, op), r["ink"] > 2000 and r["bigDiff"] <= r["ink"] * 0.01 and r["mean"] < 2, {k: r[k] for k in ("ink", "bigDiff", "maxDiff")})
     r = pg.evaluate(DRAW, {"pen": "pencil", "op": 1, "n": 40, "up": False})
-    ck("live pencil keeps the full redraw (grain texture)", not r["incremental"])
+    ck("live pencil (grain) partial redraw matches full redraw", r["incremental"] and r["ink"] > 500 and r["bigDiff"] <= r["ink"] * 0.01 and r["mean"] < 2, {k: r[k] for k in ("ink", "bigDiff", "maxDiff")})
     pg.evaluate(DRAW, {"pen": "ballpoint", "op": 1, "n": 400, "up": True})
     for pen, op in (("ballpoint", 1), ("pencil", 1), ("brush", 0.6)):
-        r = pg.evaluate(FILL, {"pen": pen, "op": op})
-        ck("committed %s op=%s: chunked fill = single fill" % (pen, op), r["ink"] > 2000 and r["big"] <= r["ink"] * 0.01 and r["mean"] < 2, r)
+        r = pg.evaluate(COMMITTED, {"pen": pen, "op": op})
+        ck("committed %s op=%s: a long stroke draws quickly" % (pen, op), r["ink"] > 2000 and r["cold"] < 250 and r["again"] < 150, r)
+    r = pg.evaluate(COMMITTED, {"pen": "ballpoint", "op": 0.5})
+    ck("translucent ink never darkens where the stroke overlaps itself", r["top"] <= 132, r)
     r = pg.evaluate(DRAW, {"pen": "ballpoint", "op": 1, "n": 380, "up": True})
     ck("frame time stays flat on a ~1500-point stroke", r["median"] < 25 and r["p90"] < 40, r)
     ck("no page errors", not errs, errs[:2])

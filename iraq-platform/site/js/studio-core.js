@@ -51,6 +51,9 @@
     if (s.pen != null && !PENS.includes(s.pen)) return false;
     if (s.op != null && !inR(s.op, 0.02, 1)) return false;
     if (s.wr != null && !(Array.isArray(s.wr) && s.wr.length === 2 && inR(s.wr[0], 0.1, 4) && inR(s.wr[1], s.wr[0], 4))) return false;
+    if (s.sh != null && !inR(s.sh, 0, 1)) return false;
+    if (s.poly != null && !isBool(s.poly)) return false;
+    if (s.fa != null && !inR(s.fa, 0.02, 1)) return false;
     if (s.rot != null && !inR(s.rot, -50, 50)) return false;
     if (s.k != null && !inR(s.k, 0.05, 20)) return false;
     if (s.bold != null && !isBool(s.bold)) return false;
@@ -254,6 +257,26 @@
     const p = isNum(pressure) ? clamp01(pressure) : 0.5;   /* pressure 0 is valid and gives the thinnest line */
     return base * (0.35 + 1.3 * p);
   }
+  /* «اشطب لتمسح»: a dense back-and-forth over existing ink. At least 4 turns along its long axis, each spanning a good part of
+     it, and only strokes that lie mostly under it are returned (their ids). k = page height / width. */
+  function scribbleHits(pts, items, k) {
+    if (!Array.isArray(pts) || pts.length < 12) return [];
+    const P = pts.map(p => [p[0], p[1] * k]), n = P.length, mx = P.reduce((s, p) => s + p[0], 0) / n, my = P.reduce((s, p) => s + p[1], 0) / n;
+    let xx = 0, yy = 0, xy = 0; for (const p of P) { const x = p[0] - mx, y = p[1] - my; xx += x * x; yy += y * y; xy += x * y; }
+    const an = Math.atan2(2 * xy, xx - yy) / 2, c = Math.cos(an), s = Math.sin(an), t = P.map(p => (p[0] - mx) * c + (p[1] - my) * s);
+    const ext = Math.max(...t) - Math.min(...t); if (ext < 0.015) return [];
+    let turns = 0, from = t[0], far = t[0], dir = 0;
+    for (const v of t) {
+      if (!dir) { if (Math.abs(v - from) > ext * 0.3) { dir = Math.sign(v - from); far = v; } continue; }
+      if ((v - far) * dir > 0) far = v; else if ((far - v) * dir > ext * 0.4) { turns++; dir = -dir; far = v; }
+    }
+    if (turns < 4) return [];
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), m = 0.004, x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m / k, y1 = Math.max(...ys) + m / k;
+    return items.filter(it => {
+      const q = it.tool === 'pen' || it.tool === 'highlight' ? it.points : (b => [[b[0], b[1]], [b[2], b[3]], [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]])(bounds(it));
+      return q.filter(p => p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1).length >= q.length * 0.65;
+    }).map(it => it.id);
+  }
   /* Mouse / touch without real pressure get a documented constant 0.5. */
   const MOUSE_PRESSURE = 0.5;
 
@@ -311,6 +334,7 @@
       for (let i = n - 1, c = 0; i >= 0; i--) { if (i < n - 1) c += seg[i]; fe[i] = f0 + (1 - f0) * ease(clamp01(Math.max((n - 1 - i) / nT, dT > 0 ? c / dT : 1))); }
       for (let i = 0; i < n; i++) out[i] *= Math.min(fs[i], fe[i]);
     }
+    if (s.sh > 0 && s.pen === 'pencil') for (let i = 0; i < n; i++) out[i] *= 1 + 5 * clamp01(s.sh);   /* the side of the lead */
     return out;
   }
   /* Rendering-only Chaikin smoothing (stored points never change). Works on any point dimension, so [x,y,w]
@@ -393,6 +417,101 @@
     finish(raw) { this.reset(); return [raw[0], raw[1]]; }
   }
 
+  /* ---------- ink modeler (2026-12-23) ----------
+     The pen tip is a weight pulled by a damped spring towards the hand, stepped at 180 Hz, after a short moving average that
+     only acts at slow speed (an unsteady hand). Method: the position model published by google/ink-stroke-modeler (Apache 2.0,
+     README); this is our own implementation. push() returns the settled points; tail() what is missing up to the pen, for the
+     screen only; finish() ends the line exactly where the pen lifted. strength 0 = the raw points. */
+  class InkModeler {
+    constructor(strength = 0.45, k = 1, px = 1000) {                /* px = page width on the screen: 'slow' means slow for the hand, at any zoom */
+      this.strength = clamp01(isNum(strength) ? strength : 0); this.k = kOf(k); this.px = px > 0 ? px : 1000;
+      const c = 0.3 + 1.2 * this.strength;                         /* time scale: 1 = the published constants */
+      this.w2 = 2945 / (c * c); this.drag = 72 / c; this.win = 0.04 * Math.min(1.5, c); this.h = 1 / 180;
+      this.has = false; this.q = [];
+    }
+    /* slow hand: average of the last moments; normal writing speed: the hand itself. Speed in px/s. */
+    calm(x, y, t) {
+      const q = this.q; q.push([x, y, t]); while (q.length > 2 && t - q[0][2] > this.win) q.shift();
+      let len = 0, sx = 0, sy = 0; for (let i = 0; i < q.length; i++) { sx += q[i][0]; sy += q[i][1]; if (i) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); }
+      const v = len * this.px / Math.max(0.004, t - q[0][2]), l = clamp01((v - 40) / 80);
+      return [sx / q.length + (x - sx / q.length) * l, sy / q.length + (y - sy / q.length) * l];
+    }
+    step(ax, ay, h) {
+      this.vx += h * (this.w2 * (ax - this.x) - this.drag * this.vx); this.vy += h * (this.w2 * (ay - this.y) - this.drag * this.vy);
+      this.x += h * this.vx; this.y += h * this.vy; return [this.x, this.y / this.k];
+    }
+    push(p, tMs) {
+      const x = p[0], y = p[1] * this.k;
+      if (!this.has) { this.has = true; this.x = this.ax = x; this.y = this.ay = y; this.vx = this.vy = 0; this.t = isNum(tMs) ? tMs / 1000 : 0; this.q = [[x, y, this.t]]; return [[p[0], p[1]]]; }
+      let t = isNum(tMs) ? tMs / 1000 : this.t + 1 / 120; if (!(t > this.t)) t = this.t + 0.002;   /* coalesced events can share a timestamp */
+      let dt = t - this.t; this.t = t;
+      if (this.strength === 0) { this.x = x; this.y = y; return [[p[0], p[1]]]; }
+      const out = [];
+      if (dt > 0.05) { for (let r = Math.min(dt - 0.016, 0.2); r > 0; r -= this.h) out.push(this.step(this.ax, this.ay, this.h)); dt = 0.016; }   /* the hand rested, then moved */
+      const [cx, cy] = this.calm(x, y, t), n = Math.max(1, Math.ceil(dt / this.h - 1e-6)), h = dt / n;
+      for (let i = 1; i <= n; i++) out.push(this.step(this.ax + (cx - this.ax) * i / n, this.ay + (cy - this.ay) * i / n, h));
+      this.ax = cx; this.ay = cy; return out;
+    }
+    finish(raw) {
+      const wx = raw[0], wy = raw[1] * this.k, out = []; if (!this.has || this.strength === 0) return [[raw[0], raw[1]]];
+      let h = this.h; const near = 0.3 / this.px;
+      for (let i = 0; i < 24 && Math.hypot(wx - this.x, wy - this.y) > near; i++) {
+        const s = [this.x, this.y, this.vx, this.vy], q = this.step(wx, wy, h), dx = this.x - s[0], dy = this.y - s[1], l2 = dx * dx + dy * dy;
+        if (l2 < 1e-10) break;
+        if (((wx - s[0]) * dx + (wy - s[1]) * dy) / l2 < 1) { [this.x, this.y, this.vx, this.vy] = s; h /= 2; continue; }   /* passed the end: a shorter step */
+        out.push(q);
+      }
+      out.push([raw[0], raw[1]]); return out;
+    }
+    tail(raw) { const m = Object.create(InkModeler.prototype); Object.assign(m, this); return m.finish(raw); }
+  }
+
+  /* Hand speed (screen px per ms) as pressure, for a mouse or a finger: quick = light, slow = full. gain by pen type. */
+  function speedPressure(v, thinBy) { return clamp01(0.5 + (0.75 - 0.5 * clamp01(v / 1.1) - 0.5) * Math.min(1, thinBy / 0.35)); }
+  /* How far the Pencil lies on its side: 0 = writing, 1 = shading with the side of the lead. */
+  function tiltShade(e) {
+    let alt = e && isNum(e.altitudeAngle) ? e.altitudeAngle : null;
+    if (e && !(alt != null && alt > 0) && (e.tiltX || e.tiltY)) { const tx = Math.tan((e.tiltX || 0) * Math.PI / 180), ty = Math.tan((e.tiltY || 0) * Math.PI / 180); alt = Math.atan2(1, Math.hypot(tx, ty)); }
+    return alt == null || alt <= 0 ? 0 : clamp01((40 - alt * 180 / Math.PI) / 18);
+  }
+
+  /* ---------- curve + outline of a pen stroke (render / export) ----------
+     [x, y, width] samples -> a smooth curve through the midpoints (quadratic B-spline: what repeated Chaikin converges to),
+     cut as finely as the page is drawn, so ink stays round at 800%. tol = largest distance from the true curve, in px. */
+  function inkCurve(tri, tol) {
+    const n = tri.length; if (n < 3) return tri.map(t => t.slice());
+    const out = [tri[0].slice()], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    let a = tri[0]; tol = tol > 0 ? tol : 0.15;
+    for (let i = 1; i < n - 1; i++) {
+      const c = tri[i], b = mid(tri[i], tri[i + 1]);
+      const dev = Math.hypot(a[0] - 2 * c[0] + b[0], a[1] - 2 * c[1] + b[1]) / 4, m = Math.max(1, Math.min(24, Math.ceil(Math.sqrt(dev / tol))));
+      for (let j = 1; j <= m; j++) { const t = j / m, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], u * u * a[2] + 2 * u * t * c[2] + t * t * b[2]]); }
+      a = b;
+    }
+    out.push(tri[n - 1].slice()); return out;
+  }
+  /* Draws the stroke as one path into g (moveTo / lineTo / arc / closePath): four-sided pieces that share their edges where
+     the line is smooth, and a round joint where it turns sharply. All pieces wind the same way, so a single nonzero fill has
+     no holes at loops and no darker overlaps. */
+  function inkOutline(g, tri) {
+    const P = []; for (const t of tri) { const q = P[P.length - 1]; if (q && Math.hypot(q[0] - t[0], q[1] - t[1]) < 1e-3) { q[2] = Math.max(q[2], t[2]); continue; } P.push([t[0], t[1], Math.max(0.3, t[2])]); }
+    const n = P.length, dot = p => { g.moveTo(p[0] + p[2] / 2, p[1]); g.arc(p[0], p[1], p[2] / 2, 0, 2 * Math.PI); g.closePath(); };
+    if (!n) return; dot(P[0]); if (n < 2) return;
+    const N = []; for (let i = 0; i < n - 1; i++) { const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dy); N.push([-dy / l, dx / l, l]); }
+    let s = N[0];                                                   /* the shared edge direction at the start of the piece */
+    for (let i = 0; i < n - 1; i++) {
+      const a = P[i], b = P[i + 1], m = N[i], nx = N[i + 1]; let e = m, next = nx;
+      if (nx) {
+        const cos = m[0] * nx[0] + m[1] * nx[1], turn = Math.acos(clamp(cos, -1, 1));
+        if (turn < 0.5 && b[2] / 2 * turn < Math.min(m[2], nx[2])) { const l = Math.hypot(m[0] + nx[0], m[1] + nx[1]); e = next = [(m[0] + nx[0]) / l, (m[1] + nx[1]) / l]; }
+        else dot(b);
+      } else dot(b);
+      const ra = a[2] / 2, rb = b[2] / 2;
+      g.moveTo(a[0] + s[0] * ra, a[1] + s[1] * ra); g.lineTo(a[0] - s[0] * ra, a[1] - s[1] * ra); g.lineTo(b[0] - e[0] * rb, b[1] - e[1] * rb); g.lineTo(b[0] + e[0] * rb, b[1] + e[1] * rb); g.closePath();
+      s = next;
+    }
+  }
+
   /* ---------- erasing (partial) ---------- */
   const WHOLE = new Set(['text', 'sticky', 'texthl', 'image', 'line', 'rectangle', 'ellipse', 'arrow']);
   /* Circle eraser at (u,v), radius rU (u units, iso). null = miss; 'whole' = remove the object; otherwise the
@@ -440,6 +559,48 @@
     if (o.horizontal) { const ang = Math.atan2(Math.abs(b[1] - a[1]) * k, Math.abs(b[0] - a[0])); if (ang < 12 * Math.PI / 180) b[1] = a[1]; }
     return [a, b];
   }
+  /* corners of a polyline (Ramer–Douglas–Peucker) */
+  function corners(P, tol) {
+    const keep = new Uint8Array(P.length), st = [[0, P.length - 1]]; keep[0] = keep[P.length - 1] = 1;
+    while (st.length) { const [i, j] = st.pop(); let m = 0, at = -1; for (let q = i + 1; q < j; q++) { const d = segDist(P[q][0], P[q][1], P[i][0], P[i][1], P[j][0], P[j][1]); if (d > m) { m = d; at = q; } } if (m > tol) { keep[at] = 1; st.push([i, at], [at, j]); } }
+    return P.filter((_, i) => keep[i]);
+  }
+  /* A straight shaft, then both barbs without lifting: an arrow. One barb, a tick or a letter is not. */
+  function arrowOf(P) {
+    const A = P[0]; let far = 0, tip = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - A[0], P[i][1] - A[1]); if (d > far) { far = d; tip = i; } }
+    for (let i = 1; i < tip; i++) if (Math.hypot(P[i][0] - A[0], P[i][1] - A[1]) > 0.96 * far) { while (i < tip && Math.hypot(P[i + 1][0] - A[0], P[i + 1][1] - A[1]) >= Math.hypot(P[i][0] - A[0], P[i][1] - A[1])) i++; tip = i; far = Math.hypot(P[i][0] - A[0], P[i][1] - A[1]); break; }   /* the pen comes back to the tip between the barbs */
+    if (tip < 1 || tip > P.length - 3) return null;
+    const T = P[tip]; let path = 0, md = 0, back = 0, reach = 0, lo = 0, hi = 0;
+    for (let i = 1; i <= tip; i++) { path += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); md = Math.max(md, segDist(P[i][0], P[i][1], A[0], A[1], T[0], T[1])); }
+    if (md > 0.07 * far || path > 1.25 * far) return null;
+    const ux = (T[0] - A[0]) / far, uy = (T[1] - A[1]) / far;
+    for (let i = tip + 1; i < P.length; i++) { back += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const dx = P[i][0] - T[0], dy = P[i][1] - T[1]; reach = Math.max(reach, Math.hypot(dx, dy)); const side = dy * ux - dx * uy; lo = Math.min(lo, side); hi = Math.max(hi, side); }
+    return reach > 0.1 * far && reach < 0.55 * far && back < 2.4 * far && hi > 0.05 * far && lo < -0.05 * far ? [A, T] : null;
+  }
+  /* Triangle, tilted square, diamond, pentagon, hexagon: 3–6 clear corners joined by straight sides. */
+  function polyOf(P, diag, ellErr) {
+    const n = P.length, cx = P.reduce((q, p) => q + p[0], 0) / n, cy = P.reduce((q, p) => q + p[1], 0) / n;
+    let from = 0, best = -1; P.forEach((p, i) => { const d = Math.hypot(p[0] - cx, p[1] - cy); if (d > best) { best = d; from = i; } });   /* start at a corner, wherever the pen started */
+    const ring = P.slice(from).concat(P.slice(1, from + 1)), tol = 0.075 * diag; let V = corners(ring, tol).slice(0, -1);
+    V = V.map(v => v.slice()); V = V.filter((v, i) => { const w = V[(i + 1) % V.length]; return Math.hypot(v[0] - w[0], v[1] - w[1]) > 0.12 * diag; });
+    V = V.filter((v, i, L) => { const a = L[(i + L.length - 1) % L.length], b = L[(i + 1) % L.length], t = Math.abs(Math.atan2((v[0] - a[0]) * (b[1] - v[1]) - (v[1] - a[1]) * (b[0] - v[0]), (v[0] - a[0]) * (b[0] - v[0]) + (v[1] - a[1]) * (b[1] - v[1]))); return t > 0.42; });
+    if (V.length < 3 || V.length > 6) return null;
+    let err = 0; for (const p of P) { let d = Infinity; for (let i = 0; i < V.length; i++) { const a = V[i], b = V[(i + 1) % V.length]; d = Math.min(d, segDist(p[0], p[1], a[0], a[1], b[0], b[1])); } err += d; }
+    err /= n * diag / 2;
+    if (err > 0.05 || (V.length > 4 && ellErr < 0.09) || (V.length === 4 && ellErr < 0.06)) return null;
+    /* nearly level sides become level */
+    for (let i = 0; i < V.length; i++) { const a = V[i], b = V[(i + 1) % V.length]; if (Math.abs(b[1] - a[1]) < 0.12 * Math.abs(b[0] - a[0])) { const y = (a[1] + b[1]) / 2; a[1] = b[1] = y; } }
+    return V;
+  }
+  /* closed outline of a drawn form inside the box a-b */
+  function formPoints(form, a, b) {
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    if (form === 'diamond') return [[mx, y0], [x1, my], [mx, y1], [x0, my], [mx, y0]];
+    return b[1] < a[1] ? [[x0, y0], [x1, y0], [mx, y1], [x0, y0]] : [[mx, y0], [x1, y1], [x0, y1], [mx, y0]];   /* drawn upwards: points down */
+  }
+  const isClosed = s => { const p = s.points, l = p.length - 1; return s.tool === 'rectangle' || s.tool === 'ellipse' || (!!s.poly && l > 2 && Math.hypot(p[0][0] - p[l][0], p[0][1] - p[l][1]) < 1e-6); };
+  /* A line almost level or upright becomes exactly so (within 2 degrees). dx, dy in px. */
+  function level(dx, dy) { const t = Math.tan(2 * Math.PI / 180); if (Math.hypot(dx, dy) < 40) return [dx, dy]; return Math.abs(dy) < Math.abs(dx) * t ? [dx, 0] : Math.abs(dx) < Math.abs(dy) * t ? [0, dy] : [dx, dy]; }
   /* Hold-to-snap: a hand-drawn line, ellipse or rectangle becomes the clean shape (axis-aligned corners a,b).
      Anything else (handwriting, scribbles, open curves) returns null so the ink stays as drawn. */
   function recognizeShape(pts, k) {
@@ -452,6 +613,7 @@
     if (!(diag > 1e-4)) return null;
     const A = P[0], B = P[n - 1], chord = Math.hypot(B[0] - A[0], B[1] - A[1]);
     const out = (tool, a, b) => ({ tool, points: [fromIso(a, k), fromIso(b, k)] });
+    const arrow = arrowOf(P); if (arrow) return out('arrow', arrow[0], arrow[1]);
     if (chord > 0) {
       let md = 0; for (const p of P) md = Math.max(md, segDist(p[0], p[1], A[0], A[1], B[0], B[1]));
       if (md < 0.06 * chord && path <= 1.5 * chord) return out('line', A, B);   /* path test rejects back-and-forth scribbles */
@@ -472,6 +634,7 @@
     eErr /= wsum; rDist /= wsum;
     const rErr = rDist / (minS / 2), isEll = eErr < 0.12, isRect = rDist < 0.08 * minS;
     if (isRect && (!isEll || rErr < eErr)) return out('rectangle', [x0, y0], [x1, y1]);
+    const poly = polyOf(P, diag, eErr); if (poly) return { tool: 'pen', poly: true, points: poly.concat([poly[0]]).map(p => fromIso(p, k)) };
     if (isEll) return out('ellipse', [x0, y0], [x1, y1]);
     return null;
   }
@@ -684,6 +847,6 @@
     return order.map(([m, k]) => m.get(k));
   }
 
-  return { LIMITS, TOOLS, SHAPES, PENS, DASHES, TIPS, OPS, MOUSE_PRESSURE, clamp, clamp01, validStroke, validList, migrate, newId, bounds, distToStroke, segDist, shapeSegments, SpatialIndex, thin, widthAt, History, transformStroke, TEMPLATES, BLANK_ID0, templateGeometry, validBlank, displayOrder, pointInPolygon, lassoHit, viewToPdf, displaySize, mergeById,
-    toIso, fromIso, rotateIso, boxCorners, arrowHead, arrowHeadSize, penStyle, penWidths, smoothPoints, strokeOutline, InkFilter, splitStroke, straighten, recognizeShape };
+  return { scribbleHits, LIMITS, TOOLS, SHAPES, PENS, DASHES, TIPS, OPS, MOUSE_PRESSURE, clamp, clamp01, validStroke, validList, migrate, newId, bounds, distToStroke, segDist, shapeSegments, SpatialIndex, thin, widthAt, History, transformStroke, TEMPLATES, BLANK_ID0, templateGeometry, validBlank, displayOrder, pointInPolygon, lassoHit, viewToPdf, displaySize, mergeById,
+    toIso, fromIso, rotateIso, boxCorners, arrowHead, arrowHeadSize, penStyle, penWidths, smoothPoints, strokeOutline, InkFilter, InkModeler, speedPressure, tiltShade, inkCurve, inkOutline, formPoints, isClosed, level, splitStroke, straighten, recognizeShape };
 });

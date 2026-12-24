@@ -80,7 +80,8 @@ html[dir="ltr"] .mm-copy { direction: ltr; text-align: left; }
 @keyframes mm-greet { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .mm-copy h1 { margin: 0; color: var(--mm-ink); font-size: clamp(22px, 5.3cqw, 48px); font-weight: 600; line-height: 1.26; letter-spacing: -1px; }
 .mm-copy h1 > span { display: block; }
-html[lang="en"] .mm-copy h1 { font-size: clamp(20px, 4.5cqw, 42px); letter-spacing: -.6px; }
+/* الأطول من العربية: حجم يُبقي العنوان سطرين فلا يخرج الزر من أسفل البانر */
+html[lang="en"] .mm-copy h1 { font-size: clamp(20px, 4.1cqw, 40px); letter-spacing: -.6px; }
 .mm-copy h1 .mm-l2 { color: var(--mm-blue); }
 .mm-sub { margin: 10px 0 13px; color: var(--mm-secondary); font-size: clamp(12px, 1.6cqw, 15px); line-height: 1.7; }
 .mm-cta {
@@ -96,60 +97,54 @@ html[lang="en"] .mm-copy h1 { font-size: clamp(20px, 4.5cqw, 42px); letter-spaci
 .mm-cta svg { width: 16px; height: 16px; flex: none; }
 html[dir="ltr"] .mm-cta svg { transform: scaleX(-1); }
 
-/* ---- المشهد (يسار) ---- */
+/* ---- المشهد (يسار) ----
+   الطبقات مسطّحة بترتيب z-index لا بعمق ثلاثي الأبعاد: preserve-3d كان يجعل البطاقة المائلة تخترق الدماغ وتقصّ حافته.
+   الدماغ فوق البطاقات دائماً، وكل بطاقة تضع محتواها في جزئها الظاهر.
+   --mm-inv (من js) = 1 ÷ تصغير العالم: ما يُضرب فيه يبقى بحجم ثابت على الشاشة، فلا نص أصغر من 11px على أي جهاز. */
 .mm-visual { position: absolute; left: 0; top: 0; bottom: 0; width: 54%; overflow: hidden; touch-action: pan-y; } /* السحب الأفقي يميل المشهد، والعمودي يمرّر الصفحة */
 .mm-scroll { position: absolute; inset: 0; will-change: transform, opacity; }
-.mm-world { position: absolute; left: 50%; top: 50%; width: 460px; height: 360px; transform: translate(-50%, -50%); transform-style: preserve-3d; perspective: 950px; }
+.mm-world { --mm-inv: 1; --mm-ey: 0px; position: absolute; left: 50%; top: 50%; width: 460px; height: 360px; transform: translate(-50%, -50%); perspective: 950px; }
 .mm-world > * { position: absolute; will-change: transform, opacity; }
-.mm-brain { left: 61px; top: 20px; width: 340px; height: 340px; z-index: 4; transform-origin: 50% 55%; }
+.mm-brain { left: 61px; top: 20px; width: 340px; height: 340px; z-index: 8; transform-origin: 50% 55%; }
 .mm-brain-image { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(5px 22px 15px var(--mm-shadow)); user-select: none; -webkit-user-drag: none; }
 .mm-brain-light { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url("../assets/brain-pearl.webp") center / contain no-repeat; mask: url("../assets/brain-pearl.webp") center / contain no-repeat; mix-blend-mode: soft-light; pointer-events: none; }
 .mm-brain-light > i { position: absolute; inset: 0 -60%; background: linear-gradient(110deg, transparent 38%, var(--mm-glint) 49%, var(--mm-glint-blue) 53%, transparent 62%); transform: translateX(-60%); will-change: transform; }
-.mm-floor { left: 124px; top: 308px; width: 215px; height: 22px; border-radius: 50%; background: var(--mm-shadow); filter: blur(16px); }
-.mm-orbit { left: 84px; top: 184px; width: 300px; height: 150px; border-radius: 50%; border: 1px solid var(--mm-blue); opacity: 0; }
-.mm-plane { left: 105px; top: 65px; width: 245px; height: 226px; z-index: 2; overflow: hidden; border-radius: 18px; background: linear-gradient(145deg, var(--mm-paper), var(--mm-paper-back)); box-shadow: 0 0 0 1px var(--mm-line), 0 15px 32px -16px var(--mm-shadow); opacity: 0; }
-.mm-plane-front { z-index: 3; }
-.mm-plane-bar { position: absolute; left: 16px; right: 16px; top: 18px; height: 1px; background: var(--mm-line); }
-.mm-plane-bar::after { content: "ANATOMY"; position: absolute; top: 9px; font: 8px/1 Arial, sans-serif; letter-spacing: 1px; color: var(--mm-secondary); }
+.mm-floor { left: 124px; top: 308px; z-index: 1; width: 215px; height: 22px; border-radius: 50%; background: var(--mm-shadow); filter: blur(16px); }
+.mm-orbit { left: 84px; top: 184px; z-index: 1; width: 300px; height: 150px; border-radius: 50%; border: 1px solid var(--mm-blue); opacity: 0; }
 
-.mm-stage { left: 40px; top: 24px; z-index: 6; width: 260px; height: 16px; font: 9px/16px Arial, sans-serif; letter-spacing: 1.6px; color: var(--mm-secondary); white-space: nowrap; }
+.mm-stage { left: 34px; top: calc(20px - var(--mm-ey)); z-index: 9; width: 300px; height: 16px; font: calc(11px * var(--mm-inv))/1.4 Arial, sans-serif; letter-spacing: .12em; color: var(--mm-secondary); white-space: nowrap; }
 .mm-stage > span { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(-5px); transition: opacity .3s ease-in, transform .35s ease-in; }
 .mm-stage > span.is-on { opacity: 1; transform: none; transition: opacity .6s ease-out .32s, transform .8s cubic-bezier(.16, 1, .3, 1) .32s; }
-.mm-stage b { color: var(--mm-blue); font-size: 11px; font-weight: 400; letter-spacing: 0; }
-.mm-motto { left: 94px; bottom: 17px; z-index: 6; font: 7px/1 Arial, sans-serif; letter-spacing: 1.7px; color: var(--mm-secondary); opacity: .8; white-space: nowrap; }
+.mm-stage b { color: var(--mm-blue); font-weight: 400; letter-spacing: 0; }
 
-.mm-tag { left: 36px; top: 251px; z-index: 7; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 11px; background: var(--mm-paper); box-shadow: 0 12px 23px -10px var(--mm-shadow); }
-.mm-tag-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--mm-blue); box-shadow: 0 0 0 4px var(--mm-ambient-1); }
-.mm-tag div { display: flex; flex-direction: column; gap: 4px; font-family: Arial, sans-serif; }
-.mm-tag strong { font-size: 9px; font-weight: 500; letter-spacing: 1.4px; }
-.mm-tag div > span { font-size: 8px; color: var(--mm-secondary); }
+.mm-tag { left: 52px; top: 292px; z-index: 5; display: flex; align-items: center; gap: 9px; padding: 10px 14px; border-radius: 11px; background: var(--mm-paper); box-shadow: 0 0 0 1px var(--mm-line), 0 12px 23px -10px var(--mm-shadow); font: 500 calc(12px * var(--mm-inv))/1.3 Arial, sans-serif; white-space: nowrap; }
+.mm-tag-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--mm-blue); box-shadow: 0 0 0 4px var(--mm-ambient-1); }
 
-/* ---- البطاقات الطبية ---- */
+/* ---- البطاقات الطبية: رسم وكلمة واحدة، بلا نص صغير ---- */
 .mm-card { overflow: hidden; border-radius: 15px; background: linear-gradient(145deg, var(--mm-paper), var(--mm-paper-back)); box-shadow: 0 0 0 1px var(--mm-line), 1px 3px 1px var(--mm-shadow-soft), 0 22px 35px -13px var(--mm-shadow); font-family: Arial, sans-serif; color: var(--mm-ink); backface-visibility: hidden; opacity: 0; }
-.mm-card-label { display: flex; align-items: center; gap: 7px; color: var(--mm-secondary); font-size: 8px; letter-spacing: 1.05px; white-space: nowrap; }
-.mm-card-label svg { flex: none; width: 13px; height: 13px; fill: none; stroke: var(--mm-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mm-card em { font-style: normal; color: var(--mm-blue); }
-.mm-note { left: 235px; top: 106px; z-index: 7; width: 174px; height: 208px; padding: 19px; }
-.mm-note h3 { margin: 20px 0 17px; font: 500 21px/1.14 Arial, sans-serif; letter-spacing: -.6px; color: var(--mm-ink); }
-.mm-line { height: 4px; margin-top: 8px; border-radius: 3px; background: var(--mm-line); }
-.mm-line-long { width: 100%; background: linear-gradient(90deg, var(--mm-blue), var(--mm-line)); opacity: .55; }
-.mm-line-medium { width: 78%; }
-.mm-line-short { width: 56%; }
-.mm-note-foot { position: absolute; left: 19px; bottom: 17px; font-size: 7px; letter-spacing: 1.2px; color: var(--mm-secondary); }
-.mm-clinical { left: 104px; top: 66px; z-index: 9; width: 255px; height: 248px; padding: 22px; }
-.mm-clinical-title { margin: 20px 0 15px; font-size: 25px; line-height: 1.08; letter-spacing: -.8px; }
-.mm-row { position: relative; display: flex; align-items: center; gap: 9px; margin-top: 4px; padding: 9px 7px; border-radius: 6px; font-size: 10px; color: var(--mm-secondary); }
-.mm-row > span { font-size: 8px; color: var(--mm-blue); }
-.mm-row-last::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mm-blue); opacity: calc(var(--mm-pick, 0) * .1); }
-.mm-row-last b { margin-left: auto; color: var(--mm-blue); opacity: var(--mm-pick, 0); transform: scale(calc(.6 + var(--mm-pick, 0) * .4)); }
-.mm-card-foot { display: flex; justify-content: space-between; margin-top: 11px; font-size: 7px; letter-spacing: 1px; color: var(--mm-secondary); }
-.mm-dot { color: var(--mm-cyan); }
-.mm-physio { left: 22px; top: 74px; z-index: 7; width: 173px; height: 92px; padding: 15px 16px; }
-.mm-wave { display: block; width: 100%; height: 45px; margin-top: 6px; overflow: visible; }
-.mm-wave path { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.mm-wave-base { stroke: var(--mm-line); }
-.mm-wave-lit { stroke: var(--mm-blue); stroke-dasharray: 70 310; }
-.mm-link-line { left: 47px; right: 43px; bottom: 26px; height: 1px; background: linear-gradient(90deg, transparent, var(--mm-blue), transparent); transform-origin: left; opacity: 0; }
+.mm-card svg { flex: none; fill: none; stroke: var(--mm-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mm-card-label { display: flex; align-items: center; gap: 8px; opacity: var(--mm-label, 1); font: 500 calc(12px * var(--mm-inv))/1.3 Arial, sans-serif; color: var(--mm-ink); white-space: nowrap; }
+.mm-card-label svg { width: 1.25em; height: 1.25em; }
+.mm-card i { display: block; height: 7px; border-radius: 4px; background: var(--mm-line); }
+.mm-physio { left: 46px; top: 230px; z-index: 4; width: 178px; height: 92px; padding: 14px 16px; }
+.mm-wave { display: block; width: 100%; height: 42px; margin-top: 4px; overflow: visible; }
+.mm-wave path { stroke-width: 2.4; }
+.mm-wave .mm-wave-base { stroke: var(--mm-line); }
+.mm-wave .mm-wave-lit { stroke: var(--mm-blue); stroke-dasharray: 70 310; }
+.mm-note { left: 278px; top: 92px; z-index: 4; width: 164px; height: 190px; padding: 22px 18px 20px 46px; } /* الهامش الأيسر تحت حافة الدماغ */
+.mm-lines { display: grid; gap: 14px; margin-top: 22px; }
+.mm-lines i:nth-child(1) { background: linear-gradient(90deg, var(--mm-blue), var(--mm-line)); opacity: .75; }
+.mm-lines i:nth-child(2) { width: 82%; }
+.mm-lines i:nth-child(4) { width: 90%; }
+.mm-lines i:nth-child(5) { width: 54%; }
+.mm-clinical { left: 188px; top: 98px; z-index: 5; width: 236px; height: 196px; padding: 24px 24px 20px 52px; }
+.mm-row { position: relative; display: flex; align-items: center; gap: 13px; margin-top: 16px; }
+.mm-row svg { width: 26px; height: 26px; }
+.mm-row i { flex: 1; }
+.mm-row + .mm-row i { flex: 0 1 74%; }
+.mm-row-last.mm-row i { flex: 0 1 88%; }
+.mm-row-last svg path, .mm-row-last svg circle { stroke: color-mix(in srgb, var(--mm-blue) calc(var(--mm-pick, 0) * 100%), var(--mm-line)); }
+.mm-row-last svg path { opacity: var(--mm-pick, 0); }
 
 /* ---- البطاقات روابط: الوسم والبطاقات تفتح أقسامها (Step 54) ---- */
 .mm-world, .mm-world * { pointer-events: none; } /* الطبقات الزخرفية لا تلتقط اللمس؛ البطاقات الروابط فقط */
@@ -170,26 +165,28 @@ html[dir="ltr"] .mm-cta svg { transform: scaleX(-1); }
 .mm-card.mm-link:hover { box-shadow: 0 0 0 1.5px var(--mm-blue), 1px 3px 1px var(--mm-shadow-soft), 0 26px 40px -14px var(--mm-shadow); }
 .mm-tag.mm-link:hover { box-shadow: 0 0 0 1.5px var(--mm-blue), 0 12px 23px -10px var(--mm-shadow); }
 
-/* ---- بطاقتا «تابع» و«تبليغ» (تظهران فقط ببيانات حقيقية) ---- */
+/* ---- بطاقتا «تابع» و«تبليغ» (تظهران فقط ببيانات حقيقية): أيقونة ونص يُقرأ ---- */
 .mm-world [hidden] { display: none !important; }
-.mm-resume { left: 288px; top: 258px; z-index: 8; width: 152px; padding: 11px 13px; }
-.mm-resume-name { display: -webkit-box; margin-top: 7px; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 600 12px/1.3 Arial, sans-serif; color: var(--mm-ink); }
-.mm-ann { left: 266px; top: 16px; z-index: 8; width: 178px; padding: 11px 13px; }
-.mm-ann-title { display: -webkit-box; margin: 7px 0 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 600 12px/1.4 "IBM Plex Sans Arabic", Tahoma, sans-serif; color: var(--mm-ink); }
-.mm-ann .mm-card-label svg { stroke: var(--mm-cyan); }
+.mm-card.mm-resume, .mm-card.mm-ann { display: flex; align-items: center; gap: .7em; padding: .75em 1em; font-size: calc(12px * var(--mm-inv)); }
+.mm-resume svg, .mm-ann svg { width: 1.25em; height: 1.25em; }
+.mm-resume { left: 262px; top: 296px; z-index: 6; max-width: 192px; }
+.mm-resume-name, .mm-ann-title { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; color: var(--mm-ink); font-weight: 600; line-height: 1.35; }
+.mm-ann { right: 14px; top: calc(12px - var(--mm-ey)); z-index: 9; width: 200px; }
+.mm-ann-title { flex: 1; text-wrap: balance; font-family: "IBM Plex Sans Arabic", Tahoma, sans-serif; line-height: 1.5; }
+.mm-ann svg { stroke: var(--mm-cyan); }
 
-/* ---- زر إيقاف الحركة (صغير في الزاوية) ---- */
+/* ---- زر إيقاف الحركة: دائرة صغيرة هادئة داخل مساحة لمس 44px ---- */
 .mm-toggle {
-  position: absolute; left: 12px; bottom: 10px; z-index: 8;
-  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
-  border: 1px solid var(--mm-line); border-radius: 50%;
-  background: var(--mm-paper); color: var(--mm-secondary); cursor: pointer;
-  opacity: .72; transition: opacity .25s, color .25s;
+  position: absolute; left: 1px; bottom: 1px; z-index: 8;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--mm-secondary); cursor: pointer;
+  transition: color .25s;
 }
-.mm-toggle::before { content: ""; position: absolute; inset: -7px; }
-.mm-toggle:hover, .mm-toggle:focus-visible { opacity: 1; color: var(--mm-blue); }
-.mm-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.mm-toggle svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mm-toggle::before { content: ""; position: absolute; inset: 11px; border: 1px solid var(--mm-line); border-radius: 50%; }
+.mm-toggle:hover, .mm-toggle:focus-visible { color: var(--mm-blue); }
+.mm-toggle:focus-visible { outline: none; }
+.mm-toggle:focus-visible::before { box-shadow: var(--focus-ring); }
+.mm-toggle svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .mm-toggle .mm-i-play { display: none; fill: currentColor; stroke-width: 1.6; }
 .mm-toggle[aria-pressed="true"] .mm-i-pause { display: none; }
 .mm-toggle[aria-pressed="true"] .mm-i-play { display: block; }
@@ -198,20 +195,35 @@ html[dir="ltr"] .mm-cta svg { transform: scaleX(-1); }
 @container (max-width: 560px) {
   .mm-hero { --mm-radius: 16px; }
   .mm-brand { right: 5%; top: 8%; letter-spacing: 2px; gap: 6px; }
-  .mm-copy { right: 5%; top: 25%; width: 43%; }
-  .mm-sub, .mm-motto, .mm-plane-back, .mm-orbit { display: none; }
+  .mm-copy { right: 5%; top: 23%; width: 43%; }
+  .mm-sub, .mm-orbit, .mm-stage, .mm-tag, .mm-card-label { display: none; } /* المشهد هنا بنصف حجمه: رسم بلا كلمات */
   .mm-eyebrow { gap: 5px; margin-bottom: 4px; font-size: 12px; }
   .mm-copy h1 { font-size: clamp(20px, 5.7cqw, 30px); letter-spacing: -.5px; }
+  /* الإنجليزية أطول: بحجم أصغر يبقى العنوان سطرين فلا يخرج الزر من أسفل البانر */
+  html[lang="en"] .mm-copy h1 { font-size: clamp(15px, 4.2cqw, 23px); letter-spacing: -.3px; line-height: 1.4; }
   .mm-cta { gap: 8px; min-height: 44px; margin-top: 12px; padding: 7px 12px; font-size: 12px; }
   .mm-cta svg { width: 14px; height: 14px; }
   .mm-visual { width: 51%; }
-  .mm-toggle { left: 8px; bottom: 8px; width: 32px; height: 32px; }
+  .mm-physio { left: 40px; top: 226px; height: 84px; padding-block: 18px; } /* فوق زر الإيقاف */
+  .mm-wave { height: 48px; margin: 0; }
+  .mm-wave path { stroke-width: 4; }
+  .mm-card i { height: 10px; border-radius: 5px; }
+  .mm-lines { gap: 16px; margin-top: 8px; }
+  .mm-clinical { height: 186px; }
+  .mm-row { margin-top: 20px; }
+  .mm-card-label + .mm-row { margin-top: 10px; }
+  .mm-row svg { width: 34px; height: 34px; stroke-width: 2.4; }
+  /* النص الحقيقي (اسم المادة والتبليغ) بعرض المشهد كله: أسفله أو أعلاه بعيداً عن الدماغ */
+  .mm-card.mm-resume, .mm-card.mm-ann { padding: .55em .8em; font-size: calc(11px * var(--mm-inv)); }
+  .mm-resume { left: calc(46px * var(--mm-inv)); right: 6px; top: auto; bottom: calc(10px * var(--mm-inv) - var(--mm-ey)); max-width: none; }
+  .mm-ann { left: calc(8px * var(--mm-inv)); right: 6px; top: calc(8px * var(--mm-inv) - var(--mm-ey)); width: auto; }
 }
 @container (max-width: 380px) {
-  .mm-copy { right: 4%; width: 50%; }
+  .mm-copy { right: 4%; width: 49%; }
   .mm-visual { width: 46%; }
   .mm-cta { gap: 6px; padding: 7px 10px; }
-  .mm-stage { display: none; }
+  .mm-ann-title { -webkit-line-clamp: 3; }
+  html[lang="en"] .mm-eyebrow-text:not(.is-greet) { white-space: normal; line-height: 1.35; }
 }
 
 /* ---- داخل رئيسية المنصة: يحل محل البانر المحايد ---- */
@@ -219,7 +231,6 @@ html[dir="ltr"] .mm-cta svg { transform: scaleX(-1); }
 .hero.is-med::before, .hero.is-med::after { content: none; }
 .hero.is-med > .hero-grid { display: none; }
 .hero.is-med > .container { padding-block: 0; }
-@container (max-width: 480px) { html[dir="ltr"] .mm-copy h1 { font-size: 1.2rem; } }
 .mm-arrow { display: inline-block; width: 7px; height: 7px; border-inline-end: 2px solid; border-block-end: 2px solid; transform: rotate(45deg); }
 html[dir="ltr"] .mm-arrow { transform: rotate(-45deg); }
 

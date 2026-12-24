@@ -229,6 +229,7 @@ const MATRIX = [
   ["GET", "/api/study-assistant/documents", 401, 200, 200, 200, 200, null],
   ["POST", "/api/study-assistant/assistant/run", 401, 400, 400, 400, 400, 403],
   ["POST", "/api/study-assistant/notebook/actions", 401, 400, 400, 400, 400, 403],
+  ["GET", "/api/convert/config", 200, 200, 200, 200, 200, null],
   ["GET", "/api/anatomy/access", 401, 403, 403, 403, 200, null],
   ["GET", "/api/anatomy/progress", 401, 403, 403, 403, 200, null],
   ["PUT", "/api/anatomy/progress", 401, 403, 403, 403, 400, 403],
@@ -294,7 +295,7 @@ test("route permission matrix pins the current status per role", async () => {
 
 // الأعمدة الدلالية: لا مسار يعطي 200 لمن بلا جلسة إلا هذه القائمة العامة المقصودة.
 const PUBLIC_WITHOUT_SESSION = new Set([
-  "GET /api/auth/config", "POST /api/auth/logout", "GET /api/announcements", "GET /api/catalog/index",
+  "GET /api/auth/config", "GET /api/convert/config", "POST /api/auth/logout", "GET /api/announcements", "GET /api/catalog/index",
   "GET /api/catalog/universities", "GET /api/catalog/colleges?university_id=1", "GET /api/catalog/search",
   "GET /api/exams?department_id=1", "GET /api/exams/access", "GET /api/timetable/access", "GET /api/push/key", "GET /api/ai/status", "GET /api/study-assistant/health", "GET /api/assistant/status", "GET /api/uploads.js", "GET /api/uploads"
 ]);

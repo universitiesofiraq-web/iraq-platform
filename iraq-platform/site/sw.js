@@ -5,20 +5,21 @@
    FILES ما حفظه الطالب بنفسه من صفحة المادة.
    لا يُحفظ أبداً: ‎/api/*‎ عدا ملفات المحاضرات المصرّح بها public، ولا القارئ ودفتري.
    A  ملفات مختبر التشريح: لا يطلبها إلا من وافق الخادم على حسابه (anatomy/index.html)، وتُمسح عند الخروج أو الرفض. */
-var V = "ms-v71";
+var V = "ms-v74";
 var S = "ms-static-1";
 var U = "ms-uploads-1";
 var A = "ms-anatomy-1";
 var FILES = "ms-files-public";
 var PAGE_TIMEOUT = 4000;
-var SHELL = ["platform.html", "course.html", "semester.html", "study.html", "catalog.html", "offline.html", "profile.html", "timetable.html", "exams.html", "workspace.html", "assistant.html", "js/ai-chat.js?v=nf1", "js/assistant-more.js?v=nf1", "js/assistant-page.js?v=as1", "css/ai-modal.css?v=as1", "assets/logo.png", "assets/brand.svg"];
+var SHELL = ["css/convert.css?v=1", "js/convert.js?v=1", "js/publish.js?v=1", "js/tour.js?v=1", "css/tour.css?v=1", "platform.html", "course.html", "semester.html", "study.html", "catalog.html", "offline.html", "profile.html", "timetable.html", "exams.html", "workspace.html", "assistant.html", "js/ai-chat.js?v=as2", "js/assistant-more.js?v=nf1", "js/assistant-page.js?v=as2", "css/ai-modal.css?v=as2", "assets/logo.png", "assets/brand.svg"];
 var HEAVY = /^\/(?:assets|fonts|vendor)\/|\.(?:woff2?|ttf|pfb|bcmap|webp|avif|png|jpe?g|svg|ico)$/i;
 
 /* الإشعارات في ملف مستقل: غيابه أو خطأ فيه لا يعطّل العمل بلا إنترنت */
 try { if (typeof importScripts === "function") importScripts("/js/sw-push.js"); } catch (e) { /* بلا إشعارات */ }
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(V).then(function (c) { /* no-cache: نسأل الخادم دائماً، فلا تُثبَّت نسخة أبقاها المتصفح من منتصف نشر (ملف قديم تحت ?v= جديد) */
+    return Promise.all(SHELL.map(function (u) { return Promise.resolve().then(function () { return c.add(new Request(u, { cache: "no-cache" })); }).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {

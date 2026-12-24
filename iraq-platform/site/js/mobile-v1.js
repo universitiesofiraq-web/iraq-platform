@@ -302,6 +302,7 @@
     sheet.appendChild(row("الرسائل الخاصة", "dm.html"));
     sheet.appendChild(row("المرشد الذكي", null, function () { closeSheet(); var g = document.querySelector("[data-open-guide]"); if (g) g.click(); }));
     sheet.appendChild(row("المفضلة", BASE + "#favorites", closeSheet));
+    if (isHome) sheet.appendChild(row("جولة في المنصة", "#tour", closeSheet));
     if (u) sheet.appendChild(row(prof ? "تغيير مرحلتي المسجّلة (تتبعها الدردشة)" : "تسجيل قسمي ومرحلتي", "join.html"));
     sheet.appendChild(row("تصفّح قسم آخر", "catalog.html"));
     if (u) {

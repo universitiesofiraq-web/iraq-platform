@@ -1,6 +1,6 @@
 /* MEDIXA Study Studio — advanced annotation tools on top of the single ink engine:
    selection (freeform lasso or rectangle; move / resize / rotate / restyle / copy / paste / z-order / duplicate / delete),
-   pictures (insert, paste, drop, flip, rotate, crop, opacity), text + sticky notes with a style row, Zoom Writing.
+   pictures (insert, paste, drop, flip, rotate, crop, opacity), Zoom Writing. Text and sticky notes: studio-textbox.js.
    All geometry stays in canonical page coordinates; nothing here keeps a second copy of the document.
    Angles are radians (clockwise), as stored by studio-core; the UI only ever shows degrees. */
 (function () {
@@ -17,11 +17,12 @@
   /* =============================== selection =============================== */
   const types = { ink: true, shape: true, text: true, img: true, hl: true };
   try { Object.assign(types, JSON.parse(localStorage.getItem('medixa.studio.lasso.v1') || '{}')); } catch {}
-  const kind = s => s.tool === 'text' || s.tool === 'sticky' ? 'text' : s.tool === 'image' ? 'img' : (s.tool === 'texthl' || s.tool === 'highlight') ? 'hl' : C.SHAPES.includes(s.tool) ? 'shape' : 'ink';
+  const kind = s => s.tool === 'text' || s.tool === 'sticky' ? 'text' : s.tool === 'image' ? 'img' : (s.tool === 'texthl' || s.tool === 'highlight') ? 'hl' : C.SHAPES.includes(s.tool) || s.poly ? 'shape' : 'ink';
   const MODE_KEY = 'medixa.studio.lassomode.v1', HIT_KEY = 'medixa.studio.lassohit.v1';
   let selMode = 'free'; try { if (localStorage.getItem(MODE_KEY) === 'rect') selMode = 'rect'; } catch {}
   let hitMode = 'inside'; try { if (localStorage.getItem(HIT_KEY) === 'touch') hitMode = 'touch'; } catch {}
   const sel = { page: 0, ids: [] };
+  let soft = false;  /* the shape just drawn: only its handles show, the next shape can start right away */
   let drag = null;   /* the gesture in progress: draw (lasso / rectangle) | move | resize | rotate | crop */
   let crop = null;   /* crop mode for one picture: {id, r:[a0,b0,a1,b1]} fractions of its box in its own (rotated) frame */
   const byId = id => S.items.find(s => s && s.id === id);
@@ -42,10 +43,10 @@
     for (const s of items) { const b = C.bounds(s); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
     return [x0, y0, x1, y1];
   }
-  function clearSel() { endPreview(); const p = sel.page; sel.ids = []; sel.page = 0; crop = null; if (p) M.paint(M.page(p)); updateBar(); }
+  function clearSel() { soft = false; endPreview(); const p = sel.page; sel.ids = []; sel.page = 0; crop = null; if (p) M.paint(M.page(p)); updateBar(); }
   function select(ids, page) {
     const list = (Array.isArray(ids) ? ids : [ids]).map(byId).filter(Boolean), n = page || (list[0] && list[0].page) || 0;
-    if (S.tool !== 'lasso') M.setTool('lasso');
+    soft = false; if (S.tool !== 'lasso') M.setTool('lasso');
     endPreview(); const old = sel.page, keep = list.filter(s => s.page === n);
     sel.page = keep.length ? n : 0; sel.ids = keep.map(s => s.id); crop = null;
     if (old && old !== sel.page) M.paint(M.page(old)); if (sel.page) M.paint(M.page(sel.page));
@@ -74,6 +75,9 @@
     const b = boxOf(items), pu = PAD / pg.cssW, pv = PAD / pg.cssH, x0 = b[0] - pu, y0 = b[1] - pv, x1 = b[2] + pu, y1 = b[3] + pv, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const gap = ROT_GAP / pg.cssH, above = y0 - gap >= -pg.ext.t;   /* no room above the page: the handle goes below */
     const turns = items.some(s => s.tool !== 'text' && s.tool !== 'sticky');   /* notes stay upright: nothing to turn */
+    if (items.length === 1 && (items[0].tool === 'line' || items[0].tool === 'arrow')) {   /* a line is held by its two ends */
+      const q = items[0].points; return { b, x0, y0, x1, y1, c: [cx, cy], ends: true, h: { a: q[0], b: q[q.length - 1] }, rot: null, stem: [cx, y0] };
+    }
     const h = { nw: [x0, y0], ne: [x1, y0], sw: [x0, y1], se: [x1, y1] };
     if ((x1 - x0) * pg.cssW > 42) { h.n = [cx, y0]; h.s = [cx, y1]; }
     if ((y1 - y0) * pg.cssH > 42) { h.w = [x0, cy]; h.e = [x1, cy]; }
@@ -92,6 +96,7 @@
       const d = C.distToStroke(s, p[0], p[1], pg.cssW, pg.cssH);
       if (s.tool === 'image' || s.tool === 'texthl') { if (d <= 4) { const i = S.items.indexOf(s); if (i > fi) { fi = i; fill = s; } } continue; }   /* filled: the topmost under the finger */
       if (d < bd) { bd = d; best = s; }
+      else if (s.fill && C.isClosed(s)) { const g = C.shapeSegments(s); if (C.pointInPolygon(p[0], p[1], g ? g.map(x => x[0]) : s.points)) { const i = S.items.indexOf(s); if (i > fi) { fi = i; fill = s; } } }
     }
     return best || fill;                                          /* a line drawn over a picture wins over the picture */
   }
@@ -105,7 +110,7 @@
   const rectPoly = (a, b) => [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]];
   const norm = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a <= -Math.PI ? a + 2 * Math.PI : a; };
 
-  M.registerTool('lasso', {
+  const lasso = {
     down(pg, e, p) {
       if (crop) return cropDown(pg, e, p);
       if (sel.ids.length && sel.page === pg.n) {
@@ -133,9 +138,10 @@
       const D = drag; if (!D) return;
       if (D.mode === 'crop') { drag = null; M.paint(pg); return; }
       if (D.mode === 'draw') { drag = null; finishSelect(pg, D, cancelled, p); return; }
-      finishTransform(pg, cancelled);
+      const tapped = !cancelled && !D.live; finishTransform(pg, cancelled); if (tapped && soft) { soft = false; updateBar(); }   /* a tap on the shape just drawn opens its bar */
     }
-  });
+  };
+  M.registerTool('lasso', lasso);
   function finishSelect(pg, D, cancelled, p) {
     let hit = [];
     if (!cancelled) {
@@ -158,21 +164,36 @@
       }
       D.ang = a; return live(pg, { rot: a, cx: c[0], cy: c[1], k: M.aspect(pg.n) });
     }
+    if (D.handle === 'a' || D.handle === 'b') return moveEnd(pg, p);
     const b = D.box, h = D.handle, ax = h.includes('w') ? b[2] : h.includes('e') ? b[0] : (b[0] + b[2]) / 2, ay = h.includes('n') ? b[3] : h.includes('s') ? b[1] : (b[1] + b[3]) / 2;
     const ow = Math.max(0.01, Math.abs(D.start[0] - ax)), oh = Math.max(0.01, Math.abs(D.start[1] - ay));
     let sx = h === 'n' || h === 's' ? 1 : Math.max(0.05, Math.abs(p[0] - ax) / ow);
     let sy = h === 'e' || h === 'w' ? 1 : Math.max(0.05, Math.abs(p[1] - ay) / oh);
     const one = D.orig.size === 1 ? [...D.orig.values()][0] : null;
-    if (h.length === 2 && !(one && !['pen', 'highlight', 'image'].includes(one.tool) && !e.shiftKey)) sx = sy = Math.max(sx, sy);   /* corner handles keep proportions */
+    if (h.length === 2 && !(one && !['pen', 'highlight', 'image', 'text', 'sticky'].includes(one.poly ? 'poly' : one.tool) && !e.shiftKey)) sx = sy = Math.max(sx, sy);   /* corner handles keep proportions */
     live(pg, { sx, sy, cx: ax, cy: ay });
   }
+  function moveEnd(pg, p) {
+    const D = drag, [id, o] = [...D.orig][0], n = o.points.length - 1, first = D.handle === 'a', fix = first ? o.points[n] : o.points[0];
+    const grab = first ? o.points[0] : o.points[n], q = M.snapEnd(fix, [C.clamp(grab[0] + p[0] - D.start[0], -pg.ext.l, 1 + pg.ext.r), C.clamp(grab[1] + p[1] - D.start[1], -pg.ext.t, 1 + pg.ext.b)], o.tool, pg);
+    if (dpx(pg, q, fix) < 6) return; startLive(pg); const t = { points: first ? [q, fix] : [fix, q], rev: (o.rev || 1) + 1 };
+    D.out.set(id, t); D.live.set(id, Object.assign({}, o, t)); M.paint(pg);
+  }
+  function startLive(pg) { const D = drag; if (!D.live) { D.live = new Map(); D.out = new Map(); S.skip = new Set(D.orig.keys()); pg.dirty = true; } }
   /* Live preview: the selection is hidden from the committed ink layer once (S.skip) and drawn on the page's live
      overlay each frame, so a drag never re-renders the whole page. */
   function live(pg, m) {
     const D = drag; m = Object.assign({}, m, bounds(pg));
-    if (!D.live) { D.live = new Map(); D.out = new Map(); S.skip = new Set(D.orig.keys()); pg.dirty = true; }
-    for (const [id, o] of D.orig) { const t = C.transformStroke(o, m); D.out.set(id, t); D.live.set(id, Object.assign({}, o, t)); }
+    startLive(pg);
+    for (const [id, o] of D.orig) { const t = noteSize(pg, o, C.transformStroke(o, m), m); D.out.set(id, t); D.live.set(id, Object.assign({}, o, t)); }
     M.paint(pg);
+  }
+  /* a note's height always follows its text: a corner scales the font with the box, a side only rewraps it */
+  function noteSize(pg, o, t, m) {
+    if ((o.tool !== 'text' && o.tool !== 'sticky') || (m.sx === undefined && m.sy === undefined)) return t;
+    if (m.sx === m.sy) { t.size = C.clamp(Math.round((o.size || 18) * m.sx * 2) / 2, 6, 96); t.w = (o.w || 0.28) * t.size / (o.size || 18); }
+    else if (o.aw) t.aw = null;
+    t.h = M.fitTextHeight(Object.assign({}, o, t), pg); return t;
   }
   function finishTransform(pg, cancelled) {
     const D = drag; drag = null; S.skip = null;
@@ -186,6 +207,7 @@
   }
 
   /* ----- overlay: lasso / rectangle preview, live transform, frame + handles, crop ----- */
+  M.on('overlay-busy', o => { if (drag || crop || (sel.page === o.pg.n && sel.ids.length) || (zw.open && zw.page === o.pg.n)) o.busy = true; });
   M.on('overlay', ({ pg, ctx }) => {
     const k = pg.ink.width / pg.totW, P = (u, v) => pg.px(u, v);
     if (drag && drag.page === pg.n && drag.live) {
@@ -224,8 +246,8 @@
     const f = frame(pg); if (!f) return;
     const a0 = P(f.x0, f.y0), a1 = P(f.x1, f.y1);
     ctx.save(); ctx.strokeStyle = TEAL; ctx.lineWidth = 1.6 * k; ctx.setLineDash([5 * k, 4 * k]);
-    ctx.strokeRect(a0[0], a0[1], a1[0] - a0[0], a1[1] - a0[1]); ctx.setLineDash([]);
-    for (const [hk, q] of Object.entries(f.h)) { const x = P(...q); dot(ctx, x[0], x[1], hk.length === 1 ? hr * 0.78 : hr, hk.length === 1 ? '#e3f3f1' : '#fff'); }
+    if (!f.ends) ctx.strokeRect(a0[0], a0[1], a1[0] - a0[0], a1[1] - a0[1]); ctx.setLineDash([]);
+    for (const [hk, q] of Object.entries(f.h)) { const x = P(...q); dot(ctx, x[0], x[1], hk.length === 1 && !f.ends ? hr * 0.78 : hr, hk.length === 1 && !f.ends ? '#e3f3f1' : '#fff'); }
     if (f.rot) {                                                  /* rotate handle: a teal knob on a stem, with a small turning arrow */
       const st = P(...f.stem), ro = P(...f.rot); ctx.beginPath(); ctx.moveTo(st[0], st[1]); ctx.lineTo(ro[0], ro[1]); ctx.stroke();
       dot(ctx, ro[0], ro[1], hr + 1.5 * k, TEAL);
@@ -233,6 +255,18 @@
     }
     ctx.restore();
   }
+  /* Shape tools: after drawing, the shape can be stretched by its handles or moved by its line at once; pressing anywhere else
+     starts the next one. A tap on any shape selects it with the full bar. */
+  M.shapeEdit = (pg, e, p) => {
+    if (!sel.ids.length) return null;
+    if (sel.page === pg.n) {
+      const f = frame(pg), one = selItems()[0];
+      if (f && one && (handleAt(pg, f, p, hitR(e)) || (sel.ids.length === 1 && C.distToStroke(one, p[0], p[1], pg.cssW, pg.cssH) <= 9))) return lasso;
+    }
+    clearSel(); return null;
+  };
+  M.on('shape-done', s => { sel.page = s.page; sel.ids = [s.id]; soft = true; M.paint(M.page(s.page)); updateBar(); });
+  M.on('shape-tap', ({ pg, p }) => { const s = pickAt(pg, p); if (!s || kind(s) !== 'shape') return; sel.page = pg.n; sel.ids = [s.id]; soft = false; M.paint(pg); updateBar(); });
   M.on('select-refresh', () => {
     sel.ids = sel.ids.filter(id => byId(id)); if (!sel.ids.length) sel.page = 0;
     if (crop && !(byId(crop.id) && sel.ids.includes(crop.id))) crop = null;
@@ -291,7 +325,8 @@
   const canDash = s => s.tool === 'pen' || C.SHAPES.includes(s.tool);
   function styleProps(s, props) {
     const p = {};
-    if (typeof props.color === 'string' && HEX6.test(props.color) && canColor(s) && s.color !== props.color) p.color = props.color;
+    if (typeof props.color === 'string' && HEX6.test(props.color) && canColor(s) && s.color !== props.color) { p.color = props.color; if (s.fill && C.isClosed(s)) p.fill = props.color; }
+    if (typeof props.fill === 'string' && C.isClosed(s)) { const f = props.fill === 'none' ? null : s.color, fa = props.fill === 'solid' ? 1 : null; if ((s.fill || null) !== f || (s.fa || null) !== fa) { p.fill = f; p.fa = fa; } }
     if (typeof props.width === 'number' && props.width > 0 && canWidth(s)) { const w = Math.min(40, props.width); if (s.width !== w) p.width = w; }
     if (typeof props.op === 'number' && Number.isFinite(props.op) && (canOp(s) || s.tool === 'pen' || C.SHAPES.includes(s.tool))) { const o = Math.round(C.clamp(props.op, 0.1, 1) * 100) / 100; if ((s.op || defOp(s)) !== o) p.op = o; }
     if (typeof props.dash === 'string' && (C.DASHES || ['solid', 'dashed', 'dotted']).includes(props.dash) && canDash(s)) { const d = props.dash === 'solid' ? null : props.dash; if ((s.dash || null) !== d) p.dash = d; }
@@ -504,74 +539,89 @@
     const gm = B.mode = group('sel-mode', 'طريقة التحديد');
     B.free = mk(gm, 'sel-mode-free', 'تحديد حر', IC.free, () => setMode('free'), 'حر');
     B.rect = mk(gm, 'sel-mode-rect', 'تحديد بمستطيل', IC.rect, () => setMode('rect'), 'مستطيل');
+    /* one short row: colour · duplicate · copy · paste · crop · delete · more; the rest opens as a panel of the bar */
     const ga = B.acts = group('sel-acts', 'إجراءات');
-    B.copy = mk(ga, 'sel-copy', 'نسخ', IC.copy, () => copy());
-    B.cut = mk(ga, 'sel-cut', 'قص', '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>', () => cut());
-    B.paste = mk(ga, 'sel-paste', 'لصق', IC.paste, () => paste());
-    B.dup = mk(ga, 'sel-dup', 'تكرار', IC.dup, () => duplicate());
-    B.rotAny = mk(ga, 'sel-rot-any', 'تدوير 90°', IC.rot, () => rotate90(), '90°');
-    B.fliphAny = mk(ga, 'sel-fliph-any', 'قلب أفقي', IC.fx, () => flip('x'), '');
-    B.front = mk(ga, 'sel-front', 'إلى الأمام', IC.front, () => zorder(true));
-    B.back = mk(ga, 'sel-back', 'إلى الخلف', IC.back, () => zorder(false));
-    B.del = mk(ga, 'sel-del', 'حذف', IC.del, () => del());
-    const gi = B.img = group('sel-img', 'الصورة');
-    mk(gi, 'sel-fliph', 'قلب أفقي', IC.fx, () => flip('x'));
-    mk(gi, 'sel-flipv', 'قلب عمودي', IC.fy, () => flip('y'));
-    mk(gi, 'sel-rot90', 'تدوير 90°', IC.rot, () => rotate90(), 'تدوير \u206690°\u2069');
-    mk(gi, 'sel-crop', 'قص الصورة', IC.crop, () => cropStart(), 'قص');
-    B.uncrop = mk(gi, 'sel-uncrop', 'إعادة الصورة كاملة', IC.full, () => uncrop(), 'الصورة كاملة');
+    B.props = mk(ga, 'sel-props', 'اللون والسُمك والشفافية', '', () => togglePan('style'), ''); B.props.innerHTML = '<span class="sel-dot"></span>';
+    B.dup = mk(ga, 'sel-dup', 'تكرار', IC.dup, () => duplicate(), '');
+    B.copy = mk(ga, 'sel-copy', 'نسخ', IC.copy, () => copy(), '');
+    B.paste = mk(ga, 'sel-paste', 'لصق', IC.paste, () => paste(), '');
+    B.cropB = mk(ga, 'sel-crop', 'قص الصورة', IC.crop, () => cropStart(), '');
+    B.del = mk(ga, 'sel-del', 'حذف', IC.del, () => del(), '');
+    B.more = mk(ga, 'sel-more', 'إجراءات أخرى', '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>', () => togglePan('more'), '');
+    const gm2 = B.morePan = group('sel-pan sel-morepan', 'إجراءات أخرى');
+    mk(gm2, 'sel-front', 'إلى الأمام', IC.front, () => zorder(true));
+    mk(gm2, 'sel-back', 'إلى الخلف', IC.back, () => zorder(false));
+    mk(gm2, 'sel-rot90', 'تدوير 90°', IC.rot, () => rotate90(), 'تدوير \u206690°\u2069');
+    mk(gm2, 'sel-fliph', 'قلب أفقي', IC.fx, () => flip('x'));
+    mk(gm2, 'sel-flipv', 'قلب عمودي', IC.fy, () => flip('y'));
+    mk(gm2, 'sel-cut', 'نقل إلى صفحة أخرى (قص ثم لصق)', '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>', () => cut(), 'قص');
+    B.uncrop = mk(gm2, 'sel-uncrop', 'إعادة الصورة كاملة', IC.full, () => uncrop(), 'الصورة كاملة');
     const gc = B.crop = group('sel-cropping', 'قص الصورة');
     const hint = document.createElement('span'); hint.className = 'sel-hint'; hint.textContent = 'اسحب الزوايا لاختيار الجزء الظاهر'; gc.append(hint);
     mk(gc, 'sel-crop-ok', 'تطبيق القص', IC.done, () => cropApply(), 'تم');
     mk(gc, 'sel-crop-cancel', 'إلغاء القص', IC.clear, () => cropCancel(), 'إلغاء');
-    const gs = B.style = group('sel-style', 'تنسيق المحدد');
+    const gs = B.style = group('sel-pan sel-style', 'تنسيق المحدد');
     B.colors = document.createElement('div'); B.colors.className = 'sel-colors'; gs.append(B.colors);
-    for (const [c, n] of SWATCHES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sel-sw'; b.dataset.color = c; b.title = n; b.setAttribute('aria-label', 'اللون ' + n); b.style.setProperty('--sw', c); b.addEventListener('click', () => applyStyle({ color: c })); B.colors.append(b); }
     const cl = document.createElement('label'); cl.className = 'sel-custom'; cl.title = 'لون آخر';
     B.color = document.createElement('input'); B.color.type = 'color'; B.color.id = 'sel-color'; B.color.value = '#e43d56'; B.color.setAttribute('aria-label', 'لون آخر للمحدد');
     B.color.addEventListener('input', () => previewStyle({ color: B.color.value })); B.color.addEventListener('change', () => applyStyle({ color: B.color.value }));
-    cl.append(B.color); B.colors.append(cl);
+    cl.append(B.color); B.colors.append(cl); B.customL = cl;
     const range = (id, label, min, max, step, toProps) => {
       const l = document.createElement('label'); l.className = 'sel-range'; const t = document.createElement('span'); t.textContent = label;
-      const i = document.createElement('input'); i.type = 'range'; i.id = id; i.min = min; i.max = max; i.step = step; i.setAttribute('aria-label', label);
-      i.addEventListener('input', () => previewStyle(toProps(+i.value))); i.addEventListener('change', () => applyStyle(toProps(+i.value)));
-      l.append(t, i); gs.append(l); return l;
+      const i = document.createElement('input'), o = document.createElement('output'); i.type = 'range'; i.id = id; i.min = min; i.max = max; i.step = step; i.setAttribute('aria-label', label);
+      i.addEventListener('input', () => { o.textContent = id === 'sel-op' ? i.value + '%' : i.value; previewStyle(toProps(+i.value)); }); i.addEventListener('change', () => applyStyle(toProps(+i.value)));
+      l.append(t, i, o); gs.append(l); return l;
     };
+    B.fillL = document.createElement('div'); B.fillL.className = 'sel-fill'; B.fillL.setAttribute('role', 'group'); B.fillL.setAttribute('aria-label', 'التعبئة');
+    const ft = document.createElement('span'); ft.textContent = 'التعبئة'; B.fillL.append(ft);
+    for (const [v, t] of [['none', 'بلا'], ['tint', 'شفافة'], ['solid', 'ممتلئة']]) { const x = document.createElement('button'); x.type = 'button'; x.className = 'sel-fb'; x.dataset.fill = v; x.textContent = t; x.onclick = () => applyStyle({ fill: v }); B.fillL.append(x); }
+    gs.append(B.fillL);
     B.widthL = range('sel-width', 'السُمك', 1, 20, 0.5, v => ({ width: v })); B.width = B.widthL.querySelector('input');
     B.opL = range('sel-op', 'الشفافية', 10, 100, 5, v => ({ op: v / 100 })); B.op = B.opL.querySelector('input');
-    const t = B.types = group('st-types', 'أنواع قابلة للتحديد');
-    for (const [k, label] of [['ink', 'رسم'], ['shape', 'أشكال'], ['text', 'نصوص'], ['img', 'صور'], ['hl', 'تظليل النص']]) {
-      const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = types[k]; c.dataset.type = k;
-      c.onchange = () => { types[k] = c.checked; try { localStorage.setItem('medixa.studio.lasso.v1', JSON.stringify(types)); } catch {} };
-      l.append(c, ' ' + label); t.append(l);
-    }
+    const gt = B.types = group('sel-what', 'ما يُحدَّد');              /* the five kinds are in the lasso's settings sheet */
+    B.what = mk(gt, 'sel-types', 'ما يحدده التحديد الحر، وبقية إعداداته', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>', () => M.toolSettings && M.toolSettings(), 'الكل');
     B.clear = mk(bar, 'sel-clear', 'إلغاء التحديد', IC.clear, () => clearSel(), '');
     document.body.append(bar); return bar;
   }
+  let pan = null, panKey = '', palKey = '';
+  function togglePan(k) { pan = pan === k ? null : k; updateBar(); }
+  /* pen colours for writing, marker colours when only highlights are selected */
+  function paintSwatches(marker) {
+    const k = marker ? 'marker' : 'pen'; if (k === palKey) return; palKey = k;
+    B.colors.querySelectorAll('.sel-sw').forEach(x => x.remove());
+    for (const [c, n] of ((M.palettes && M.palettes[k]) || SWATCHES)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sel-sw'; b.dataset.color = c; b.title = n; b.setAttribute('aria-label', 'اللون ' + n); b.style.setProperty('--sw', c); b.addEventListener('click', () => applyStyle({ color: c })); B.colors.insertBefore(b, B.customL); }
+  }
   function updateBar() {
-    const b = ensureBar(), items = selItems(), has = items.length > 0;
+    const b = ensureBar(), items = soft ? [] : selItems(), has = items.length > 0, key = sel.ids.join();
+    if (key !== panKey || crop) { panKey = key; pan = null; }
     b.classList.toggle('open', S.tool === 'lasso' || has); b.classList.toggle('has-sel', has); b.classList.toggle('cropping', !!crop);
     for (const [m, el] of [['free', B.free], ['rect', B.rect]]) el.setAttribute('aria-pressed', String(selMode === m));
-    for (const c of B.types.querySelectorAll('input')) c.checked = !!types[c.dataset.type];
+    const on = Object.keys(types).filter(k => types[k]).length; B.what.lastChild.textContent = on === 5 ? 'يحدد الكل' : on ? 'يحدد ' + on + ' من 5' : 'لا شيء محدد'; B.what.classList.toggle('is-part', on !== 5);
     const img = oneImage(), mov = items.some(movable);
-    B.mode.hidden = has || !!crop; B.style.hidden = !has || !!crop; B.acts.hidden = !!crop || !(has || (clip && clip.items.length));
-    B.colors.hidden = !items.some(canColor); B.widthL.hidden = !items.some(canWidth); B.opL.hidden = !items.some(canOp);
-    for (const el of [B.copy, B.cut, B.dup, B.front, B.back]) if (el) el.hidden = !mov;
-    if (B.rotAny) B.rotAny.hidden = !mov || !!img;
-    if (B.fliphAny) B.fliphAny.hidden = !mov || !!img;
+    const col = items.some(canColor), wid = items.some(canWidth), ops = items.some(canOp);
+    B.mode.hidden = has || !!crop; B.acts.hidden = !!crop || !(has || (clip && clip.items.length));
+    B.colors.hidden = !col; B.widthL.hidden = !wid; B.opL.hidden = !ops;
+    const fi = items.find(C.isClosed); B.fillL.hidden = !fi; if (fi) for (const x of B.fillL.querySelectorAll('.sel-fb')) x.setAttribute('aria-pressed', String(x.dataset.fill === (!fi.fill ? 'none' : fi.fa === 1 ? 'solid' : 'tint')));
+    B.props.hidden = !has || !(col || wid || ops); B.copy.hidden = B.dup.hidden = B.more.hidden = !mov;
+    if (pan === 'more' && !mov || !has) pan = null;
+    B.style.hidden = pan !== 'style'; B.morePan.hidden = pan !== 'more';
+    B.props.setAttribute('aria-expanded', String(pan === 'style')); B.more.setAttribute('aria-expanded', String(pan === 'more'));
     B.del.hidden = !has; B.paste.hidden = !(clip && clip.items.length);
-    B.img.hidden = !img || !!crop; B.uncrop.hidden = !(img && img.crop); B.crop.hidden = !crop;
+    B.cropB.hidden = !img; B.uncrop.hidden = !(img && img.crop); B.crop.hidden = !crop;
     B.types.hidden = has; B.clear.hidden = !has || !!crop;
     if (has && !preview) {                                       /* sliders and swatches show the first item's look */
-      const f = items[0], w = items.find(canWidth), o = items.find(canOp);
+      paintSwatches(items.every(x => x.tool === 'highlight' || x.tool === 'texthl'));
+      const f = items.find(canColor) || items[0], w = items.find(canWidth), o = items.find(canOp);
       if (w) B.width.value = w.width || 3; if (o) B.op.value = Math.round((o.op || defOp(o)) * 100);
       if (f.color && HEX6.test(f.color)) B.color.value = f.color;
+      B.props.classList.toggle('no-color', !col); B.props.firstChild.style.setProperty('--sw', col && f.color || 'transparent');
       for (const sw of B.colors.querySelectorAll('.sel-sw')) sw.setAttribute('aria-pressed', String(!!f.color && sw.dataset.color.toLowerCase() === f.color.toLowerCase()));
     }
+    for (const l of [B.widthL, B.opL]) { const i = l.querySelector('input'); l.lastChild.textContent = l === B.opL ? i.value + '%' : i.value; }
     placeSelBar();
   }
   function placeSelBar() {
-    if (!bar || !bar.classList.contains('open')) return;
+    if (!bar || !bar.classList.contains('open') || soft) return;
     if (matchMedia('(max-width: 720px)').matches || !sel.ids.length || !sel.page) {
       bar.style.top = ''; bar.style.left = ''; bar.style.right = ''; bar.style.marginInline = '';
       return;
@@ -587,7 +637,8 @@
     const bw = bar.offsetWidth || 420, bh = bar.offsetHeight || 52;
     const minTop = document.body.classList.contains('st-compact') ? 74 : 124, maxBot = innerHeight - 76;
     let y = boxTop - bh - 14;
-    if (y < minTop) y = boxBot + 14;
+    const above = y >= minTop; if (!above) y = boxBot + 14;
+    bar.classList.toggle('is-above', above);
     if (y + bh > maxBot) y = Math.max(minTop, Math.min(maxBot - bh, boxTop + 12));
     const x = Math.max(12, Math.min(innerWidth - bw - 12, Math.round(boxCx - bw / 2)));
     bar.style.top = Math.round(y) + 'px';
@@ -610,7 +661,7 @@
     if (mod && key === 'c') { if (sel.ids.length && !textSel()) { e.preventDefault(); copy(); } return; }
     if (mod) return;
     const step = e.shiftKey ? 10 : 1;
-    if (e.key === 'Escape') { if (crop) cropCancel(); else { clearSel(); closeEditor(true); } }
+    if (e.key === 'Escape') { if (crop) cropCancel(); else clearSel(); }
     else if (e.key === 'Enter' && crop) { e.preventDefault(); cropApply(); }
     else if (crop) return;
     else if (e.key === 'Delete' || e.key === 'Backspace') { if (sel.ids.length) { e.preventDefault(); del(); } }
@@ -621,100 +672,7 @@
   });
   M.on('tool', t => {
     if (t !== 'lasso') { if (drag && drag.orig) { const pg = M.page(drag.page); if (pg) finishTransform(pg, true); } drag = null; crop = null; if (sel.ids.length) clearSel(); }
-    updateBar(); if (t !== 'text' && t !== 'sticky') closeEditor(false);
-  });
-
-  /* =============================== text + sticky notes =============================== */
-  let editor = null;
-  const FILLS = ['#fff3a3', '#cdeff0', '#ffd9de', '#dcf3c6'];
-  const TSIZES = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40];
-  function textAt(pg, p) {
-    const list = S.items.filter(s => s && s.page === pg.n && (s.tool === 'text' || s.tool === 'sticky') && C.validStroke(s));
-    for (let i = list.length - 1; i >= 0; i--) { const b = C.bounds(list[i]); if (inside(b, p)) return list[i]; }
-    return null;
-  }
-  function closeEditor(cancel) {
-    if (!editor) return;
-    const ed = editor; editor = null;
-    if (!cancel && ed.commit) ed.commit();
-    ed.el.remove();
-  }
-  function openEditor(pg, p, tool, existing) {
-    closeEditor(false);
-    const el = document.createElement('div'); el.className = 'st-editor'; el.dataset.kind = tool;
-    const ta = document.createElement('textarea'); ta.maxLength = C.LIMITS.text; ta.dir = 'auto'; ta.rows = 3; ta.setAttribute('aria-label', tool === 'sticky' ? 'نص الملاحظة اللاصقة' : 'نص التعليق'); ta.value = existing ? existing.text : '';
-    const w = existing ? existing.w : 0.28, def = M.style('text') || {};
-    /* look of the note: its own values, or the text tool's current style for a new one (older notes: defaults) */
-    const look = existing ? { size: existing.size || 18, bold: !!existing.bold, italic: !!existing.italic, color: existing.color || '#18334b' }
-      : { size: C.clamp(def.size || 18, 6, 96), bold: !!def.bold, italic: !!def.italic, color: HEX6.test(def.color || '') ? def.color : '#18334b' };
-    const x0 = existing ? C.bounds(existing)[0] : C.clamp(p[0], -pg.ext.l, 1 + pg.ext.r - w), y0 = existing ? C.bounds(existing)[1] : C.clamp(p[1], -pg.ext.t, 0.9 + pg.ext.b);
-    const kx = 1 + pg.ext.l + pg.ext.r, ky = 1 + pg.ext.t + pg.ext.b;
-    el.style.left = ((x0 + pg.ext.l) / kx * 100) + '%'; el.style.top = ((y0 + pg.ext.t) / ky * 100) + '%'; el.style.width = (w / kx * 100) + '%';
-    const restyle = () => { ta.style.fontSize = (look.size * pg.cssW / 800) + 'px'; ta.style.fontWeight = look.bold ? '700' : ''; ta.style.fontStyle = look.italic ? 'italic' : ''; ta.style.color = look.color; };
-    /* style row: size, bold, italic, colour */
-    const sr = document.createElement('div'); sr.className = 'st-editor-style'; sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'تنسيق النص');
-    const sz = document.createElement('select'); sz.className = 'st-ed-size'; sz.setAttribute('aria-label', 'حجم الخط');
-    for (const v of [...new Set(TSIZES.concat(look.size))].sort((a, b) => a - b)) { const o = document.createElement('option'); o.value = v; o.textContent = v; sz.append(o); }
-    sz.value = String(look.size); sz.addEventListener('change', () => { look.size = +sz.value; restyle(); });
-    const tog = (cls, label, ch, prop) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'st-ed-tog ' + cls; b.textContent = ch; b.setAttribute('aria-label', label); b.title = label; b.setAttribute('aria-pressed', String(look[prop]));
-      b.addEventListener('click', () => { look[prop] = !look[prop]; b.setAttribute('aria-pressed', String(look[prop])); restyle(); }); return b;
-    };
-    const col = document.createElement('input'); col.type = 'color'; col.className = 'st-ed-color'; col.value = look.color; col.setAttribute('aria-label', 'لون النص'); col.title = 'لون النص';
-    col.addEventListener('input', () => { look.color = col.value; restyle(); });
-    sr.append(sz, tog('st-ed-b', 'عريض', 'B', 'bold'), tog('st-ed-i', 'مائل', 'I', 'italic'), col);
-    restyle();
-    const row = document.createElement('div'); row.className = 'st-editor-row';
-    let fill = existing && existing.fill || FILLS[0];
-    if (tool === 'sticky') for (const f of FILLS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'st-fill'; b.dataset.fill = f; b.setAttribute('aria-label', 'لون الملاحظة'); b.style.background = f; b.onclick = () => { fill = f; ta.style.background = f; }; row.append(b); }
-    if (tool === 'sticky') ta.style.background = fill;
-    const okb = document.createElement('button'); okb.type = 'button'; okb.className = 'st-ok'; okb.textContent = 'حفظ'; okb.onclick = () => closeEditor(false);
-    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'إلغاء'; cancel.onclick = () => closeEditor(true);
-    row.append(okb, cancel);
-    if (existing) { const d = document.createElement('button'); d.type = 'button'; d.className = 'st-del'; d.textContent = 'حذف'; d.onclick = () => { editor = null; el.remove(); M.commit(M.removeItems([existing.id])); }; row.append(d); }
-    el.append(sr, ta, row); pg.wrap.append(el);
-    { const r = sr.getBoundingClientRect(), wr = pg.wrap.getBoundingClientRect(); let dx = 0;   /* a narrow note: the style row stays on one line, inside the page */
-      if (r.right > wr.right) dx = wr.right - r.right; if (r.left + dx < wr.left) dx = wr.left - r.left; if (dx) sr.style.transform = 'translateX(' + Math.round(dx) + 'px)'; }
-    ta.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); closeEditor(true); } else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); closeEditor(false); } });
-    editor = { el, ta, pg, look, commit() {
-      const text = ta.value.replace(/\s+$/g, '');
-      if (existing) {
-        const cur = byId(existing.id) || existing;
-        if (!text) { M.commit(M.removeItems([existing.id])); return; }
-        const props = {};
-        if (text !== cur.text) props.text = text;
-        if (tool === 'sticky' && fill !== cur.fill) props.fill = fill;
-        if (look.size !== (cur.size || 18)) props.size = look.size;
-        if (look.bold !== !!cur.bold) props.bold = look.bold;
-        if (look.italic !== !!cur.italic) props.italic = look.italic;
-        if (look.color !== (cur.color || '#18334b')) props.color = look.color;
-        if (!Object.keys(props).length) return;
-        record(editOps([cur], s => { props.h = M.fitTextHeight(Object.assign({}, s, props), pg); return props; }));
-        return;
-      }
-      if (!text) return;
-      const s = { id: C.newId(), v: 2, rev: 1, page: pg.n, tool, color: look.color, width: 3, text, size: look.size, w, h: 0.1, points: [[x0, y0]] };
-      if (look.bold) s.bold = true; if (look.italic) s.italic = true;
-      if (tool === 'sticky') s.fill = fill;
-      s.h = M.fitTextHeight(s, pg); if (y0 + s.h > 1 + pg.ext.b) s.points = [[x0, Math.max(-pg.ext.t, 1 + pg.ext.b - s.h)]];
-      M.commit([M.addItem(s)]);
-      M.setStyle('text', { size: look.size, bold: look.bold, italic: look.italic, color: look.color });   /* the next note starts like this one */
-    } };
-    setTimeout(() => ta.focus({ preventScroll: true }), 0);
-  }
-  for (const t of ['text', 'sticky']) M.registerTool(t, {
-    down(pg, e, p) {
-      if (editor && editor.pg === pg && editor.el.contains(e.target)) return false;
-      const hit = textAt(pg, p); openEditor(pg, p, hit ? hit.tool : t, hit);
-      return false;
-    }, move() {}, up() {}
-  });
-  /* double tap / double click on text with any tool reopens it for editing */
-  addEventListener('dblclick', ev => {
-    const c = ev.target.closest && ev.target.closest('canvas.ink'); if (!c) return;
-    const pg = [...S.pages.values()].find(x => x.ink === c); if (!pg) return;
-    const r = c.getBoundingClientRect(), x = pg.ext, p = [(ev.clientX - r.left) / r.width * (1 + x.l + x.r) - x.l, (ev.clientY - r.top) / r.height * (1 + x.t + x.b) - x.t], hit = textAt(pg, p);
-    if (hit) openEditor(pg, p, hit.tool, hit);
+    updateBar();
   });
 
   /* =============================== Zoom Writing =============================== */
@@ -746,16 +704,22 @@
       e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch {}
       const m = map(e), tool = zw.prev === 'highlight' ? 'highlight' : 'pen';
       drawing = { id: e.pointerId, s: { id: C.newId(), v: 2, rev: 1, page: zw.page, tool, color: S.color, width: Math.max(0.5, S.width / zw.mag), points: [[m[0], m[1]]] }, lastSu: m[2] };
-      if (e.pointerType === 'pen' && tool === 'pen') drawing.s.pr = [C.clamp01(e.pressure)];
+      if (tool === 'pen') {                                        /* the same pen as on the page: its type, smoothing and pressure */
+        const st = S.styles.pen, pg = M.page(zw.page), R = zw.R(pg), r = c.getBoundingClientRect(), L = drawing.s;
+        L.pen = st.pen; L.wr = st.wr.slice(); if (st.op < 1) L.op = st.op; if (st.dash && st.dash !== 'solid') L.dash = st.dash;
+        drawing.pg = { cssW: r.width / R.wU, cssH: r.height / R.hV, ext: pg.ext }; M.startInk(drawing.pg, drawing, L, st, [m[0], m[1]], e);
+      }
       zw.live = drawing.s; zwDraw();
     });
     c.addEventListener('pointermove', e => {
       if (!drawing || drawing.id !== e.pointerId) return;
-      for (const ev of ((e.getCoalescedEvents && e.getCoalescedEvents()) || [e])) { const m = map(ev), L = drawing.s, last = L.points[L.points.length - 1]; if (Math.hypot(m[0] - last[0], m[1] - last[1]) < 0.0004) continue; L.points.push([m[0], m[1]]); if (L.pr) L.pr.push(C.clamp01(ev.pressure)); drawing.lastSu = m[2]; }
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const ev of (evs.length ? evs : [e])) { const m = map(ev), L = drawing.s; if (drawing.model) { M.modelMove(drawing.pg, drawing, L, ev, [m[0], m[1]]); drawing.lastSu = m[2]; continue; } const last = L.points[L.points.length - 1]; if (Math.hypot(m[0] - last[0], m[1] - last[1]) < 0.0004) continue; L.points.push([m[0], m[1]]); if (L.pr) L.pr.push(C.clamp01(ev.pressure)); drawing.lastSu = m[2]; }
       zwDraw();
     });
     const end = (e, cancel) => {
       if (!drawing || drawing.id !== e.pointerId) return; const d = drawing; drawing = null; zw.live = null;
+      if (d.model) { M.endInk(d.pg, d, d.s); M.tidyInk(d.s); }
       if (!cancel && d.s.points.length >= 1) { M.commit([M.addItem(d.s)]); autoAdvance(d.lastSu); }
       zwDraw();
     };

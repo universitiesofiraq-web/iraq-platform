@@ -1,0 +1,49 @@
+/* MEDIXA Study Studio — مربع النص والملاحظة اللاصقة على الصفحة (js/studio-textbox.js): إطار ومقابض، وشريط تنسيق قريب من النص */
+.st-tb{position:absolute;z-index:6;touch-action:none;cursor:move;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.st-tb::before{content:"";position:absolute;inset:-22px}                       /* مساحة لمس حول الإطار */
+.st-tb::after{content:"";position:absolute;inset:-5px;border:1.5px solid #0f6e6e;border-radius:6px;pointer-events:none}
+.st-tb.is-edit::after{box-shadow:0 0 0 3px #0f6e6e2b}
+.st-tb.is-drag{cursor:grabbing}
+.st-tb.is-drag::after{border-style:dashed}
+.st-tb textarea{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;max-height:none;display:block;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:normal;pointer-events:none;-webkit-appearance:none;appearance:none}
+.st-tb.is-edit textarea{pointer-events:auto;cursor:text;touch-action:manipulation}
+.st-tb[data-kind=sticky] textarea{box-shadow:0 2px 8px #12304a33}
+.st-tb textarea::placeholder{color:currentColor;opacity:.45}
+.tb-h{position:absolute;z-index:1;width:13px;height:13px;margin:-6.5px;border:2px solid #0f6e6e;border-radius:50%;background:#fff;box-shadow:0 1px 4px #12304a40}
+.th-nw{left:-5px;top:-5px;cursor:nwse-resize}.th-ne{left:calc(100% + 5px);top:-5px;cursor:nesw-resize}
+.th-sw{left:-5px;top:calc(100% + 5px);cursor:nesw-resize}.th-se{left:calc(100% + 5px);top:calc(100% + 5px);cursor:nwse-resize}
+.th-w,.th-e{top:50%;width:8px;height:22px;margin:-11px -4px;border-radius:5px;cursor:ew-resize}
+.th-w{left:-5px}.th-e{left:calc(100% + 5px)}
+.st-tb.is-low .th-ne,.st-tb.is-low .th-sw{display:none}
+.st-tb.is-low .th-w,.st-tb.is-low .th-e{height:16px;margin-block:-8px}
+@media(pointer:coarse){.tb-h{width:18px;height:18px;margin:-9px}.th-w,.th-e{width:10px;height:26px;margin:-13px -5px}}
+
+.st-tbbar{--tb-line:#dbe5ea;--tb-ink:#122c47;--tb-hover:#eef6f7;--tb-on:#e3f3f3;position:fixed;z-index:21;left:0;top:0;max-width:calc(100vw - 16px);padding:4px;border:1px solid var(--tb-line);border-radius:14px;background:#fff;color:var(--tb-ink);box-shadow:0 8px 28px #12304a2e;transition:opacity .14s}
+.st-tbbar[hidden],.st-tbbar [hidden]{display:none!important}
+.st-tbbar.is-away{opacity:0;pointer-events:none}
+.tb-row,.tb-pal,.tb-sws{display:flex;align-items:center;gap:2px}
+.tb-row{overflow-x:auto;scrollbar-width:none}.tb-row::-webkit-scrollbar{display:none}
+.tb-pal{flex-wrap:wrap;padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--tb-line)}
+.tb-b,.tb-sw{flex:none;display:grid;place-items:center;width:40px;height:40px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tb-b:hover{background:var(--tb-hover)}
+.tb-b[aria-pressed=true]{background:var(--tb-on);color:#0f6d6d}
+.tb-b.st-ed-tog{font:500 17px/1 Georgia,"Times New Roman",serif}
+.tb-move{cursor:grab;touch-action:none;color:#4b6578}
+.tb-sep{flex:none;width:1px;height:24px;margin-inline:3px;background:var(--tb-line)}
+.tb-minus,.tb-plus{width:36px}
+.st-tbbar .st-ed-size{flex:none;width:52px;height:36px;padding:0;border:1px solid var(--tb-line);border-radius:9px;background:transparent;color:inherit;font:600 15px/1 system-ui,sans-serif;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;cursor:pointer}
+.tb-dot,.tb-sw::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 1px #0003}
+.tb-sw[aria-pressed=true]{box-shadow:inset 0 0 0 2px #0f6e6e;border-radius:50%}
+.tb-sw.st-fill::before{border-radius:6px}.tb-sw.st-fill[aria-pressed=true]{border-radius:10px}
+.st-tbbar .st-ed-color{flex:none;width:30px;height:30px;margin:5px;padding:4px;border:0;border-radius:50%;background:conic-gradient(#e43d56,#f2c230,#4cc38a,#0f6e6e,#9b5de5,#e43d56);cursor:pointer;overflow:hidden}
+.st-tbbar .st-ed-color::-webkit-color-swatch-wrapper{padding:0}.st-tbbar .st-ed-color::-webkit-color-swatch{border:0;border-radius:50%}
+.st-tbbar .st-del{color:#a32727}
+.st-tbbar .st-ok{background:#0f6e6e;color:#fff}.st-tbbar .st-ok:hover{background:#0f6d6d}
+.st-tbbar :focus-visible{outline:3px solid #0f6e6e;outline-offset:-2px}
+@media(pointer:coarse){.tb-b,.tb-sw{width:44px;height:44px}.tb-minus,.tb-plus{width:40px}.st-tbbar .st-ed-size{height:40px;font-size:16px}}
+@media(max-width:400px){.tb-b{width:40px}.tb-minus,.tb-plus{width:36px}.st-tbbar .st-ed-size{width:46px}}
+body.medixa-dark .st-tbbar{--tb-line:#34444f;--tb-ink:#e8eef2;--tb-hover:#22313c;--tb-on:#123b3d;background:#1b2630;box-shadow:0 8px 28px #0008}
+body.medixa-dark .tb-b[aria-pressed=true]{color:#7fdcdc}
+body.medixa-dark .tb-move{color:#a9bcc8}
+body.medixa-dark .st-tbbar .st-del{color:#ff8a8a}
+body.medixa-dark .st-tbbar .st-ed-size option{background:#1b2630}

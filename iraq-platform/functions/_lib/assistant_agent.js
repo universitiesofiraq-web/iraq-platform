@@ -9,6 +9,7 @@ import { retrieve, readDoc, listDocs, docInfo, keywords, latinCount, narrow, cou
 import { asData } from "./assistant_prompts.js";
 import { stepFetch, readSse } from "./assistant_models.js";
 import { listMistakes } from "./assistant_study.js";
+import { recordUsage, estTokens } from "./assistant_usage.js";
 
 export const MAX_STEPS = 4;
 
@@ -31,7 +32,8 @@ export const AGENT_TOOLS = [
     { query: { type: "string", description: "Keywords, English or Arabic" } }, ["query"]),
   fn("review_mistakes", "Show the student, as an interactive quiz, the questions they answered wrongly before. Use for 'راجع أخطائي', 'review my mistakes', 'what am I weak in'.", { course: { type: "string", description: "Optional subject id" } })
 ];
-const TOOL_NAMES = new Set(AGENT_TOOLS.map((t) => t.function.name));
+// «محاضراتي فقط»: لا مرجع من الإنترنت. يُنزع من القائمة ويُرفض تنفيذه إن طلبه النموذج
+export const toolsFor = (kmode) => (kmode === "source" ? AGENT_TOOLS.filter((t) => t.function.name !== "search_web") : AGENT_TOOLS);
 const clip = (s, n) => String(s == null ? "" : s).slice(0, n);
 
 /* ---------- سجل المصادر ومراجع المحاضرات ---------- */
@@ -77,8 +79,9 @@ async function exec(name, args, c) {
     if (!words.length && c.expand) words = await c.expand(env, q);
     if (!words.length) return { out: "No usable keywords." };
     const r = await retrieve(env, scope, { query: q, words, utype: past ? "exam" : null, expand: c.expand || null });
-    if (!r.items.length) return { out: past ? "No past exam questions matched (they may not be uploaded for this subject). Say so plainly." : "No lecture text matched. Try other keywords once; if still nothing, say it was not found in their lectures and answer from your own knowledge.", n: 0 };
-    return { out: formatResults(reg, r.items) + (r.weak ? "\n(weak match: these excerpts may not answer the question. If they don't, say so, answer from your own knowledge and don't cite them.)" : ""), n: r.items.length };
+    const own = c.kmode === "source" ? "do not answer that from your own knowledge" : "answer from your own knowledge"; // «محاضراتي فقط»
+    if (!r.items.length) return { out: past ? "No past exam questions matched (they may not be uploaded for this subject). Say so plainly." : "No lecture text matched. Try other keywords once; if still nothing, say it was not found in their lectures and " + own + ".", n: 0 };
+    return { out: formatResults(reg, r.items) + (r.weak ? "\n(weak match: these excerpts may not answer the question. If they don't, say so, " + own + " and don't cite them.)" : ""), n: r.items.length };
   }
   if (name === "search_web") {
     const got = await searchWeb(clip(args.query, 200), c.fetchImpl).catch(() => []);
@@ -176,9 +179,11 @@ export async function chatStep(p, c, msgs, tools, onDelta) {
   let content = "";
   const calls = [];
   if (p.name === "workers") {
-    const out = await c.aiRun(c.env, env.CF_AI_TOOL_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+    const model = env.CF_AI_TOOL_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", t0 = Date.now();
+    const out = await c.aiRun(c.env, model, {
       messages: plainMessages(msgs), max_tokens: 1800, ...(tools ? { tools: tools.map((t) => t.function) } : {})
     });
+    if (env.AI_METERED === "1") await recordUsage(env, Date.now(), "workers", { model, ms: Date.now() - t0 }, estTokens(msgs), estTokens(c.aiText(out) || (out && out.tool_calls) || ""));
     for (const t of (out && out.tool_calls) || []) calls.push({ id: "w" + calls.length, name: t.name || (t.function && t.function.name), args: parseArgs(t.arguments || (t.function && t.function.arguments)) });
     content = c.aiText(out) || "";
     if (!calls.length && content) onDelta(content);
@@ -241,6 +246,7 @@ export async function runAgent(c) {
   c.quizShown = c.quizShown || {};
   c.sheetShown = c.sheetShown || {};
   let last = new Error("no_provider");
+  const tools = toolsFor(c.kmode), names = new Set(tools.map((t) => t.function.name));
   for (const p of c.providerChain(c.env)) {
     let shown = false;
     try {
@@ -249,7 +255,7 @@ export async function runAgent(c) {
         // وكيل بطيء (مزوّد مزدحم): نتوقف ونجيب مباشرة بدل أن ينتظر الطالب دقائق
         if (c.deadline && Date.now() > c.deadline) throw new Error("agent_slow");
         let streamed = "";
-        const res = await chatStep(p, c, msgs, step < MAX_STEPS ? AGENT_TOOLS : null, (d) => { streamed += d; shown = true; c.emit({ d }); });
+        const res = await chatStep(p, c, msgs, step < MAX_STEPS ? tools : null, (d) => { streamed += d; shown = true; c.emit({ d }); });
         if (!res.calls.length) {
           if (!res.content.trim()) throw new Error(p.name + " empty");
           return { text: res.content, via: p.name, steps: step };
@@ -259,7 +265,7 @@ export async function runAgent(c) {
         msgs.push({ role: "assistant", ...(res.content ? { content: res.content } : {}), tool_calls: todo.map((t) => ({ id: t.id, type: "function", function: { name: t.name, arguments: JSON.stringify(t.args) } })) });
         // الأدوات المستقلة تعمل معاً (أسرع)، والنتائج تعود للنموذج بترتيب طلبها
         const outs = await Promise.all(todo.map(async (t) => {
-          if (!TOOL_NAMES.has(t.name)) return { out: "Unknown tool." };
+          if (!names.has(t.name)) return { out: "Unknown tool." };
           const what = clip(t.args.query || "", 80);
           c.emit({ step: { tool: t.name, what, state: "run" } });
           let r;

@@ -106,3 +106,16 @@ test("side menu: one place per destination", () => {
   assert.equal(new Set(hrefs).size, hrefs.length);
   assert.doesNotMatch(body, /soon: true/);
 });
+
+test("install asks the server for every shell file instead of trusting the HTTP cache", async () => {
+  const asked = [], handlers = {};
+  vm.runInNewContext(read("sw.js"), {
+    URL, Response, Headers, location: { origin: "https://example.test" }, importScripts() {},
+    Request: class { constructor(url, init = {}) { this.url = url; this.cache = init.cache; } },
+    self: { addEventListener: (n, h) => { handlers[n] = h; }, skipWaiting: async () => {}, clients: { claim() {} } },
+    caches: { open: async () => ({ add: async r => { asked.push(r); if (r.url === "offline.html") throw new Error("404"); } }), keys: async () => [], delete: async () => {} }
+  });
+  let done; handlers.install({ waitUntil: p => { done = p; } }); await done;
+  assert.ok(asked.length > 10);
+  assert.ok(asked.every(r => r.cache === "no-cache"));
+});
