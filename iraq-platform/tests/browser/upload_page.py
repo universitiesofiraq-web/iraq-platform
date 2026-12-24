@@ -27,6 +27,7 @@ try:
     # ممثل المرحلة: رفع دفعة
     g = page(6); ok("تدخل بلا رمز", g.locator("#appArea").is_visible()); ok("تبويب واحد ظاهر", g.locator(".up-pane:visible").count() == 1)
     g.select_option("#course", "s13"); g.set_input_files("#file", [f("Lecture 1 - intro.pdf"), f("Lecture 3 - loops.pdf")]); g.wait_for_timeout(300)
+    g.wait_for_function("document.querySelectorAll('.up-row .is-ok').length === 2")   # كل ملف يُفحص قبل الرفع، والمفحوص وحده يُرسل
     ok("اقتراح الأرقام", [e.input_value() for e in g.locator(".r-number").all()] == ["1", "3"]); shot(g, "up-queue390"); ok("هاتف بلا فيض", fits(g)); ok("أهداف لمس %s" % small(g), not small(g))
     g.click("#send"); g.wait_for_timeout(2000); ok("تم الرفع", "تم رفع 2" in g.inner_text("#formMsg")); ok("الناقصة 2", g.locator(".up-chip.is-gap").first.inner_text().startswith("2"))
     g.locator("#tab-file").focus(); g.keyboard.press("ArrowLeft"); ok("الأسهم تنقل التبويب", g.locator("#pane-link").is_visible())
