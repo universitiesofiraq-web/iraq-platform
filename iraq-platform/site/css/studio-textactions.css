@@ -69,7 +69,7 @@ body.medixa-dark .st-seltools,body.medixa-dark .st-sel-menu{border-color:#5a595d
 
 /* saved highlight popover */
 .st-ta-pop{width:min(300px,calc(100vw - 24px));padding:10px 12px 12px}
-.st-hp-colors{display:flex;gap:4px;margin-bottom:6px}
+.st-hp-colors{display:grid;grid-template-columns:repeat(5,44px);justify-content:space-between;gap:2px;margin-bottom:6px}
 .st-hp-sw{width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
 .st-hp-sw::before{content:"";display:block;width:26px;height:26px;margin:auto;border-radius:50%;background:var(--c,#f2c230);box-shadow:0 0 0 1px #12304a26}
 .st-hp-sw:hover{background:#eef6f7}
@@ -124,3 +124,58 @@ body.medixa-dark .st-hp-sw[aria-pressed=true]::before{box-shadow:0 0 0 2px #1b26
 
 @media(prefers-reduced-motion:reduce){.st-ta-busy::before{animation:none;border-top-color:#0f6e6e80}}
 @media print{.st-seltools,.st-sel-menu,.st-ta-panel,.st-ta-menu,.st-ta-pop,#st-ta-toast{display:none!important}}
+
+/* ---------- بطاقة الترجمة (tx200): عنوان، النص الأصلي، الاتجاه، ثم الترجمة بخط كبير وأزرارها ---------- */
+#st-tx{--tx-ink:#122c47;--tx-soft:#5b7382;--tx-card:#f3f8f8;--tx-line:#e1eaed;--tx-acc:#0f7676;--tx-result:#eaf6f5;--tx-raise:#fff;
+  display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 24px));padding:14px 16px 14px;border-radius:20px}
+#st-tx[hidden]{display:none}
+body.medixa-dark #st-tx{--tx-ink:#eaf1f4;--tx-soft:#9fb4c0;--tx-card:#22313c;--tx-line:#34444f;--tx-acc:#7fd4d4;--tx-result:#17373a;--tx-raise:#2a3a46}
+#st-tx>*{flex:0 0 auto;margin:0}
+#st-tx .st-ta-head{margin:0;touch-action:none}
+#st-tx .st-tx-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--tx-result);color:var(--tx-acc)}
+#st-tx .st-ta-title{flex:0 1 auto;color:var(--tx-ink);font-size:17px}
+#st-tx .st-tx-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--tx-card);color:var(--tx-soft);font-size:11.5px;font-weight:600}
+#st-tx .st-tx-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#1fa971}
+#st-tx .st-tx-badge[hidden]{display:none}
+#st-tx .st-ta-x{margin-inline-start:auto;border-radius:50%}
+#st-tx .st-tx-src{display:flex;align-items:flex-start;gap:4px;direction:ltr;padding:4px 4px 4px 12px;border-radius:14px;background:var(--tx-card)}
+#st-tx .st-tx-q{flex:1 1 auto;min-width:0;margin:0;padding:10px 0;color:var(--tx-soft);font-size:14px;line-height:1.55;text-align:start;unicode-bidi:plaintext;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;cursor:pointer}
+#st-tx .st-tx-q.open{display:block;max-height:22vh;overflow:auto}
+#st-tx .st-ta-btn.st-tx-ic{flex:0 0 44px;width:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--tx-acc)}
+#st-tx .st-ta-seg{align-self:stretch;display:flex;background:var(--tx-card)}
+#st-tx .st-ta-chip{flex:1;min-height:38px;color:var(--tx-soft)}
+#st-tx .st-ta-chip[aria-pressed=true]{background:var(--tx-raise);color:var(--tx-acc);box-shadow:0 1px 4px #0b1c2e22}
+#st-tx .st-ta-msg{color:var(--tx-soft);font-size:12.5px}
+#st-tx .st-ta-msg:empty{display:none}
+#st-tx.is-done .st-ta-msg{order:3;text-align:center}
+#st-tx .st-ta-out{max-height:36vh;margin:0;padding:14px 16px;border:0;border-radius:16px;background:var(--tx-result);color:var(--tx-ink);font:500 19px/1.95 "IBM Plex Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#st-tx .st-ta-out:lang(en){font-size:16px;line-height:1.65;direction:ltr}
+#st-tx .st-ta-out[hidden]{display:none}
+#st-tx .st-ta-acts{gap:8px}
+#st-tx .st-ta-btn{border-color:var(--tx-line);border-radius:12px;background:transparent;color:var(--tx-ink)}
+#st-tx .st-ta-btn.st-tx-tool{flex:1 1 0;background:var(--tx-card);border-color:transparent}
+#st-tx .st-ta-btn.st-tx-tool svg{color:var(--tx-acc)}
+#st-tx .st-ta-btn.st-ta-primary{border-color:#0f6e6e;background:#0f6e6e;color:#fff}
+#st-tx .st-ta-btn.st-tx-link{flex:1 0 100%;min-height:36px;margin-bottom:-6px;border:0;background:transparent;color:var(--tx-acc)}
+#st-tx .st-ta-note{order:4;color:var(--tx-soft);font-size:11.5px;text-align:center}
+#st-tx .st-ta-note[hidden]{display:none}
+#st-tx .st-tx-bar{height:8px;border-radius:999px;background:var(--tx-card);overflow:hidden;direction:rtl}
+#st-tx .st-tx-bar[hidden]{display:none}
+#st-tx .st-tx-bar i{display:block;height:100%;width:0;border-radius:999px;background:#0f6e6e;transition:width .25s ease}
+/* انتظار الترجمة: سطران باهتان يتحركان مكان النتيجة */
+#st-tx.is-wait::after{content:"";order:2;height:64px;border-radius:16px;background:linear-gradient(90deg,var(--tx-card) 25%,var(--tx-result) 50%,var(--tx-card) 75%) 0 0/200% 100%;animation:st-tx-wait 1.1s linear infinite}
+@keyframes st-tx-wait{to{background-position:-200% 0}}
+@media(max-width:720px){
+  #st-tx{left:0;right:0;width:auto;bottom:calc(var(--st-tb-h,64px) + 4px);border-radius:24px 24px 18px 18px;border-inline:0;padding:6px 16px 12px;box-shadow:0 -10px 34px #0b1c2e33}
+  #st-tx .st-ta-head::before{content:"";position:absolute;top:6px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--tx-line)}
+  #st-tx .st-ta-head{padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce){#st-tx.is-wait::after{animation:none}#st-tx .st-tx-bar i{transition:none}}
+/* المصطلحات الطبية تحت الترجمة */
+#st-tx .st-tx-terms{max-height:22vh;overflow:auto;overscroll-behavior:contain;padding:8px 12px;border:1px solid var(--tx-line);border-radius:14px}
+#st-tx .st-tx-terms[hidden]{display:none}
+#st-tx .st-tx-th{margin:0 0 2px;color:var(--tx-soft);font-size:11.5px;font-weight:600}
+#st-tx .st-tx-term{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:4px 0;border:0;border-top:1px solid var(--tx-line);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+#st-tx .st-tx-th+.st-tx-term{border-top:0}
+#st-tx .st-tx-ar{color:var(--tx-ink);font:600 15px/1.6 "IBM Plex Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif}
+#st-tx .st-tx-en{flex:0 1 46%;color:var(--tx-soft);font-size:12.5px;line-height:1.4;text-align:left}

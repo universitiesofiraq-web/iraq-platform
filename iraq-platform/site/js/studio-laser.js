@@ -71,6 +71,7 @@
     if (strokes.length) raf = requestAnimationFrame(loop);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  M.on('overlay-busy', o => { if (strokes.length) o.busy = true; });
   M.on('overlay', o => { if (strokes.length && o && o.pg && o.ctx) drawOn(o.pg, o.ctx); });
   M.registerTool('laser', {
     passive: true,                                                  /* never marks the document as being edited */

@@ -1,0 +1,9 @@
+Bergamot translator 0.4.9 (npm @browsermt/bergamot-translator), MPL-2.0: https://github.com/browsermt/bergamot-translator
+Translation model in ../mt/en-ar is a Mozilla Firefox Translations model (release "base-memory" en-ar), MPL-2.0:
+https://github.com/mozilla/translations
+MPL-2.0 text: https://www.mozilla.org/MPL/2.0/
+
+Medical terms (../mt/terms-ar.tsv.gz): mostly the Unified Medical Dictionary (WHO), with gaps filled from the Unified
+Dictionary of Gross Anatomy and two other dictionaries, as published in https://github.com/forzagreen/arabterm.
+That project states "CC BY 4.0" for its data as a whole; it shows no permission from WHO for the Unified Medical
+Dictionary, so the licence of that content is NOT confirmed. Built by scripts/gen-medical-terms.py.

@@ -64,7 +64,7 @@ jobs:
         # فحوص تنجح الآن على main. أضف هنا كل فحص متصفح جديد بعد أن ينجح.
         run: |
           fail=0
-          for t in journeys invites_page upload_center upload_simple qb_student qb_admin reader_pro lecture_position mobile_v1_smoke async_boot interface schedule dafter reader_touch reader_assistant profile push admin_center messenger grades telegram upload_page assistant convert publish tour; do
+          for t in journeys invites_page upload_center upload_simple qb_student qb_admin reader_pro lecture_position mobile_v1_smoke async_boot interface schedule dafter reader_touch reader_assistant profile push admin_center messenger grades telegram upload_page assistant convert publish tour studio_pen studio_shapes studio_textbox studio_marker studio_objects studio_mt; do
             echo "::group::$t"
             python -I "tests/browser/$t.py" || { echo "::error::فشل فحص المتصفح $t"; fail=1; }
             echo "::endgroup::"

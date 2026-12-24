@@ -82,7 +82,15 @@ body.st-compact .st-quick .st-qsep[hidden]{display:none}
 body.st-compact .st-quick .st-sizes,body.st-compact .st-quick .st-colors{display:flex;gap:0;margin:0;padding:0;border:0}
 body.st-compact .st-quick .st-size,body.st-compact .st-quick .st-swatch{position:relative;width:36px;min-width:36px;height:36px;min-height:36px;border-radius:50%;background:transparent}
 body.st-compact .st-quick .st-size[aria-pressed=true]{background:transparent}
+body.st-compact .st-quick .st-qseg{display:flex;gap:2px;padding:2px;border-radius:18px;background:var(--nw-hover)}
+body.st-compact .st-quick .st-qmode{height:32px;min-height:32px;padding:0 12px;border:0;border-radius:16px;background:transparent;color:var(--nw-ink);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+body.st-compact .st-quick .st-qmode[aria-pressed=true]{background:var(--nw-on);color:var(--nw-on-ink)}
+body.st-compact .st-quick .st-qmode::after{content:none}
+body.st-compact .st-quick .st-esz:disabled{opacity:.35}
+body.st-compact:has(#st-toolset[data-group=lasso]:not([hidden])) #studio-selbar{visibility:hidden}
+#st-toolset[data-group=eraser] .ts-slider{margin-top:10px}
 body.st-compact .st-quick .st-size span{width:22px;height:max(2px,calc(var(--d) / 4));border-radius:3px;background:var(--nw-ink)}
+body.st-compact .st-quick .st-esz span{width:var(--e);height:var(--e);border:1.6px solid var(--nw-ink);border-radius:50%;background:transparent}
 body.st-compact .st-quick .st-swatch::before,body.st-compact .st-quick .st-swatch[aria-pressed=true]::before{width:24px;height:24px;box-shadow:inset 0 0 0 1px #0000001f}
 body.st-compact .st-quick [aria-pressed=true]::after{content:"";position:absolute;bottom:-2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#2f6fed}
 body.st-compact.medixa-dark .st-quick [aria-pressed=true]::after{background:#5e9eff}
@@ -95,7 +103,7 @@ body.st-compact .st-quick .st-qpop{top:calc(100% + 8px);left:auto;right:0}
 #st-toast.on{opacity:1;transform:translate(-50%,0)}
 .st-fingermode{--ts-line:#dfe6ea;--ts-soft:#f3f6f8;--ts-bg:#fff;--ts-ink:#24313b;--ts-teal:#0f6e6e;--ts-teal-2:#0f6f6f;--ts-muted:#6b7a85;margin:6px 0 2px}
 .st-fingermode button{font-size:12px}
-body.st-compact.medixa-dark .st-fingermode{--ts-line:#3b4853;--ts-soft:#26323c;--ts-bg:#202a33;--ts-ink:#e7edf2;--ts-teal-2:#7ad0d0}
+body.st-compact.medixa-dark .st-fingermode{--ts-line:#3b4853;--ts-soft:#26323c;--ts-bg:#202a33;--ts-ink:#e7edf2;--ts-teal-2:#9dbdf8}
 
 /* ---- page, page pill, page arrows ---- */
 /* «جلسة سابقة»: سطر واحد فوق حبة الصفحة، لا تحتها */
@@ -165,6 +173,8 @@ body.st-compact.st-has-quick #st-edge-nav{top:calc(var(--reader-tools-top) + 104
  body.st-compact .st-panel{top:76px;bottom:calc(var(--st-tb-h,60px) + 76px);inset-inline:8px;width:auto}
  body.st-compact.medixa-focus #pages>section{scroll-margin-top:76px}
  body.st-compact #studio-toolbar .st-toolset{width:auto}
+ /* an extra tool (text, shapes…) beside the usual ones: still one row */
+ body.st-compact #studio-toolbar:has(.st-extra)>div>.st-btn,body.st-compact #studio-toolbar:has(.st-extra) .st-stylewrap>.st-btn{width:min(44px,calc((100vw - 44px)/10));min-width:0}
 }
 @media(prefers-reduced-motion:reduce){body.st-compact *{scroll-behavior:auto!important}body.st-compact .st-quick{animation:none}#st-toast{transition:none}body.st-compact #st-quick-toggle svg{transition:none}}
 .reduced-motion body.st-compact .st-quick,body.st-compact.reduced-motion .st-quick{animation:none}
