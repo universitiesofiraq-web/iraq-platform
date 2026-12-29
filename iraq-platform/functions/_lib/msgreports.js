@@ -41,7 +41,7 @@ export async function listReports(env, wantDone) {
   const by = new Map();
   for (const r of rows) {
     let x = by.get(r.message_id);
-    if (!x) by.set(r.message_id, x = { id: r.message_id, at: r.sent_at || null, deleted: !!r.gone, text: plain(r.body), media: mediaIdOf(r.body), voice: !!split(r.body).voice, done: r.action || null,
+    if (!x) by.set(r.message_id, x = { id: r.message_id, at: r.sent_at || null, deleted: !!r.gone, text: plain(r.body), media: mediaIdOf(r.body), voice: !!split(r.body).voice, video: !!split(r.body).video, file: !!split(r.body).file, done: r.action || null,
       sender: { id: r.sender_id, name: shortName(r.sender || "حساب محذوف") }, reports: [] });
     x.reports.push({ name: shortName(r.reporter || "حساب محذوف"), reason: r.reason, at: r.created_at });
   }

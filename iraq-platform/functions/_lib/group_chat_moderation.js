@@ -45,7 +45,7 @@ export async function manageGroupChat(req, url, db, user, canManageStage, tools)
     const { results = [] } = await db.prepare(lists[kind] + " LIMIT ?").bind(groupId, after, PAGE_SIZE + 1).all();
     const items = results.slice(0, PAGE_SIZE);
     // النص المقروء والملف بدل السطور الداخلية؛ النص المحذوف يأتي من الأرشيف ليُراجَع البلاغ
-    if (kind === "reports") for (const x of items) { x.media = mediaIdOf(x.body); x.voice = !!split(x.body).voice; x.body = plain(x.body); }
+    if (kind === "reports") for (const x of items) { x.media = mediaIdOf(x.body); x.voice = !!split(x.body).voice; x.video = !!split(x.body).video; x.file = !!split(x.body).file; x.body = plain(x.body); }
     return json({ ok: true, items, next: results.length > PAGE_SIZE ? items.at(-1).id : null });
   }
   const action = body.action;

@@ -7,6 +7,7 @@ export const pairRef = (a, b) => { const x = Number(a), y = Number(b); return x 
 export const dmScope = (a, b) => "dm:" + pairRef(a, b);
 export const userScope = (id) => "u:" + id;
 export const IMG = "[[img]]", ATT = "[[att]]", RE = "[[re]]";
+export const VIDEO = "[[video]]", DOC = "[[file]]";
 
 /* يزيد إصدار النطاقات بعد أي تغيير (إرسال/تعديل/حذف/قراءة خاصة/تفاعل/تثبيت) فتستيقظ الأجهزة المنتظرة في /api/msg/wait. لا يرمي */
 export async function bump(env, ...scopes) {
@@ -23,7 +24,7 @@ export async function stopTyping(env, scope, userId) {
    أول الرسالة قد يحمل سطوراً يكتبها الخادم وحده: إشارة [[at]]، تصويت [[poll]]، رد [[re]]، إعادة توجيه [[fw]]، مرفق [[att]]، صورة [[img]]، صوت [[voice]]. ثم نص الطالب.
    MARK يمنع نص الطالب نفسه من أن يبدأ بسطر منها (انتحال اقتباس أو ملف). */
 export const VOICE = "[[voice]]", FW = "[[fw]]", POLL = "[[poll]]", AT = "[[at]]";
-export const MARK = /^\[\[(re|fw|att|img|voice|poll|at)\]\]/;
+export const MARK = /^\[\[(re|fw|att|img|voice|video|file|poll|at)\]\]/;
 export function split(body) {
   let t = String(body || ""), head = "";
   const out = {};
@@ -40,32 +41,56 @@ export function plain(body) {
   if (p.poll) return "📊 " + String(p.poll.q || "");
   if (p.voice) return "🎤 " + (p.text || "رسالة صوتية");
   if (p.img) return "📷 " + (p.text || "صورة");
+  if (p.video) return "🎬 " + (p.text || "فيديو");
+  if (p.file) return "📎 " + (p.text || String(p.file.n || "ملف"));
   return p.text || (p.att ? String(p.att.title || "") : "");
 }
 /* يزيل السطور الخاصة المزوّرة من أول نص الطالب */
 export const stripMarks = (t) => { let s = String(t || ""); while (MARK.test(s)) s = s.replace(MARK, "").trimStart(); return s; };
 export const headOf = (body) => split(body).head;
 
-const mediaLine = (m) => (m.kind === "voice" ? VOICE + JSON.stringify({ id: m.id, d: m.dur, w: m.name }) : IMG + JSON.stringify({ id: m.id, w: m.w, h: m.h }));
-/* ربط ملف (صورة أو صوت) رفعه المرسل ولم يُرسل بعد بهذه المحادثة. يعيد سطره أو null */
+const mediaLine = (m) => (m.kind === "voice" ? VOICE + JSON.stringify({ id: m.id, d: m.dur, w: m.name })
+  : m.kind === "video" ? VIDEO + JSON.stringify({ id: m.id, d: m.dur, s: m.size })
+  : m.kind === "file" ? DOC + JSON.stringify({ id: m.id, n: m.name, s: m.size })
+  : IMG + JSON.stringify({ id: m.id, w: m.w, h: m.h }));
+/* ربط ملف (صورة أو صوت أو فيديو أو مستند) رفعه المرسل ولم يُرسل بعد بهذه المحادثة. يعيد سطره أو null */
 export async function claimMedia(env, id, ownerId, kind, ref) {
   if (!/^[0-9a-f]{32}$/.test(String(id || ""))) return null;
   try {
     const r = await env.DB.prepare("UPDATE msg_media SET scope_kind=?, scope_ref=? WHERE id=? AND owner_id=? AND scope_kind IS NULL").bind(kind, String(ref), id, ownerId).run();
     if (!r.meta || r.meta.changes !== 1) return null;
-    return mediaLine(await env.DB.prepare("SELECT id, kind, name, w, h, dur FROM msg_media WHERE id=?").bind(id).first());
+    return mediaLine(await env.DB.prepare("SELECT id, kind, name, size, w, h, dur FROM msg_media WHERE id=?").bind(id).first());
   } catch { return null; }
 }
-export const TOTAL_MEDIA = 200 * 1024 * 1024; // كل وسائط الرسائل (D1 المجانية 500 ميغا)
-export const PER_DAY = { photo: 30, voice: 60 };
+export const TOTAL_MEDIA = 200 * 1024 * 1024; // الصور والصوت (D1 المجانية 500 ميغا)
+/* الفيديو والملفات في KV المشترك مع المحاضرات (LECTURES): 1 غيغا ونحو 1000 كتابة يومياً في الخطة المجانية، فلها سقف مستقل */
+export const KV_KINDS = ["video", "file"];
+export const KV_MAX_FILE = 20 * 1024 * 1024;
+export const KV_TOTAL = 300 * 1024 * 1024;
+export const KV_PER_DAY_ALL = 60;
+export const kvKey = (id) => "chatm/" + id;
+export const PER_DAY = { photo: 30, voice: 60, video: 5, file: 10 };
 export const DAY_BYTES = 12 * 1024 * 1024;       // حصة الحساب الواحد في اليوم
 export const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, "0")).join("");
 /* هل يتسع لملف جديد؟ رمز الخطأ أو null */
 export async function mediaRoom(env, ownerId, kind, size, now) {
-  const mine = await env.DB.prepare("SELECT COALESCE(SUM(kind=?),0) AS n, COALESCE(SUM(size),0) AS b FROM msg_media WHERE owner_id=? AND created_at>?").bind(kind, ownerId, now - 86400000).first();
-  if (mine.n >= PER_DAY[kind] || mine.b + size > DAY_BYTES) return kind + "_limit";
-  const all = await env.DB.prepare("SELECT COALESCE(SUM(size),0) AS n FROM msg_media").first();
-  return all.n + size > TOTAL_MEDIA ? "storage_full" : null;
+  const kv = KV_KINDS.includes(kind), where = "kind " + (kv ? "IN" : "NOT IN") + " ('video','file')";
+  const mine = await env.DB.prepare("SELECT COALESCE(SUM(kind=?),0) AS n, COALESCE(SUM(size),0) AS b FROM msg_media WHERE owner_id=? AND created_at>? AND " + where).bind(kind, ownerId, now - 86400000).first();
+  if (mine.n >= PER_DAY[kind] || (!kv && mine.b + size > DAY_BYTES)) return kind + "_limit";
+  if (kv) {
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM msg_media WHERE kind IN ('video','file') AND created_at>?").bind(now - 86400000).first();
+    if (day.n >= KV_PER_DAY_ALL) return "day_full";
+  }
+  const all = await env.DB.prepare("SELECT COALESCE(SUM(size),0) AS n FROM msg_media WHERE " + where).first();
+  return all.n + size > (kv ? KV_TOTAL : TOTAL_MEDIA) ? "storage_full" : null;
+}
+/* يمسح من KV ملفات الصفوف المطابقة (قبل حذف صفوفها من D1). where من الشيفرة لا من المستخدم */
+export async function dropKvWhere(env, where, ...args) {
+  if (!env.LECTURES) return;
+  try {
+    const rows = (await env.DB.prepare("SELECT id FROM msg_media WHERE kind IN ('video','file') AND " + where).bind(...args).all()).results || [];
+    for (const r of rows) await env.LECTURES.delete(kvKey(r.id));
+  } catch { /* لا شيء */ }
 }
 
 /* إعادة التوجيه: يبني نص الرسالة الجديدة من رسالة يستطيع الطالب قراءتها. to = {kind, ref}.
@@ -84,14 +109,18 @@ export async function forwardBody(env, me, fwd, to, roomOk, origin, now) {
     if (to.kind === "room") body += "\n" + ATT + JSON.stringify(p.att);
     else text = "📎 " + p.att.title + "\n" + origin + "/" + String(p.att.href).replace(/^\/+/, "") + (text ? "\n" + text : ""); // الخاص بلا بطاقات: عنوان ورابط
   }
-  const mid = (p.img || p.voice || {}).id;
+  const mid = (p.img || p.voice || p.video || p.file || {}).id;
   if (mid) {
     const m = await env.DB.prepare("SELECT id, kind, name, mime, size, w, h, dur FROM msg_media WHERE id=?").bind(mid).first();
     if (!m) return none;
     const full = await mediaRoom(env, me.id, m.kind, m.size, now);
     if (full) return { error: full, status: full === "storage_full" ? 507 : 429 };
     const nid = newId();
-    await env.DB.prepare("INSERT INTO msg_media_chunks(media_id,seq,owner_id,data) SELECT ?,seq,?,data FROM msg_media_chunks WHERE media_id=?").bind(nid, me.id, mid).run();
+    if (KV_KINDS.includes(m.kind)) {
+      const buf = env.LECTURES ? await env.LECTURES.get(kvKey(mid), "arrayBuffer") : null;
+      if (!buf) return none;
+      await env.LECTURES.put(kvKey(nid), buf);
+    } else await env.DB.prepare("INSERT INTO msg_media_chunks(media_id,seq,owner_id,data) SELECT ?,seq,?,data FROM msg_media_chunks WHERE media_id=?").bind(nid, me.id, mid).run();
     await env.DB.prepare("INSERT INTO msg_media(id,owner_id,kind,name,mime,size,w,h,dur,created_at,scope_kind,scope_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(nid, me.id, m.kind, m.name, m.mime, m.size, m.w, m.h, m.dur, now, to.kind, String(to.ref)).run();
     body += "\n" + mediaLine({ ...m, id: nid });
   }
@@ -112,9 +141,10 @@ export function searchRows(rows, q, max = 40) {
   return out;
 }
 /* من سطور الخادم فقط، لا من نص الطالب (وإلا حذفت رسالةٌ مزوّرة ملفَ غيره) */
-export const mediaIdOf = (body) => { const p = split(body), id = (p.img || p.voice || {}).id; return /^[0-9a-f]{32}$/.test(id || "") ? id : null; };
+export const mediaIdOf = (body) => { const p = split(body), id = (p.img || p.voice || p.video || p.file || {}).id; return /^[0-9a-f]{32}$/.test(id || "") ? id : null; };
 export async function dropPhoto(env, id) {
   if (!id) return;
+  await dropKvWhere(env, "id=?", id);
   try {
     await env.DB.prepare("DELETE FROM msg_media_chunks WHERE media_id=?").bind(id).run();
     await env.DB.prepare("DELETE FROM msg_media WHERE id=?").bind(id).run();

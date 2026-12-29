@@ -17,6 +17,9 @@ def api(u, path, body=None):
 def seen(g, sel, ms=7000):
     try: g.wait_for_selector(sel, timeout=ms); return True
     except Exception: return False
+def gone(g, sel, ms=15000):
+    try: g.wait_for_selector(sel, state="detached", timeout=ms); return True
+    except Exception: return False
 def shot(g, name):
     if SHOTS: g.wait_for_timeout(350); g.screenshot(path=os.path.join(SHOTS, name + ".png"))
 def fits(g): return g.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -60,7 +63,11 @@ try:
     s.locator(".mx-photo").first.click(); ok("photo viewer", seen(s, ".mx-view")); shot(s, "g-view"); s.keyboard.press("Escape"); s.wait_for_timeout(300); ok("viewer closes with Escape", s.locator(".mx-view:visible").count() == 0)
     # صوت
     a.click("#micBtn"); ok("recording bar", seen(a, ".mx-rec")); a.wait_for_timeout(1800); shot(a, "g-rec"); a.click(".mx-rec-go"); ok("voice message arrives", seen(s, ".message .mx-voice", 12000)); shot(a, "g-media")
-    # بحث، تثبيت، توجيه، حذف، بلاغ
+    # ملف من جهازك
+    pdf = {"name": "ملزمة.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4" + b" " * 3000}
+    a.click("#attachBtn")
+    with a.expect_file_chooser() as fc: a.click('#sheetList .sheet-row:has-text("ملف من جهازك")')
+    fc.value.set_files(pdf); ok("file preview", seen(a, ".mx-comp .mx-file")); a.click(".mx-comp-go >> nth=-1"); ok("file arrives in the group", seen(s, '.message .mx-file:has-text("ملزمة.pdf")', 12000)); shot(s, "g-file")
     a.click("#findBtn"); a.fill("#findBar input", "المختبر القديم"); ok("search finds an old message", seen(a, ".mx-find-b")); shot(a, "g-find"); a.click(".mx-find-b"); ok("jump to a result outside the loaded page", seen(a, '.message:has-text("موعد المختبر القديم")'))
     a.keyboard.press("Escape"); r = page(6, theme="dark"); seen(r, ".message"); menu(r, "مرحبا", "تثبيت"); ok("pinned bar for members", seen(s, "#pinBar:not([hidden]) .mx-pin-b")); shot(r, "g-pin")
     ok("a student has no pin action", (s.locator('.message:has-text("مرحبا") .msg-text').last.click(), s.locator('#ctx button:has-text("تثبيت")').count())[1] == 0); s.keyboard.press("Escape")
@@ -83,6 +90,19 @@ try:
     d.locator('#log .message:has-text("أهلاً علي") .msg-text').first.click(); d.click("#dmCtx .mx-bar-b >> nth=0"); ok("dm: reaction", seen(e, "#log .mx-rx-b"))
     with d.expect_file_chooser() as fc: d.click("#dmPhoto")
     fc.value.set_files(PHOTO); seen(d, ".mx-comp"); d.click(".mx-comp-go >> nth=-1"); ok("dm: photo", seen(e, "#log .mx-photo img", 12000)); shot(d, "d-desktop-en"); shot(e, "d-thread-dark")
+    # فيديو (يسجَّل في المتصفح نفسه) وملف في الخاص
+    clip = d.evaluate("""async () => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); const r = new MediaRecorder(c.captureStream(15), {mimeType:'video/webm'}); const parts = []; r.ondataavailable = e => parts.push(e.data); r.start(); for (let i = 0; i < 12; i++) { g.fillStyle = 'hsl(' + i * 30 + ',70%,50%)'; g.fillRect(0, 0, 160, 120); await new Promise(f => setTimeout(f, 80)); } await new Promise(f => { r.onstop = f; r.stop(); }); return Array.from(new Uint8Array(await new Blob(parts).arrayBuffer())); }""")
+    with d.expect_file_chooser() as fc: d.click("#dmPhoto")
+    fc.value.set_files({"name": "clip.webm", "mimeType": "video/webm", "buffer": bytes(clip)}); ok("dm: video preview", seen(d, ".mx-comp-video")); d.click(".mx-comp-go >> nth=-1"); ok("dm: video arrives", seen(e, "#log .mx-video", 12000))
+    with d.expect_file_chooser() as fc: d.click("#dmPhoto")
+    fc.value.set_files(pdf); seen(d, ".mx-comp"); d.click(".mx-comp-go >> nth=-1"); ok("dm: file arrives", seen(e, '#log .mx-file:has-text("ملزمة.pdf")', 12000)); shot(e, "d-media"); shot(d, "d-media-en")
+    e.locator("#log .mx-video").last.click(); ok("dm: video player opens", seen(e, ".mx-view video")); e.keyboard.press("Escape")
+    # مكالمة مرئية ثم صوتية بين الحسابين
+    for u in (d, e): u.context.grant_permissions(["camera", "microphone"])
+    d.click("#videoCallBtn"); ok("call: caller screen", seen(d, ".mx-call")); ok("call: the other side rings", seen(e, ".mx-call-b.is-yes", 15000)); shot(e, "c-ring")
+    e.click(".mx-call-b.is-yes"); ok("call: connects with media", seen(d, ".mx-call.is-live", 30000) and seen(e, ".mx-call.is-live", 30000)); d.wait_for_timeout(1500); shot(d, "c-live")
+    d.click(".mx-call-b.is-end"); ok("call: hang up closes both sides", gone(d, ".mx-call") and gone(e, ".mx-call"))
+    d.click("#callBtn"); ok("voice call: rings", seen(e, ".mx-call-b.is-yes", 15000)); e.click(".mx-call-b.is-end"); ok("voice call: decline reaches the caller", gone(d, ".mx-call"))
     menu(d, "Hi Sara", "Pin"); ok("dm: pinned message", seen(e, "#pinBar:not([hidden]) .mx-pin-b"))
     d.click("#findBtn"); d.fill("#findBar input", "Hi Sa"); ok("dm: search", seen(d, ".mx-find-b")); d.keyboard.press("Escape")
     menu(e, "Hi Sara", "إبلاغ"); e.wait_for_timeout(500)
@@ -91,7 +111,7 @@ try:
     no = page(6, "group-chat-admin.html?view=dm"); no.wait_for_timeout(700); ok("a representative cannot review private reports", "للمشرف العام فقط" in no.inner_text("#manageStatus"))
     ra = page(6, "group-chat-admin.html?stage_id=11&room=1"); seen(ra, "#manageContent:not([hidden])"); ra.click('[data-kind="reports"]'); ok("representative reviews the group report", seen(ra, '#manageList:has-text("انتبه")'))
     e.click("#dmBack"); ok("dm: back returns to the list", seen(e, ".dm-row"))
-    d.click("#dmMenuBtn"); d.click("#dmBlock"); d.wait_for_timeout(600); ok("dm: blocking hides the composer", not d.is_visible("#form") and d.is_visible("#dmBlocked")); ok("dm: a blocked account cannot send", api(9, "dm/send", {"peer": 3, "body": "س"})["ok"] is False)
+    d.click("#dmMenuBtn"); d.click("#dmBlock"); d.wait_for_timeout(600); ok("dm: blocking hides the call buttons", not d.is_visible("#callBtn") and not d.is_visible("#videoCallBtn")); ok("dm: blocking hides the composer", not d.is_visible("#form") and d.is_visible("#dmBlocked")); ok("dm: a blocked account cannot send", api(9, "dm/send", {"peer": 3, "body": "س"})["ok"] is False)
     # مشاركة محاضرة من صفحة أخرى (كما تفعل course.html)
     c = page(9, "privacy.html"); c.add_style_tag(url="css/msgx.css?v=1"); c.add_script_tag(url="js/msgx.js?v=1"); c.evaluate("MsgX.forward({share:{type:'file',title:'المحاضرة 1',sub:'البرمجة',href:'course.html?id=s13&dept=1#lec-1'}}, () => {})")
     seen(c, ".mx-sheet-row"); shot(c, "share"); c.click('.mx-sheet-row >> nth=0'); ok("shared lecture card in the group", seen(s, '.att-card:has-text("المحاضرة 1")'))

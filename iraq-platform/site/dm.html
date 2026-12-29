@@ -7,7 +7,7 @@
   <meta name="description" content="رسائل خاصة بينك وبين زملائك وممثليك في دفعتنا">
   <title>الرسائل الخاصة | دفعتنا</title>
   <link rel="icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="css/dfa.css?v=8"><link rel="stylesheet" href="css/msgx.css?v=1"><link rel="stylesheet" href="css/dm.css?v=1">
+  <link rel="stylesheet" href="css/dfa.css?v=8"><link rel="stylesheet" href="css/msgx.css?v=cl1"><link rel="stylesheet" href="css/dm.css?v=1">
 </head>
 <body class="mx-page dm-page">
   <main class="dm-wrap" id="content">
@@ -30,7 +30,7 @@
             <button class="dm-back" id="dmBack" type="button" aria-label="رجوع"><span class="dm-ico dm-ico-back" aria-hidden="true"></span></button>
             <span class="dm-head-av" id="dmAv" aria-hidden="true"></span>
             <div class="dm-head-txt"><strong id="dmTitle">…</strong><small id="dmSub"></small></div>
-            <button class="mx-find-btn" type="button" id="findBtn" aria-label="البحث في المحادثة" aria-expanded="false"></button><button class="dm-menu-btn" id="dmMenuBtn" type="button" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><span class="dm-ico dm-ico-more" aria-hidden="true"></span></button>
+            <button class="mx-call-btn is-voice" type="button" id="callBtn" aria-label="اتصال صوتي" title="اتصال صوتي"></button><button class="mx-call-btn is-video" type="button" id="videoCallBtn" aria-label="اتصال مرئي" title="اتصال مرئي"></button><button class="mx-find-btn" type="button" id="findBtn" aria-label="البحث في المحادثة" aria-expanded="false"></button><button class="dm-menu-btn" id="dmMenuBtn" type="button" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><span class="dm-ico dm-ico-more" aria-hidden="true"></span></button>
             <div class="dm-menu" id="dmMenu" role="menu" hidden><button class="dm-menu-item" id="dmQuiet" type="button" role="menuitem">كتم الإشعارات</button><button class="dm-menu-item" id="dmPin" type="button" role="menuitem">تثبيت المحادثة</button><button class="dm-menu-item" id="dmClear" type="button" role="menuitem">حذف المحادثة</button><button class="dm-menu-item" id="dmBlock" type="button" role="menuitem">حظر</button></div>
           </header>
           <div class="mx-find" id="findBar" hidden></div>
@@ -43,7 +43,7 @@
           <div class="dm-bar" id="dmBar" hidden></div>
           <form class="dm-form" id="form" autocomplete="off">
             <div class="dm-emoji" id="dmEmoji" role="group" aria-label="إيموجي" hidden></div>
-            <button class="mx-cam" id="dmPhoto" type="button" aria-label="إرسال صورة"></button>
+            <button class="mx-cam" id="dmPhoto" type="button" aria-label="إرسال صورة أو فيديو أو ملف"></button>
             <label class="visually-hidden" for="msg">اكتب رسالتك</label>
             <div class="dm-field">
               <textarea class="dm-input" id="msg" rows="1" maxlength="1000" placeholder="اكتب رسالتك"></textarea>
@@ -59,6 +59,6 @@
 
   <div class="dm-sheet" id="sheet" hidden><div class="dm-sheet-box" role="dialog" aria-modal="true" aria-label="محادثة جديدة"><div class="dm-sheet-head"><strong>محادثة جديدة</strong><button class="dm-sheet-x" id="sheetX" type="button" aria-label="إغلاق">✕</button></div><div class="dm-sheet-list" id="sheetList"></div></div></div>
   <div class="dm-ctx" id="dmCtx" role="menu" hidden></div>
-  <script src="js/msgx.js?v=sy3"></script><script src="js/dm.js?v=nf1"></script>
+  <script src="js/call.js?v=cl1"></script><script src="js/msgx.js?v=cl1"></script><script src="js/dm.js?v=cl1"></script>
 </body>
 </html>

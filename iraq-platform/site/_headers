@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
-# الرسائل الصوتية: الميكروفون مسموح في صفحتي المراسلة وحدهما، ويبقى ممنوعاً في بقية الموقع
+# المراسلة: الميكروفون في صفحتي المراسلة، والكاميرا في صفحة الرسائل الخاصة وحدها (المكالمة المرئية). ممنوعان في بقية الموقع
 /group-chat
   ! Permissions-Policy
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
@@ -13,7 +13,7 @@
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
 /dm
   ! Permissions-Policy
-  Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
 /dm.html
   ! Permissions-Policy
-  Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()

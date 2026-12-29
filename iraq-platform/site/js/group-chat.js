@@ -176,11 +176,13 @@
     if (parsed.att) bub.appendChild(attCard(parsed.att));
     if (parsed.img) { bub.appendChild(MsgX.photoBox(parsed.img)); box.classList.add("is-photo"); if (!parsed.text) box.classList.add("is-bare"); }
     if (parsed.voice) { bub.appendChild(MsgX.voiceBox(parsed.voice)); box.classList.add("is-voice"); if (!parsed.text) box.classList.add("is-bare"); }
+    if (parsed.video) { bub.appendChild(MsgX.videoBox(parsed.video)); if (!parsed.text) box.classList.add("is-bare"); }
+    if (parsed.file) { bub.appendChild(MsgX.fileBox(parsed.file)); if (!parsed.text) box.classList.add("is-bare"); }
     var body = el("p", "chat-body msg-text"); body.setAttribute("dir", "auto");
     if (parsed.poll) { box.classList.add("is-poll", "is-bare"); it.pollNode = el("div"); bub.appendChild(it.pollNode); paintPoll(it); }
     if (parsed.at && !mine && (parsed.at.u || []).some(function (x) { return me && x[0] === me.id; })) box.classList.add("is-tome");
     appendRich(body, parsed.text, parsed.at);
-    var big = !parsed.re && !parsed.att && !parsed.img && !parsed.voice && !parsed.fw && emojiOnly(parsed.text);
+    var big = !parsed.re && !parsed.att && !parsed.img && !parsed.voice && !parsed.video && !parsed.file && !parsed.fw && emojiOnly(parsed.text);
     if (big) box.classList.add("is-emoji");
     var meta = el("span", "chat-meta");
     if (m.edited_at) meta.appendChild(el("span", "chat-edited", "مُعدَّلة"));
@@ -533,6 +535,8 @@
     stack = [];
     push("إرفاق", [
       { icon: "photo", title: "صورة", sub: "من جهازك أو الكاميرا، حتى 5 صور", go: function () { closeSheet(); MsgX.choose(photo); } },
+      { icon: "photo", title: "فيديو", sub: "حتى 20 ميغابايت", go: function () { closeSheet(); MsgX.pickFiles("video/*", false, big); } },
+      { icon: "book", title: "ملف من جهازك", sub: "PDF وWord وPowerPoint وExcel حتى 20 ميغابايت", go: function () { closeSheet(); MsgX.pickFiles(MsgX.DOCS, false, big); } },
       { icon: "chart", title: "إنشاء تصويت", sub: "سؤال وخيارات لأعضاء المجموعة", go: function () { closeSheet(); newPoll(); } },
       { icon: "book", title: "ملفات المنصة", sub: "محاضرات مرحلتك في القسم", go: filesSheet },
       { icon: "megaphone", title: "تبليغ", sub: "من تبليغات مرحلتك", go: announcementRows }
@@ -810,6 +814,19 @@
     MsgX.compose(files, $("messageInput").value.trim(), function (p, cap) {
       clearMsg();
       sendMedia(function (id) { return MsgX.IMG + JSON.stringify({ id: id, w: p.w, h: p.h }); }, p.url, cap, function () { return MsgX.upload(p); });
+    }, note);
+  }
+  /* فيديو أو مستند: يُرفع أولاً خارج طابور الإرسال حتى لا يوقف الرسائل النصية */
+  function big(files) {
+    if (!room || editing) return;
+    var to0 = room;
+    MsgX.composeBig(files[0], $("messageInput").value.trim(), function (p, cap) {
+      if (to0 !== room) return;
+      clearMsg();
+      MsgX.uploadBig(p, note).then(function (id) {
+        if (to0 !== room) { note("لم يُرسل الملف لأنك غيّرت المجموعة أثناء الرفع."); return; }
+        sendMedia(function (x) { return MsgX.bigLine(p, x); }, p.url, cap, function () { return Promise.resolve(id); });
+      }, function (e) { if (to0 === room && cap) setMsg(cap); note(e.message); });
     }, note);
   }
   var mic = MsgX.recorder({ form: $("sendForm"), btn: $("micBtn"), note: note, ready: function () { return !!room && !editing; }, send: function (p) {

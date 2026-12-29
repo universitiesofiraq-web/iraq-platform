@@ -58,6 +58,11 @@
   /* صورة أو تسجيل الرسالة المُبلَّغ عنها: الخادم لا يسلّمها إلا لمن يحق له المراجعة */
   function attachMedia(row, item) {
     if (!item.media) return;
+    if (item.video || item.file) { // فيديو أو مستند: رابط يفتحه المراجع
+      const link = element("a", item.video ? "فتح الفيديو المُبلَّغ عنه" : "فتح الملف المُبلَّغ عنه");
+      link.href = "/api/msgx/photo/" + item.media; link.target = "_blank"; link.rel = "noopener"; link.className = "report-media";
+      row.append(link); return;
+    }
     const node = document.createElement(item.voice ? "audio" : "img");
     node.src = "/api/msgx/photo/" + item.media;
     node.className = "report-media";

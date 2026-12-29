@@ -18,7 +18,9 @@ for (let i = 1; i <= 70; i++) sql.prepare("INSERT INTO chat_messages (group_id,s
 sql.exec("UPDATE chat_members SET last_read_id=66 WHERE user_id=3; UPDATE chat_members SET last_read_id=70 WHERE user_id<>3");
 for (const id of [1, 3, 5, 6, 8, 9]) signedRequest(sql, "/", id);
 sql.exec("UPDATE sessions SET expires_at=" + (Date.now() + 864e5));
-const env = { DB, ADMIN_EMAILS: "owner@example.test", GROUP_CHAT_ENABLED: "1" };
+const kv = new Map();
+const LECTURES = { put: async (k, v) => { kv.set(k, v); }, get: async (k) => kv.get(k) || null, delete: async (k) => { kv.delete(k); } };
+const env = { DB, LECTURES, ADMIN_EMAILS: "owner@example.test", GROUP_CHAT_ENABLED: "1" };
 const T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".mjs": "text/javascript" };
 http.createServer(async (q, s) => {
   const url = new URL(q.url, "http://" + q.headers.host);
