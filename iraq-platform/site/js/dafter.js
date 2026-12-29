@@ -325,12 +325,21 @@
             return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
               return new Promise(function (res) { cv.toBlob(function (b) { cv.width = cv.height = 0; res(b); }, "image/jpeg", 0.8); });
             });
-          }).then(function (b) { doc.destroy(); return b; }, function (e) { doc.destroy(); throw e; });
+          }).then(function (b) { var n = doc.numPages; doc.destroy(); return { b: b, pages: n }; }, function (e) { doc.destroy(); throw e; });
         });
       });
     }
+    /* عدد صفحات الملف يُعرض تحت اسمه، ويُحفظ مع المعاينة فلا يُحسب مرة أخرى */
+    function setPages(box, n) {
+      var host = box.closest(".daf-doc, .daf-row, .daf-nb"); if (!host || !n) return;
+      var t = pagesLabel(n), s = host.querySelector(".daf-pgs");
+      if (s) return void (s.textContent = t);
+      var info = host.querySelector(".daf-info"), meta = host.querySelector("small");
+      if (info) info.appendChild(el("span", "daf-pgs", t));   // بطاقة الملف الخاص: سطر تحت حجمه
+      else if (meta) { meta.appendChild(el("span", "", " · ")); meta.appendChild(el("bdi", "daf-pgs", t)); }
+    }
     function show(box, blob) {
-      if (!blob || !box.isConnected) return;
+      if (!blob || !box.isConnected || box.querySelector(":scope > img")) return;
       var img = new Image(); img.alt = ""; img.decoding = "async";
       img.onload = function () { var ph = box.querySelector(".daf-ph"); if (ph) ph.remove(); if (box.classList.contains("daf-page")) box.classList.toggle("is-wide", img.naturalWidth > img.naturalHeight); };
       img.src = URL.createObjectURL(blob);
@@ -343,17 +352,28 @@
       var done = function () { busy = false; setTimeout(pump, 30); };
       allowed(job.f).then(function (ok) {
         if (!ok) return null;
-        return render(job.f).then(function (b) { if (b) { put(job.key, b); memo[job.key] = b; } return b; });
-      }).then(function (b) { if (b) job.boxes.forEach(function (x) { show(x, b); }); }).catch(function () { /* ملف تالف أو بلا اتصال: تبقى المعاينة البديلة */ }).then(done);
+        return render(job.f).then(function (r) {
+          if (r.b) { put(job.key, r.b); memo[job.key] = r.b; }
+          if (r.pages) { put(job.key + "#p", r.pages); memo[job.key + "#p"] = r.pages; }
+          return r;
+        });
+      }).then(function (r) { if (r && r.b) job.boxes.forEach(function (x) { show(x, r.b); if (r.pages) setPages(x, r.pages); }); }).catch(function () { /* ملف تالف أو بلا اتصال: تبقى المعاينة البديلة */ }).then(done);
+    }
+    function enqueue(box, key, f) {
+      var j = queue.filter(function (q) { return q.key === key; })[0];
+      if (j) j.boxes.push(box); else queue.push({ key: key, f: f, boxes: [box] });
+      pump();
     }
     function want(box) {
       var key = box.dataset.key, f = box._file; if (!key || !f) return;
-      if (memo[key]) return show(box, memo[key]);
+      if (memo[key]) { show(box, memo[key]); if (memo[key + "#p"]) return setPages(box, memo[key + "#p"]); return enqueue(box, key, f); }
       get(key).then(function (b) {
-        if (b) { memo[key] = b; return show(box, b); }
-        var j = queue.filter(function (q) { return q.key === key; })[0];
-        if (j) j.boxes.push(box); else queue.push({ key: key, f: f, boxes: [box] });
-        pump();
+        if (!b) return enqueue(box, key, f);
+        memo[key] = b; show(box, b);
+        return get(key + "#p").then(function (n) {
+          if (n) { memo[key + "#p"] = n; return setPages(box, n); }
+          enqueue(box, key, f); // معاينة قديمة محفوظة بلا عدد صفحات: نعيد قراءة الملف مرة واحدة لعدّها
+        });
       });
     }
     function watch(box, f) {
@@ -400,6 +420,9 @@
   function glyph(f) {
     var n = String(f.label || f.title || ""), k = !isPdf(f) ? "external" : isSlides(f) ? "slides" : /book|chapter|atlas|كتاب|کتاب|فصل/i.test(n) ? "book" : /script|note|summary|transcript|ملخص|ملاحظات|جزوه/i.test(n) ? "text" : "file";
     var i = icon(k, 22); if (GLYPH[k]) i.firstChild.innerHTML = GLYPH[k]; return i;
+  }
+  function pagesLabel(n) {
+    return n === 1 ? L("صفحة واحدة", "1 page") : n === 2 ? L("صفحتان", "2 pages") : n <= 10 ? n + " " + L("صفحات", "pages") : n + " " + L("صفحة", "pages");
   }
   function sizeOf(f) { return !isPdf(f) ? "رابط" : Number(f.size) > 0 ? mb(Number(f.size)) : "PDF"; }
   /* الملف كما يبدو: صفحته الأولى، ثم اسمه، ثم حجمه. الاسم والنوع يظهران فوراً، والصفحة ورقة بيضاء بمقاسها حتى تُرسم.

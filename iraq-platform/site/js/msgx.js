@@ -243,7 +243,53 @@
     "المحادثات": ["Chats"],
     "بحث في المحادثات": ["Search chats"],
     "المزيد": ["More"],
-    "الانتقال إلى آخر الرسائل": ["Go to latest messages"]
+    "الانتقال إلى آخر الرسائل": ["Go to latest messages"],
+    "تشغيل الفيديو": ["Play video"],
+    "فيديو": ["Video"],
+    "تعذر تشغيل الفيديو على هذا الجهاز.": ["This video can't be played on this device."],
+    "تنزيل الفيديو": ["Download video"],
+    "ملف": ["File"],
+    "إرسال فيديو": ["Send video"],
+    "إرسال ملف": ["Send file"],
+    "جارٍ الرفع…": ["Uploading…"],
+    "إرسال صورة أو فيديو أو ملف": ["Send a photo, video or file"],
+    "الحجم الأقصى 20 ميغابايت للملف الواحد.": ["Each file can be up to 20 MB."],
+    "صيغة الفيديو غير مدعومة (MP4 أو MOV أو WebM).": ["Unsupported video format (MP4, MOV or WebM)."],
+    "يمكن إرسال PDF وWord وPowerPoint وExcel وملف نصي وZIP فقط.": ["Only PDF, Word, PowerPoint, Excel, text and ZIP files can be sent."],
+    "وصلت إلى حد الفيديو اليومي (5).": ["You reached the daily video limit (5)."],
+    "وصلت إلى حد الملفات اليومي (10).": ["You reached the daily file limit (10)."],
+    "اكتمل حد الفيديو والملفات للمنصة اليوم، حاول غداً.": ["The platform's video and file limit for today is full. Try tomorrow."],
+    "مساحة الفيديو والملفات ممتلئة حالياً. أخبر المشرف.": ["Video and file storage is full. Tell the admin."],
+    "إرسال الملفات غير مفعّل حالياً.": ["File sending is not enabled yet."],
+    "تعذر رفع الملف، حاول مرة أخرى.": ["Upload failed, try again."],
+    "أرسل الفيديو أو الملف وحده.": ["Send the video or file on its own."],
+    "لم يُرسل الملف لأنك غيّرت المحادثة أثناء الرفع.": ["The file wasn't sent because you switched chats while uploading."],
+    "لم يُرسل الملف لأنك غيّرت المجموعة أثناء الرفع.": ["The file wasn't sent because you switched groups while uploading."],
+    "ملف من جهازك": ["A file from your device"],
+    "حتى 20 ميغابايت": ["Up to 20 MB"],
+    "PDF وWord وPowerPoint وExcel حتى 20 ميغابايت": ["PDF, Word, PowerPoint, Excel up to 20 MB"],
+    "اتصال صوتي": ["Voice call"],
+    "اتصال مرئي": ["Video call"],
+    "جارٍ الاتصال…": ["Calling…"],
+    "يرنّ…": ["Ringing…"],
+    "جارٍ التوصيل…": ["Connecting…"],
+    "ضعف الاتصال…": ["Weak connection…"],
+    "انقطع الاتصال.": ["The call dropped."],
+    "انتهت المكالمة.": ["The call ended."],
+    "لا رد.": ["No answer."],
+    "لم يتم الرد.": ["The call wasn't answered."],
+    "اتصال مرئي وارد…": ["Incoming video call…"],
+    "اتصال صوتي وارد…": ["Incoming voice call…"],
+    "الميكروفون": ["Microphone"],
+    "الكاميرا": ["Camera"],
+    "إنهاء": ["End"],
+    "رفض": ["Decline"],
+    "يمكنك الاتصال بعد أن يردّ عليك الطرف الآخر برسالة.": ["You can call after the other person has replied to you."],
+    "اتصالات كثيرة، تمهّل قليلاً.": ["Too many calls, slow down a little."],
+    "اسمح للموقع باستعمال الميكروفون (والكاميرا) ثم أعد المحاولة.": ["Allow the microphone (and camera), then try again."],
+    "متصفحك لا يدعم المكالمات.": ["Your browser doesn't support calls."],
+    "تعذر الاتصال المباشر بين الشبكتين. جرّبا شبكة Wi‑Fi أو أرسلا رسالة صوتية.": ["The two networks couldn't connect directly. Try Wi‑Fi or send a voice message."],
+    "تعذر الاتصال، حاول مرة أخرى.": ["Couldn't connect, try again."]
   };
   function saved(k) { var v = ""; try { v = localStorage.getItem(k) || ""; } catch (e) { return ""; } try { return JSON.parse(v); } catch (e) { return v; } }
   var lang = (window.I18N && window.I18N.lang) || saved("ms.lang"); if (lang !== "en") lang = "ar";
@@ -340,6 +386,7 @@
         if (o.onPresence && j.lastSeen !== undefined) o.onPresence(j);
         if (ch || first) o.onChange(first);
         if (ib && o.onInbox) o.onInbox();
+        if ((ib || first) && window.Calls) Calls.check(); // رنين وارد
         next(ch || ib || Date.now() - t0 > 3000 ? 60 : 1500); // رد سريع بلا جديد: لا ندور بسرعة
       }).catch(function (e) {
         if (my !== seq || (e && e.name === "AbortError")) return;
@@ -526,21 +573,120 @@
     });
   }
 
+  /* ---------- الفيديو والملفات ---------- */
+  var BIG = 20 * 1024 * 1024, DOCS = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip", DOC_RE = /\.(pdf|docx?|pptx?|xlsx?|txt|zip)$/i;
+  var ANY = "image/*,video/*," + DOCS;
+  var BIG_ERR = {
+    too_big: "الحجم الأقصى 20 ميغابايت للملف الواحد.", bad_video: "صيغة الفيديو غير مدعومة (MP4 أو MOV أو WebM).",
+    bad_type: "يمكن إرسال PDF وWord وPowerPoint وExcel وملف نصي وZIP فقط.", video_limit: "وصلت إلى حد الفيديو اليومي (5).",
+    file_limit: "وصلت إلى حد الملفات اليومي (10).", day_full: "اكتمل حد الفيديو والملفات للمنصة اليوم، حاول غداً.",
+    storage_full: "مساحة الفيديو والملفات ممتلئة حالياً. أخبر المشرف.", muted: "أنت مكتوم مؤقتاً.", not_configured: "إرسال الملفات غير مفعّل حالياً."
+  };
+  function fileUrl(id) { return String(id).indexOf("blob:") === 0 ? id : "/api/msgx/photo/" + id; }
+  function sizeText(n) { n = Number(n) || 0; return n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+  function videoBox(v) {
+    var b = el("button", "mx-video"); b.type = "button"; b.setAttribute("aria-label", t("تشغيل الفيديو")); b.setAttribute("data-i18n-skip", "");
+    b.appendChild(el("span", "mx-video-play"));
+    var info = el("span", "mx-video-info", "\u2066" + (Number(v.d) ? mmss(v.d) + " · " : "") + sizeText(v.s) + "\u2069"); b.appendChild(info);
+    b.addEventListener("click", function (e) { e.stopPropagation(); playVideo(fileUrl(v.id)); });
+    return b;
+  }
+  /* المشغّل فوق الصفحة: إعادة رسم القائمة لا توقف التشغيل. لا يُحمَّل شيء قبل الضغط (توفيراً للبيانات) */
+  function playVideo(src) {
+    stopVoice();
+    var back = document.activeElement, v = el("div", "mx-view"); v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", t("فيديو"));
+    var vd = el("video"); vd.controls = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.autoplay = true; vd.src = src; v.appendChild(vd);
+    var x = el("button", "mx-view-x", "✕"); x.type = "button"; x.setAttribute("aria-label", t("إغلاق")); v.appendChild(x);
+    var bad = el("p", "mx-view-bad", t("تعذر تشغيل الفيديو على هذا الجهاز.")); bad.hidden = true; v.appendChild(bad);
+    var dl = el("a", "mx-view-dl", t("تنزيل الفيديو")); dl.href = src; dl.download = "video.mp4"; dl.target = "_blank"; dl.rel = "noopener"; bad.appendChild(document.createElement("br")); bad.appendChild(dl);
+    vd.addEventListener("error", function () { vd.hidden = true; bad.hidden = false; });
+    function close() { vd.pause(); vd.removeAttribute("src"); vd.load(); v.remove(); document.removeEventListener("keydown", key, true); if (back && back.focus) back.focus({ preventScroll: true }); }
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    x.addEventListener("click", close);
+    v.addEventListener("click", function (e) { if (e.target === v) close(); });
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(v);
+    var p = vd.play(); if (p && p.catch) p.catch(function () { /* يضغط الطالب زر التشغيل */ });
+  }
+  function fileBox(f) {
+    var pending = String(f.id).indexOf("blob:") === 0, a = el(pending ? "span" : "a", "mx-file"); a.setAttribute("data-i18n-skip", "");
+    if (!pending) { a.href = fileUrl(f.id); a.target = "_blank"; a.rel = "noopener"; a.addEventListener("click", function (e) { e.stopPropagation(); }); }
+    var ext = (/\.([a-z0-9]{1,5})$/i.exec(f.n || "") || ["", ""])[1].toUpperCase();
+    a.appendChild(raw("span", "mx-file-ext", ext || "FILE"));
+    var col = el("span", "mx-file-col"), name = raw("bdi", "mx-file-name", String(f.n || t("ملف"))); col.appendChild(name); col.appendChild(el("span", "mx-file-size", "\u2066" + sizeText(f.s) + "\u2069")); a.appendChild(col);
+    return a;
+  }
+  function pickFiles(accept, multiple, cb) {
+    var i = el("input"); i.type = "file"; i.accept = accept; i.multiple = multiple; i.className = "visually-hidden"; i.tabIndex = -1;
+    i.addEventListener("change", function () { var fs = Array.prototype.slice.call(i.files || []); i.remove(); if (fs.length) cb(fs); });
+    i.addEventListener("cancel", function () { i.remove(); });
+    document.body.appendChild(i); i.click();
+  }
+  function isVideo(f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name || ""); }
+  function isImage(f) { return !isVideo(f) && (/^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name || "")); }
+  /* معاينة فيديو أو مستند واحد مع تعليق. send({video, blob, url, d, n, s}, caption) */
+  function composeBig(file, caption, send, fail) {
+    var video = isVideo(file);
+    if (!video && !DOC_RE.test(file.name || "")) { fail(BIG_ERR.bad_type); return; }
+    if (file.size > BIG) { fail(BIG_ERR.too_big); return; }
+    var p = { video: video, blob: file, url: URL.createObjectURL(file), d: 0, n: String(file.name || "").slice(-100), s: file.size };
+    var title = video ? "إرسال فيديو" : "إرسال ملف";
+    var s = el("div", "mx-comp"); s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true"); s.setAttribute("aria-label", t(title));
+    var box = el("div", "mx-comp-box"), head = el("div", "mx-comp-head"); head.appendChild(el("strong", "", title));
+    var x = el("button", "mx-comp-x", "✕"); x.type = "button"; x.setAttribute("aria-label", t("إلغاء")); head.appendChild(x); box.appendChild(head);
+    if (video) {
+      var vd = el("video", "mx-comp-video"); vd.controls = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.preload = "metadata"; vd.src = p.url + "#t=0.1";
+      vd.addEventListener("loadedmetadata", function () { p.d = isFinite(vd.duration) ? Math.round(vd.duration) : 0; });
+      box.appendChild(vd);
+    } else box.appendChild(fileBox({ id: p.url, n: p.n, s: p.s }));
+    var f = el("form", "mx-comp-form"), c = el("input", "mx-comp-cap"); c.type = "text"; c.maxLength = 900; c.value = caption || ""; c.placeholder = t("أضف تعليقاً…"); c.setAttribute("aria-label", t("أضف تعليقاً…")); c.setAttribute("dir", "auto");
+    var go = el("button", "mx-comp-go", "إرسال"); go.type = "submit"; f.appendChild(c); f.appendChild(go); box.appendChild(f); s.appendChild(box);
+    function close(keep) { s.remove(); document.removeEventListener("keydown", key, true); if (!keep) URL.revokeObjectURL(p.url); }
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    x.addEventListener("click", function () { close(); });
+    s.addEventListener("click", function (e) { if (e.target === s) close(); });
+    f.addEventListener("submit", function (e) { e.preventDefault(); if (!s.isConnected) return; if (vd) vd.pause(); close(true); send(p, c.value.trim()); });
+    var vd;
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(s); go.focus({ preventScroll: true });
+  }
+  /* XHR لأن fetch لا يعطي نسبة الرفع. progress(نص) و progress("") عند الانتهاء */
+  function uploadBig(p, progress) {
+    return new Promise(function (ok, bad) {
+      var x = new XMLHttpRequest(), last = -1;
+      x.open("POST", p.video ? "/api/msgx/video?d=" + (p.d || 0) : "/api/msgx/file?n=" + encodeURIComponent(p.n));
+      x.setRequestHeader("content-type", "application/octet-stream");
+      x.upload.onprogress = function (e) { if (!e.lengthComputable) return; var n = Math.floor(e.loaded / e.total * 100); if (n !== last) { last = n; progress(t("جارٍ الرفع…") + " " + n + "%"); } };
+      x.onload = function () {
+        var j = {}; try { j = JSON.parse(x.responseText); } catch (e) { /* رد غير مفهوم */ }
+        progress("");
+        if (x.status === 201) ok(j.id); else bad(new Error(BIG_ERR[j.error] || (x.status === 413 ? BIG_ERR.too_big : "تعذر رفع الملف، حاول مرة أخرى.")));
+      };
+      x.onerror = x.onabort = function () { progress(""); bad(new Error("تعذر الاتصال، تحقق من الإنترنت.")); };
+      x.send(p.blob);
+    });
+  }
+  function bigLine(p, id) { return p.video ? "[[video]]" + JSON.stringify({ id: id, d: p.d, s: p.s }) : "[[file]]" + JSON.stringify({ id: id, n: p.n, s: p.s }); }
+
   /* ---------- أجزاء الرسالة ----------
      سطور يكتبها الخادم في أول النص: [[re]] رد، [[fw]] إعادة توجيه، [[att]] مرفق، [[img]] صورة، [[voice]] صوت، [[poll]] تصويت، [[at]] إشارة. ثم النص. */
-  var MARK = /^\[\[(re|fw|att|img|voice|poll|at)\]\]/;
+  var MARK = /^\[\[(re|fw|att|img|voice|video|file|poll|at)\]\]/, MEDIA = { img: 1, voice: 1, video: 1, file: 1 };
   function parts(body) {
     var tx = String(body || ""), out = {}, m;
     while ((m = MARK.exec(tx))) {
       var nl = tx.indexOf("\n"), line = (nl < 0 ? tx : tx.slice(0, nl)).slice(m[0].length);
-      try { var o = JSON.parse(line); if (o && (m[1] !== "img" && m[1] !== "voice" || ID_OK.test(o.id))) out[m[1]] = o; } catch (e) { /* سطر تالف: يُتجاهل */ }
+      try { var o = JSON.parse(line); if (o && (!MEDIA[m[1]] || ID_OK.test(o.id))) out[m[1]] = o; } catch (e) { /* سطر تالف: يُتجاهل */ }
       tx = nl < 0 ? "" : tx.slice(nl + 1);
     }
     if (out.poll && !Array.isArray(out.poll.o)) delete out.poll;
     out.text = tx;
     return out;
   }
-  function brief(p) { return String(p.poll ? "📊 " + p.poll.q : p.text ? (p.voice ? "🎤 " : p.img ? "📷 " : "") + p.text : (p.att && p.att.title) || (p.voice ? "🎤 " + t("رسالة صوتية") : p.img ? "📷 " + t("صورة") : "")).replace(/\s+/g, " ").slice(0, 80); }
+  function brief(p) {
+    var ic = p.voice ? "🎤 " : p.img ? "📷 " : p.video ? "🎬 " : p.file ? "📎 " : "";
+    var alone = p.voice ? "🎤 " + t("رسالة صوتية") : p.img ? "📷 " + t("صورة") : p.video ? "🎬 " + t("فيديو") : p.file ? "📎 " + String(p.file.n || t("ملف")) : "";
+    return String(p.poll ? "📊 " + p.poll.q : p.text ? ic + p.text : (p.att && p.att.title) || alone).replace(/\s+/g, " ").slice(0, 80);
+  }
   function fwBox(f) {
     var b = el("p", "mx-fw"); b.appendChild(el("span", "", f.n ? "أُعيد توجيهها من" : "رسالة مُعاد توجيهها"));
     if (f.n) { b.appendChild(document.createTextNode(" ")); var n = document.createElement("bdi"); n.textContent = f.n; b.appendChild(n); }
@@ -907,7 +1053,15 @@
     if (vv) { vv.addEventListener("resize", ask); vv.addEventListener("scroll", ask); }
     ["resize", "orientationchange", "pageshow", "focusin", "focusout"].forEach(function (n) { window.addEventListener(n, ask); });
     document.addEventListener("visibilitychange", ask); fit();
+    /* iPad: ظهور لوحة المفاتيح يحرّك الصفحة كلها ولا يعيدها بعد إخفائها. بعد ترك خانة الكتابة نعيدها إلى أعلى */
+    window.addEventListener("focusout", function (e) {
+      if (!e.target || !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      setTimeout(function () {
+        var now = document.activeElement;
+        if (!now || !/^(INPUT|TEXTAREA)$/.test(now.tagName)) window.scrollTo(0, 0);
+      }, 300);
+    });
   })();
 
-  window.MsgX = { draft: draft, mentions: mentions, atText: atText, pollBox: pollBox, pollForm: pollForm, IMG: IMG, VOICE: VOICE, live: live, typing: typing, typingText: typingText, lastSeenText: lastSeenText, rxRow: rxRow, rxBar: rxBar, same: same, parts: parts, brief: brief, fwBox: fwBox, voiceBox: voiceBox, recorder: recorder, uploadVoice: uploadVoice, stopVoice: stopVoice, forward: forward, finder: finder, photoBox: photoBox, choose: choose, onPaste: onPaste, compose: compose, upload: upload, pinBar: pinBar, keep: keep, uid: uid, idle: idle, rest: rest, setMe: setMe };
+  window.MsgX = { videoBox: videoBox, fileBox: fileBox, pickFiles: pickFiles, composeBig: composeBig, uploadBig: uploadBig, bigLine: bigLine, isImage: isImage, DOCS: DOCS, ANY: ANY, draft: draft, mentions: mentions, atText: atText, pollBox: pollBox, pollForm: pollForm, IMG: IMG, VOICE: VOICE, live: live, typing: typing, typingText: typingText, lastSeenText: lastSeenText, rxRow: rxRow, rxBar: rxBar, same: same, parts: parts, brief: brief, fwBox: fwBox, voiceBox: voiceBox, recorder: recorder, uploadVoice: uploadVoice, stopVoice: stopVoice, forward: forward, finder: finder, photoBox: photoBox, choose: choose, onPaste: onPaste, compose: compose, upload: upload, pinBar: pinBar, t: t, keep: keep, uid: uid, idle: idle, rest: rest, setMe: setMe };
 })();

@@ -45,10 +45,10 @@
   const svg = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 
   /* ---------- tools ---------- */
-  /* «تحديد نص» (the I-beam): the ink engine hands it the Pencil and the mouse, and the finger when the finger draws.
+  /* «تحديد نص» (the I-beam): the ink engine hands it the Pencil and the mouse (never the finger, which scrolls).
      Tap = the word under it (on release); press + drag = a range by character; a tap while something is selected only
-     dismisses; a tap on a saved text highlight opens its popover. (When the finger scrolls — Pencil mode — the finger's
-     taps and long presses are read further down, in «gestures».) */
+     dismisses; a tap on a saved text highlight opens its popover. (The finger's taps and long
+     presses are read further down, in «gestures».) */
   let sd = null;
   M.registerTool('select', {
     down(pg, e, p) {
@@ -346,8 +346,8 @@
     const touch = e.pointerType === 'touch'; if (touch && touches.size > 1) return;
     const sec = t.closest('section'), p = sec && sec.__p; if (p && p.kind === 'src') loadModel(p.id);
     const onInk = !!t.closest('canvas.ink'), pm = !!(M.penMode && M.penMode()), tool = S.tool;
-    if (tool === 'select' && onInk && (!touch || !pm)) return;        /* the select tool itself (above) */
-    const nav = tool === 'hand' || !onInk || (touch && pm);
+    if (tool === 'select' && onInk && !touch) return;                 /* the Pencil / mouse: the select tool itself (above) */
+    const nav = tool === 'hand' || !onInk || (touch && (pm || tool === 'select'));   /* in «تحديد نص» the finger scrolls, as everywhere on a phone */
     if (!nav && !touch) { tsClear(); return; }                       /* the Pencil / mouse draws, erases or picks objects */
     tp = { id: e.pointerId, type: e.pointerType, p, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: false, draw: !nav, lpT: 0, mode: null };
     if (touch && nav && onInk && p) { const t0 = tp; t0.lpT = setTimeout(() => longPress(t0), 480); }
@@ -415,6 +415,9 @@
   }
   const sourceOf = a => ({ documentId: docId, documentVersion: M.S.docHash || '', pageId: a.pageId, rects: a.rects.map(r => r.map(n => +n.toFixed(5))), quote: a.quote || '' });
   const textOf = a => (a.text || a.quote || '').trim();
+  /* رموز التعداد في السلايدات (خط Symbol/Wingdings) تظهر مربعات وتخلط الجمل عند الترجمة: كل نقطة سطر وحده */
+  const BULLET = /[\uE000-\uF8FF\u2022\u25A0-\u25FF\u2751-\u2756\u2794-\u27BF\uFFFD]\s*/g;
+  const bulleted = t => t.search(BULLET) < 0 ? t : t.replace(/(\p{L})-\s*\n\s*(?=\p{Ll})/gu, '$1').replace(/\s*\n\s*/g, ' ').replace(BULLET, '\n• ').trim();
 
   /* ---------- the action bar (Notewise): نسخ · تظليل · تسطير · شطب · ترجمة · بحث · مشاركة · ⋯ (أدوات الدراسة) ----------
      Dark pill, icons only, anchored 5 px right of the selection start and 17 px above its first line (below the last
@@ -636,17 +639,36 @@
     const x = el('button', 'st-ta-x'); x.type = 'button'; x.innerHTML = svg(ICON.x); x.setAttribute('aria-label', 'إغلاق ' + title); x.title = 'إغلاق'; x.onclick = () => closePanel(P);
     head.append(h, x); d.replaceChildren(head); P.el = d; return d;
   }
-  /* «نطق»: يقرأ النص أو الترجمة بصوت الجهاز عند الضغط فقط. lang: 'ar' أو 'en' */
+  /* «نطق»: يقرأ النص أو الترجمة بصوت الجهاز عند الضغط فقط. lang: 'ar' أو 'fa' أو 'en'.
+     كل فشل يُقال للطالب: لا صوت للغة، أو لم يبدأ. النص الطويل جمل متتابعة (كروم يقطع الطويل). */
+  const speechApi = () => window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  if (speechApi()) try { speechApi().getVoices(); } catch {}                /* أندرويد يحمّل الأصوات عند أول طلب */
+  let sayTok = 0;
   function speak(text, lang) {
-    const t = String(text || '').trim().slice(0, 2000), code = lang === 'ar' ? lang : 'en';
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 2000), code = lang === 'ar' ? lang : 'en', sy = speechApi();
     if (!t) return;
-    try {
-      const sy = window.speechSynthesis; if (!sy || !window.SpeechSynthesisUtterance) return;
-      sy.cancel();
-      const u = new SpeechSynthesisUtterance(t);
-      u.lang = code === 'ar' ? 'ar-SA' : 'en-US'; u.rate = 0.8;
-      sy.speak(u);
-    } catch {}
+    if (!sy) return toast('هذا المتصفح لا يدعم النطق. جرّب Chrome أو Safari.');
+    const tok = ++sayTok, name = { ar: 'عربي', en: 'إنجليزي' }[code];
+    const voices = sy.getVoices() || [], mine = voices.filter(v => String(v.lang).toLowerCase().startsWith(code)), want = code === 'ar' ? 'ar-SA' : 'en-US', voice = mine.find(v => String(v.lang).replace('_', '-') === want) || mine[0];
+    if (voices.length && !voice) return toast('لا يوجد في جهازك صوت ' + name + '. أضفه من إعدادات «تحويل النص إلى كلام» في الجهاز.');
+    const parts = []; for (const s of t.match(/[^.!?؟;؛]+[.!?؟;؛]*/g) || [t]) for (let i = 0; i < s.length; i += 180) parts.push(s.slice(i, i + 180));
+    let started = false;
+    const fail = () => { if (tok === sayTok) toast('تعذّر تشغيل الصوت. ارفع صوت الوسائط وتأكد من وجود صوت ' + name + ' في الجهاز.'); };
+    const go = () => {
+      if (tok !== sayTok) return;
+      try {
+        for (const p of parts) {
+          const u = new SpeechSynthesisUtterance(p);
+          u.lang = voice ? String(voice.lang).replace('_', '-') : want; u.rate = 0.85;
+          u.onstart = () => { started = true; };
+          u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') fail(); };
+          sy.speak(u);
+        }
+        sy.resume();
+      } catch { fail(); }
+    };
+    try { if (sy.speaking || sy.pending) { sy.cancel(); setTimeout(go, 150); } else go(); } catch { fail(); }
+    setTimeout(() => { if (!started && !sy.speaking) fail(); }, 4000);
   }
   const SPEAK = '<path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>';
   function iconBtn(id, label, icon, fn) { const b = btn(id, '', fn); b.classList.add('st-tx-ic'); b.innerHTML = svg(icon); b.title = label; b.setAttribute('aria-label', label); return b; }
@@ -665,14 +687,41 @@
       b.onmousedown = x => x.preventDefault(); b.onclick = () => copyText(en + ' — ' + ar, 'نُسخ المصطلح.'); box.append(b);
     }
   }
-  /* phones: the sheet is dragged down by its header to close */
-  function swipeClose(P, head) {
-    let y0 = null; const d = P.el;
-    head.addEventListener('pointerdown', e => { if (!PHONE.matches || e.target.closest('button')) return; y0 = e.clientY; head.setPointerCapture(e.pointerId); });
-    head.addEventListener('pointermove', e => { if (y0 != null) d.style.transform = 'translateY(' + Math.max(0, e.clientY - y0) + 'px)'; });
-    const end = e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; d.style.transform = ''; if (dy > 70 && e.type === 'pointerup') closePanel(P); };
+  /* «ترجمة» لا تغطّي ما يقرأه الطالب: على الجانب البعيد عن النص (الهاتف: النصف المقابل له)،
+     تُسحب من رأسها إلى أي مكان ويُتذكَّر مكانها، وتختفي بلمسة خارجها */
+  function moveTo(d, x, y) {
+    const lim = limits(), h = d.offsetHeight, phone = PHONE.matches;
+    d.classList.add('is-float');
+    d.style.left = phone ? '' : Math.max(8, Math.min(innerWidth - d.offsetWidth - 8, x)) + 'px';
+    d.style.top = Math.max(8, Math.min(y, Math.max(lim.top, innerHeight - lim.bottom - h))) + 'px';
+    d.style.bottom = 'auto';
+  }
+  function placeTx(d) {
+    const r = d._rect, lim = limits();
+    d.classList.remove('is-float'); d.style.left = d.style.top = d.style.bottom = '';
+    if (TX.pos) return moveTo(d, TX.pos.x, TX.pos.y);
+    if (!r) return;
+    if (PHONE.matches) { if ((r.top + r.bottom) / 2 > innerHeight / 2) moveTo(d, 0, lim.top); return; }
+    moveTo(d, (r.left + r.right) / 2 > innerWidth / 2 ? 12 : innerWidth - d.offsetWidth - 12, r.top - 40);
+  }
+  function dragCard(P, head) {
+    let from = null; const d = P.el;
+    head.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const b = d.getBoundingClientRect(); from = { x: e.clientX, y: e.clientY, l: b.left, t: b.top, docked: PHONE.matches && !d.classList.contains('is-float') };
+      head.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    head.addEventListener('pointermove', e => {
+      if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      if (from.docked && dy > 0) { d.style.transform = 'translateY(' + dy + 'px)'; return; }   /* سحب ورقة الهاتف إلى أسفل يغلقها */
+      d.style.transform = ''; if (Math.hypot(dx, dy) > 4) { moveTo(d, from.l + dx, from.t + dy); P.pos = { x: parseFloat(d.style.left) || 0, y: parseFloat(d.style.top) }; }
+    });
+    const end = e => { if (!from) return; const close = from.docked && e.clientY - from.y > 70 && e.type === 'pointerup'; from = null; d.style.transform = ''; if (close) closePanel(P); };
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
   }
+  let outside = null;   /* لمسة (لا تمرير ولا سحب) خارج البطاقة = انتهيت منها */
+  addEventListener('pointerdown', e => { outside = TX.el && !TX.el.hidden && !(e.target.closest && e.target.closest('#st-tx')) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+  addEventListener('pointerup', e => { const o = outside; outside = null; if (o && o.id === e.pointerId && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 10) closePanel(TX, true); }, true);
   function quoteView(text) { const q = el('p', 'st-ta-quote', text.length > 240 ? text.slice(0, 240) + '…' : text); q.dir = 'auto'; return q; }
   function slots(P, d) {
     P.msg = el('p', 'st-ta-msg'); P.msg.id = P.pre + '-msg'; P.msg.setAttribute('role', 'status'); P.msg.setAttribute('aria-live', 'polite');
@@ -704,6 +753,7 @@
   const union = (a, b) => ({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) });
   /* beside the anchor (below, else above), clamped to the viewport; phones: CSS bottom sheet, so no inline position */
   function place(d, r) {
+    if (d.id === TX.id) return placeTx(d);
     if (PHONE.matches || !r) { d.style.left = d.style.top = ''; return; }
     const w = d.offsetWidth, h = d.offsetHeight, lim = limits();
     const x = Math.max(8, Math.min(innerWidth - w - 8, (r.left + r.right) / 2 - w / 2));
@@ -714,6 +764,7 @@
   /* content changed (a result came in): stay put while the card still fits, so it does not jump under the student's eyes */
   function placeAgain(d) {
     if (!d || d.hidden) return; const top = parseFloat(d.style.top);
+    if (d.id === TX.id) { if (d.classList.contains('is-float')) moveTo(d, parseFloat(d.style.left) || 0, top); return; }
     if (!PHONE.matches && top >= 0 && top + d.offsetHeight <= innerHeight - limits().bottom) return;
     place(d, d._rect);
   }
@@ -725,10 +776,10 @@
   const TX = { id: 'st-tx', pre: 'st-tx', kind: 'tx', tok: 0, ctl: null, a: null, to: 'ar' }; panels.push(TX);
   function openTranslate(a, from) {
     TX.a = a; TX.to = langOf(textOf(a)) === 'ar' ? 'en' : 'ar'; TX.online = false;
-    const d = panel(TX, 'ترجمة'), head = d.firstChild, src = textOf(a);
+    const d = panel(TX, 'ترجمة'), head = d.firstChild, src = bulleted(textOf(a));
     const mark = el('span', 'st-tx-mark'); mark.innerHTML = svg(ICON.tr); head.prepend(mark);
     TX.badge = el('span', 'st-tx-badge', 'بلا إنترنت'); TX.badge.hidden = true; head.querySelector('h2').after(TX.badge);
-    const card = el('div', 'st-tx-src'), q = el('p', 'st-tx-q', src.replace(/\s*\n\s*/g, ' ')); q.dir = 'auto';
+    const card = el('div', 'st-tx-src'), q = el('p', 'st-tx-q', /\n• |^• /.test(src) ? src : src.replace(/\s*\n\s*/g, ' ')); q.dir = 'auto';
     q.onclick = () => { q.classList.toggle('open'); placeAgain(d); };   /* a long selection: tap to read it all */
     card.append(q, iconBtn('st-tx-speak-src', 'نطق النص', SPEAK, () => speak(src, langOf(src))));
     d.append(card);   /* one direction for each language of the selection: Arabic → English, otherwise → Arabic */
@@ -737,17 +788,17 @@
     TX.msg.after(TX.bar);
     TX.terms = el('div', 'st-tx-terms'); TX.terms.hidden = true; TX.out.after(TX.terms);
     TX.note = el('p', 'st-ta-note', ''); TX.gnote = el('p', 'st-ta-note', 'زر Google يفتح موقع Google في تبويب جديد ويرسل إليه النص المحدد.'); TX.gnote.hidden = true;
-    d.append(TX.note, TX.gnote); swipeClose(TX, head);
+    d.append(TX.note, TX.gnote); dragCard(TX, head);
     openPanel(TX, from, a); runTranslate(false);
   }
   async function runTranslate(first2000) {
-    const P = TX, tok = ++P.tok, text = textOf(P.a);
+    const P = TX, tok = ++P.tok, text = bulleted(textOf(P.a));
     if (P.ctl) { P.ctl.abort(); P.ctl = null; }
     const google = () => btn('st-tx-google', 'افتح في Google Translate', () => openExternal(gtUrl(text, P.to)));
     const show_ = s => {
       if (tok !== P.tok) return;
       P.gnote.hidden = !(s.acts || []).some(b => b.id === 'st-tx-google');
-      P.el.classList.toggle('is-done', !!s.out); P.el.classList.toggle('is-wait', !!s.busy && s.pct == null);
+      P.el.classList.toggle('is-done', !!s.out); P.el.classList.toggle('is-wait', !!s.busy && s.pct == null && !s.out);
       P.bar.hidden = s.pct == null; if (s.pct != null) { P.bar.firstChild.style.width = s.pct + '%'; P.bar.setAttribute('aria-valuenow', s.pct); }
       P.out.lang = s.out ? (s.to || P.to) : ''; showTerms(P, s.terms); render(P, s);
     };
@@ -786,9 +837,15 @@
     if (!sv.signedIn) return show_({ msg: 'سجّل الدخول لاستعمال الترجمة داخل دفعتنا.', acts: [loginLink(P), google()] });
     if (text.length > MAX && !first2000) return show_({ msg: 'النص المحدد طويل (' + text.length + ' حرفاً)، والخدمة تترجم 2000 حرف في كل مرة.', acts: [btn('st-tx-more', 'ترجم أول 2000 حرف فقط', () => runTranslate(true), true)] });
     show_({ busy: true, msg: 'جارٍ الترجمة…' });
-    const r = await aiPost(P, 'translate', { text: cut(text), to: P.to }); if (tok !== P.tok) return;
+    const req = aiPost(P, 'translate', { text: cut(text), to: P.to }); let done = false;
+    /* المترجم على الجهاز محمّل: تظهر ترجمته فوراً، ثم تحل محلها ترجمة الخادم الأدق */
+    if (devOk) MT.has(P.to).then(h => h && !done && tok === P.tok ? MT.translate(text, P.to) : '').then(q => { if (q && !done && tok === P.tok) show_({ busy: true, msg: 'ترجمة أولية، تتحسن الآن…', out: q }); }).catch(() => {});
+    const r = await req; done = true; if (tok !== P.tok) return;
     const out = r.status === 200 && r.j.ok === true && typeof r.j.text === 'string' ? r.j.text.trim() : '';
-    if (out) return show_({ msg: 'ترجمة آلية ' + ((r.j.to || P.to) === 'en' ? 'إلى الإنجليزية' : 'إلى العربية') + (first2000 ? ' لأول 2000 حرف' : '') + '؛ راجعها مع المحاضرة.', out, to: r.j.to || P.to, acts: [...tools(out, r.j.to || P.to)] });
+    const lang = { ar: 'إلى العربية', en: 'إلى الإنجليزية', fa: 'إلى الفارسية' };
+    if (out) return show_({ msg: 'ترجمة آلية ' + lang[r.j.to || P.to] + (first2000 ? ' لأول 2000 حرف' : '') + '؛ راجعها مع المحاضرة.', out, to: r.j.to || P.to, terms: med && med.list, acts: [...tools(out, r.j.to || P.to)] });
+    if (devOk && await MT.has(P.to).catch(() => false)) { if (tok === P.tok) return device(); return; }
+    if (tok !== P.tok) return;
     const f = failure(P, r, runTranslate, first2000, []);
     if (r.status === 401 || r.status === 503 || r.status === 0 || r.status >= 500) f.acts.push(google());
     show_(f);

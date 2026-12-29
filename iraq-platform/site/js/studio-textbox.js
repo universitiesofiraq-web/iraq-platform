@@ -10,7 +10,8 @@
   const M = window.MedixaStudio; if (!M) return;
   const C = M.C, S = M.S, HEX6 = /^#[0-9a-f]{6}$/i;
   const COLORS = [['#18334b', 'كحلي'], ['#e43d56', 'أحمر'], ['#2f6fed', 'أزرق'], ['#168c8c', 'تركوازي'], ['#e67e22', 'برتقالي'], ['#7c4dff', 'بنفسجي']];
-  const FILLS = [['#fff3a3', 'أصفر'], ['#cdeff0', 'سماوي'], ['#ffd9de', 'وردي'], ['#dcf3c6', 'أخضر']];
+  const FILLS = [['#fff3a3', 'أصفر'], ['#cdeff0', 'سماوي'], ['#ffd9de', 'وردي'], ['#dcf3c6', 'أخضر'], ['#ffb3a7', 'مرجاني'], ['#dcd2ff', 'بنفسجي فاتح'], ['#ffffff', 'أبيض']];
+  const NOTE = 0.28, ICON_W = 44 / 800;                          /* a note's side and its folded icon, in page widths */
   const SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 60, 72, 96], MIN = 6, MAX = 96;
   const isText = s => !!s && (s.tool === 'text' || s.tool === 'sticky');
   const rtlOf = t => /[\u0590-\u08ff]/.test(t), clamp = C.clamp, byId = id => S.items.find(s => s && s.id === id);
@@ -22,6 +23,7 @@
     edit: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>',
     minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>',
     l: '<path d="M4 6h16M4 12h10M4 18h13"/>', c: '<path d="M4 6h16M7 12h10M5.5 18h13"/>', r: '<path d="M4 6h16M10 12h10M7 18h13"/>',
+    fold: '<path d="M14 10V4M14 10h6M14 10l6-6M10 14v6M10 14H4M10 14l-6 6"/>',
     dup: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
     del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', done: '<path d="m5 12 5 5 9-10"/>'
   };
@@ -39,7 +41,7 @@
       d.w = Math.min(Math.max(0.03, want), Math.max(room, 0.12)); d.x = rtl ? A.ax - d.w : A.ax;
     }
     A.rtl = rtl;
-    d.w = Math.min(d.w, L.x1 - L.x0); d.h = M.fitTextHeight(d, pg);
+    d.w = Math.min(d.w, L.x1 - L.x0); d.h = Math.max(M.fitTextHeight(d, pg), d.bh || 0);
     d.x = clamp(d.x, L.x0, L.x1 - d.w); d.y = clamp(d.y, L.y0, Math.max(L.y0, L.y1 - d.h));
     const fs = d.size * pg.cssW / 800;
     root.style.left = (d.x + pg.ext.l) * pg.cssW + 'px'; root.style.top = (d.y + pg.ext.t) * pg.cssH + 'px';
@@ -52,27 +54,65 @@
     ta.style.background = d.tool === 'sticky' ? d.fill || FILLS[0][0] : 'transparent';
     ta.style.transform = 'scale(' + 1 / k + ')' + (d.tool === 'sticky' ? '' : ' translateY(' + M.textShift(d, F).toFixed(2) + 'px)');
     if (ta.scrollTop) ta.scrollTop = 0;
-    syncBar(); place();
+    drawKids(); syncBar(); place();
+  }
+
+  /* ---------- what is written on a note travels and folds with it ---------- */
+  function kidsOf(pg, note) {
+    const at = S.items.indexOf(note), b = C.bounds(note);
+    return S.items.filter((s, i) => {
+      if (!s || i <= at || s.page !== pg.n || s.tool === 'sticky' || s.tool === 'texthl' || s.tool === 'highlight' || !C.validStroke(s) || M.folded(s)) return false;
+      const q = C.bounds(s), x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+    });
+  }
+  /* the live box covers the ink layer, so the writing on it is repeated on top of the box */
+  function drawKids() {
+    const cv = A.kc; if (!cv) return; const { pg, d, kids } = A, W = d.w * pg.cssW, H = d.h * pg.cssH, k = Math.min(devicePixelRatio || 1, 2), ref = A.g && A.g.k === 'move' ? A.org : d;
+    cv.width = Math.max(1, Math.round(W * k)); cv.height = Math.max(1, Math.round(H * k));
+    const ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.translate(-ref.x * pg.cssW, -ref.y * pg.cssH);
+    for (const s of kids) M.drawStroke(ctx, s, pg.cssW, pg.cssH);
+  }
+  /* one edit of a saved item; returns its history step */
+  function edit(id, props) {
+    const cur = byId(id), before = {}; for (const k of Object.keys(props)) before[k] = cur[k] === undefined ? null : cur[k];
+    S.items[S.items.indexOf(cur)] = Object.assign({}, cur, props); return { k: 'edit', id, before, after: props };
+  }
+  const shifted = (s, dx, dy) => ({ points: s.points.map(p => [p[0] + dx, p[1] + dy].concat(p.slice(2))), rev: (s.rev || 1) + 1 });
+  const redraw = n => { M.rebuildIndexPage(n); M.invalidate(n); };
+  function fold() {
+    if (!A || A.d.tool !== 'sticky') return; if (A.g) gestureEnd(false); save(); const pg = A.pg, s = A.id && byId(A.id); if (!s) return;
+    const kids = kidsOf(pg, s), mine = new Set(kids.map(k => k.id)); drop();
+    const ops = [edit(s.id, { min: 1, mw: ICON_W, mh: ICON_W * pg.cssW / pg.cssH, fx: s.points[0][0], fy: s.points[0][1], rev: (s.rev || 1) + 1 })];
+    for (const k of S.items.filter(k => k && (mine.has(k.id) || k.on === s.id))) ops.push(edit(k.id, { on: mine.has(k.id) ? s.id : null, rev: (k.rev || 1) + 1 }));
+    M.commit(ops); redraw(pg.n);
+  }
+  function unfold(pg, s) {
+    close(); const dx = s.points[0][0] - (s.fx === undefined ? s.points[0][0] : s.fx), dy = s.points[0][1] - (s.fy === undefined ? s.points[0][1] : s.fy);
+    const ops = [edit(s.id, { min: null, rev: (s.rev || 1) + 1 })];
+    if (dx || dy) for (const k of S.items.filter(k => k && k.on === s.id)) ops.push(edit(k.id, shifted(k, dx, dy)));   /* the icon was moved while folded */
+    M.commit(ops); redraw(pg.n); open(pg, byId(s.id), { mode: 'select' });
   }
 
   /* ---------- open / save / close ---------- */
-  const hide = () => { S.skip = A && A.id ? new Set([A.id]) : null; if (A) M.invalidate(A.pg.n); };
+  const hide = () => { S.skip = A && A.id ? new Set([A.id, ...A.kids.map(k => k.id)]) : null; if (A) M.invalidate(A.pg.n); };
   function open(pg, item, o) {
     o = o || {}; close(); if (M.selection && M.selection.count()) M.selection.clear();
     let d;
-    if (item) d = { tool: item.tool, text: item.text, size: item.size || 18, bold: !!item.bold, italic: !!item.italic, color: item.color || '#18334b', fill: item.fill || null, al: item.al || null, aw: !!item.aw, x: item.points[0][0], y: item.points[0][1], w: item.w || 0.28, h: item.h || 0.1 };
+    if (item) d = { tool: item.tool, text: item.text, size: item.size || 18, bold: !!item.bold, italic: !!item.italic, color: item.color || '#18334b', fill: item.fill || null, al: item.al || null, aw: !!item.aw, bh: item.bh || 0, x: item.points[0][0], y: item.points[0][1], w: item.w || 0.28, h: item.h || 0.1 };
     else {
       const st = M.style('text') || {}, tool = o.tool || 'text', fixed = o.w || (tool === 'sticky' ? 0.28 : 0);
       d = { tool, text: '', size: clamp(st.size || 18, MIN, MAX), bold: !!st.bold, italic: !!st.italic, color: HEX6.test(st.color || '') ? st.color : '#18334b', fill: tool === 'sticky' ? FILLS[0][0] : null, al: null, aw: !fixed, x: o.at[0], y: o.at[1], w: fixed || 0.1, h: 0.04 };
       if (!o.w && d.size === 18 && pg.cssW < 620) d.size = Math.min(28, Math.round(14 * 800 / pg.cssW));   /* the default size is unreadable on a phone-wide page */
-      d.y -= d.size * 0.9 * pg.cssW / 800 / pg.cssH;             /* the caret lands where the student tapped */
+      if (tool === 'sticky') { d.w = o.w || NOTE; d.bh = d.w * pg.cssW / pg.cssH; d.h = d.bh; d.aw = false; }   /* a square sheet of paper */
+      else d.y -= d.size * 0.9 * pg.cssW / 800 / pg.cssH;        /* the caret lands where the student tapped */
     }
     const root = el('div', 'st-editor st-tb'), ta = el('textarea');
     root.dataset.kind = d.tool; root.setAttribute('role', 'group'); root.setAttribute('aria-label', d.tool === 'sticky' ? 'ملاحظة لاصقة' : 'مربع نص');
     ta.maxLength = C.LIMITS.text; ta.value = d.text; ta.placeholder = placeholder(d); ta.spellcheck = false; ta.setAttribute('aria-label', d.tool === 'sticky' ? 'نص الملاحظة اللاصقة' : 'نص التعليق');
     root.append(ta);
+    const kids = item && item.tool === 'sticky' ? kidsOf(pg, item) : [], kc = kids.length ? el('canvas', 'tb-ink') : null; if (kc) { kc.setAttribute('aria-hidden', 'true'); root.append(kc); }
     for (const k of ['nw', 'ne', 'sw', 'se', 'w', 'e']) { const h = el('i', 'tb-h th-' + k); h.dataset.h = k; h.setAttribute('aria-hidden', 'true'); root.append(h); }
-    A = { pg, id: item ? item.id : null, d, mode: '', root, ta, g: null, fresh: !item, rtl: undefined, ax: item ? (rtlOf(d.text) ? d.x + d.w : d.x) : d.x };
+    A = { pg, kids, kc, org: { x: d.x, y: d.y }, id: item ? item.id : null, d, mode: '', root, ta, g: null, fresh: !item, rtl: undefined, ax: item ? (rtlOf(d.text) ? d.x + d.w : d.x) : d.x };
     A.base = JSON.stringify(M.style('text') || {});
     ta.addEventListener('input', () => { if (!A || A.ta !== ta) return; d.text = ta.value; layout(); });
     ta.addEventListener('keydown', e => {
@@ -84,7 +124,9 @@
     for (const t of ['pointerup', 'pointercancel']) root.addEventListener(t, e => { if (A && A.g && A.g.id === e.pointerId) gestureEnd(t === 'pointercancel'); });
     root.addEventListener('contextmenu', e => { if (e.target !== ta) e.preventDefault(); });
     pg.wrap.append(root); hide(); buildBar(); A.ro = window.ResizeObserver ? new ResizeObserver(() => { if (A && A.root === root) layout(); }) : null; if (A.ro) A.ro.observe(pg.ink);
-    setMode(o.mode || 'edit', o.quiet); return A;
+    setMode(o.mode || 'edit', o.quiet);
+    if (!item && d.tool === 'sticky' && A.mode === 'select') save();   /* the paper stays even before anything is written on it */
+    return A;
   }
   function setMode(m, quiet) {
     if (!A) return; A.mode = m; const { root, ta } = A;
@@ -97,16 +139,16 @@
   function save() {
     if (!A) return; const { d, pg } = A, text = d.text.replace(/\s+$/, ''), cur = A.id && byId(A.id);
     if (A.id && !cur) return;                                    /* removed meanwhile (undo, clear page) */
-    if (!text) { if (cur) { M.commit(M.removeItems([A.id])); A.id = null; hide(); } return; }
-    const want = { text, size: d.size, bold: d.bold, italic: d.italic, color: d.color, al: d.al, aw: d.aw || null, w: d.w, h: M.fitTextHeight(Object.assign({}, d, { text }), pg), points: [[d.x, d.y]] };
-    if (d.tool === 'sticky') want.fill = d.fill;
+    if (!text && d.tool !== 'sticky') { if (cur) { M.commit(M.removeItems([A.id])); A.id = null; hide(); } return; }
+    const want = { text, size: d.size, bold: d.bold, italic: d.italic, color: d.color, al: d.al, aw: d.aw || null, w: d.w, h: Math.max(M.fitTextHeight(Object.assign({}, d, { text }), pg), d.bh || 0), points: [[d.x, d.y]] };
+    if (d.tool === 'sticky') { want.fill = d.fill; want.bh = d.bh || null; }
     if (!cur) {
       const s = { id: C.newId(), v: 2, rev: 1, page: pg.n, tool: d.tool, width: 3 };
       for (const k of Object.keys(want)) if (want[k] !== null && want[k] !== false) s[k] = want[k];
       if (!C.validStroke(s)) return;
       A.id = s.id; A.fresh = false; const op = M.addItem(s); M.commit([op]); hide(); return;
     }
-    const was = { size: cur.size || 18, bold: !!cur.bold, italic: !!cur.italic, color: cur.color || '#18334b', al: cur.al || null, aw: cur.aw || null, text: cur.text, fill: cur.fill || FILLS[0][0] }, props = {};
+    const was = { size: cur.size || 18, bold: !!cur.bold, italic: !!cur.italic, color: cur.color || '#18334b', al: cur.al || null, aw: cur.aw || null, text: cur.text, fill: cur.fill || FILLS[0][0], bh: cur.bh || null }, props = {};
     const moved = Math.abs(cur.points[0][0] - d.x) > 1e-6 || Math.abs(cur.points[0][1] - d.y) > 1e-6, near = (a, b) => Math.abs((a || 0) - b) < 1e-6;
     for (const k of Object.keys(was)) if (k in want && want[k] !== was[k]) props[k] = want[k];
     if (moved && A.touched) props.points = want.points;
@@ -114,7 +156,9 @@
     if (!Object.keys(props).length) return;
     props.rev = (cur.rev || 1) + 1; const n = Object.assign({}, cur, props); if (!C.validStroke(n)) return;
     const before = {}; for (const k of Object.keys(props)) before[k] = cur[k] === undefined ? null : cur[k];
-    S.items[S.items.indexOf(cur)] = n; M.rebuildIndexPage(pg.n); M.commit([{ k: 'edit', id: cur.id, before, after: props }]); A.touched = false;
+    S.items[S.items.indexOf(cur)] = n; const ops = [{ k: 'edit', id: cur.id, before, after: props }];
+    if (A.carry && props.points) { const dx = d.x - cur.points[0][0], dy = d.y - cur.points[0][1]; for (const k of A.kids) if (byId(k.id)) ops.push(edit(k.id, shifted(byId(k.id), dx, dy))); A.kids = A.kids.map(k => byId(k.id)).filter(Boolean); }
+    A.carry = false; A.org = { x: d.x, y: d.y }; M.rebuildIndexPage(pg.n); M.commit(ops); A.touched = false;
   }
   function drop() {
     const a = A; if (!a) return; A = null; if (a.ro) a.ro.disconnect(); S.skip = null; a.root.remove(); M.invalidate(a.pg.n);
@@ -143,10 +187,14 @@
     if (!g.moved && Math.hypot(px, py) < (e.pointerType === 'mouse' ? 3 : 6)) return;
     if (!g.moved) { g.moved = true; A.touched = true; A.root.classList.add('is-drag'); if (bar) bar.classList.add('is-away'); }
     const L = lim(pg), dx = px / pg.cssW, dy = py / pg.cssH, right = o.x + o.w, bottom = o.y + o.h;
-    if (g.k === 'move') { d.x = clamp(o.x + dx, L.x0, L.x1 - o.w); d.y = clamp(o.y + dy, L.y0, Math.max(L.y0, L.y1 - o.h)); A.ax = g.ax0 + d.x - o.x; }
+    if (g.k === 'move') { A.carry = true; d.x = clamp(o.x + dx, L.x0, L.x1 - o.w); d.y = clamp(o.y + dy, L.y0, Math.max(L.y0, L.y1 - o.h)); A.ax = g.ax0 + d.x - o.x; }
     else if (g.k === 'e' || g.k === 'w') {                       /* width only: the text rewraps, its size stays */
       const min = Math.max(40 / pg.cssW, d.size * 1.8 / 800); d.aw = false;
       if (g.k === 'e') d.w = clamp(o.w + dx, min, L.x1 - o.x); else { d.w = clamp(o.w - dx, min, right - L.x0); d.x = right - d.w; }
+    } else if (d.tool === 'sticky') {                            /* corner of a note: the paper, the writing stays its size */
+      const sx = g.k.includes('e') ? 1 : -1, sy = g.k.includes('s') ? 1 : -1, mw = 60 / pg.cssW, mh = 60 / pg.cssH;
+      d.aw = false; d.w = clamp(o.w + sx * dx, mw, sx > 0 ? L.x1 - o.x : right - L.x0); d.bh = clamp(o.h + sy * dy, mh, sy > 0 ? L.y1 - o.y : bottom - L.y0);
+      d.x = sx > 0 ? o.x : right - d.w; d.h = Math.max(M.fitTextHeight(d, pg), d.bh); d.y = sy > 0 ? o.y : bottom - d.h;
     } else {                                                     /* corner: text and box together, from the opposite corner */
       const W = o.w * pg.cssW, H = o.h * pg.cssH, sx = g.k.includes('e') ? 1 : -1, sy = g.k.includes('s') ? 1 : -1, room = (sx > 0 ? L.x1 - o.x : right - L.x0) / o.w;
       const f0 = clamp(1 + (sx * px * W + sy * py * H) / (W * W + H * H), 0.05, Math.max(1, room));
@@ -159,7 +207,7 @@
   function gestureEnd(cancelled) {
     const g = A.g; A.g = null; delete A.root.dataset.drag; A.root.classList.remove('is-drag'); if (bar) bar.classList.remove('is-away');
     if (cancelled) { Object.assign(A.d, g.d0); A.ax = g.ax0; layout(); return; }
-    if (g.moved) { if (g.k.length === 2) remember(); if (A.id) save(); place(); return; }
+    if (g.moved) { if (g.k.length === 2 && A.d.tool !== 'sticky') remember(); if (A.id) save(); place(); return; }
     if (g.k === 'move' && A.mode === 'select') setMode('edit');  /* a tap on a selected box starts typing */
     else if (A.mode === 'edit') A.ta.focus({ preventScroll: true });
   }
@@ -174,7 +222,7 @@
     bar = el('div', 'st-tbbar'); bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'تنسيق النص');
     const row = el('div', 'tb-row'), btn = (cls, label, html, fn) => { const b = el('button', 'tb-b ' + cls); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = html; if (fn) b.addEventListener('click', fn); row.append(b); return b; };
     const sep = () => row.append(el('span', 'tb-sep'));
-    const mv = btn('tb-move', 'اسحب لتحريك النص', svg(IC.move));   /* reachable while the keyboard is open, when a small box is all caret */
+    const mv = B.mv = btn('tb-move', 'اسحب لتحريك النص', svg(IC.move));   /* reachable while the keyboard is open, when a small box is all caret */
     mv.addEventListener('pointerdown', e => { if (!A) return; e.preventDefault(); start(e, 'move'); try { mv.setPointerCapture(e.pointerId); } catch {} });
     mv.addEventListener('pointermove', e => { if (A && A.g && A.g.id === e.pointerId) gesture(e); });
     for (const t of ['pointerup', 'pointercancel']) mv.addEventListener(t, e => { if (A && A.g && A.g.id === e.pointerId) { A.g.k = A.g.moved ? 'move' : 'none'; gestureEnd(t === 'pointercancel'); } });
@@ -185,7 +233,7 @@
     B.color = btn('tb-color', 'اللون', '<span class="tb-dot"></span>', () => { B.pal.hidden = !B.pal.hidden; B.color.setAttribute('aria-expanded', String(!B.pal.hidden)); place(); });
     B.b = btn('st-ed-tog st-ed-b', 'عريض', '<b>B</b>', () => A && apply({ bold: !A.d.bold })); B.i = btn('st-ed-tog st-ed-i', 'مائل', '<i>I</i>', () => A && apply({ italic: !A.d.italic }));
     B.al = btn('tb-al', 'محاذاة النص', '', () => { if (!A) return; const o = ['r', 'c', 'l'], now = A.d.al || (A.rtl ? 'r' : 'l'); apply({ al: o[(o.indexOf(now) + 1) % 3] }); }); sep();
-    B.dup = btn('tb-dup', 'تكرار', svg(IC.dup), duplicate); B.del = btn('st-del', 'حذف', svg(IC.del), remove); btn('st-ok', 'تم', svg(IC.done), () => close());
+    B.fold = btn('tb-fold', 'طيّ الملاحظة', svg(IC.fold), fold); B.dup = btn('tb-dup', 'تكرار', svg(IC.dup), duplicate); B.del = btn('st-del', 'حذف', svg(IC.del), remove); btn('st-ok', 'تم', svg(IC.done), () => close());
     B.pal = el('div', 'tb-pal'); B.pal.hidden = true;
     const group = (label, list, prop) => { const g = el('div', 'tb-sws'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); for (const [c, n] of list) { const b = el('button', prop === 'fill' ? 'tb-sw st-fill' : 'tb-sw'); b.type = 'button'; b.dataset[prop] = c; b.title = n; b.setAttribute('aria-label', n); b.style.setProperty('--sw', c); b.addEventListener('click', () => apply({ [prop]: c })); g.append(b); } B.pal.append(g); return g; };
     const g = group('لون النص', COLORS, 'color'); B.any = el('input', 'st-ed-color'); B.any.type = 'color'; B.any.setAttribute('aria-label', 'لون آخر'); B.any.title = 'لون آخر';
@@ -196,19 +244,19 @@
     bar.addEventListener('pointerdown', e => { if (!e.target.closest('select,input')) e.preventDefault(); }); bar.addEventListener('mousedown', e => { if (!e.target.closest('select,input')) e.preventDefault(); });   /* the keyboard stays open */
   }
   /* a phone has room for one row: the less used buttons join the colours */
-  function fold() {
+  function foldBar() {
     const f = phone(); if (B.folded === f) return; B.folded = f; const list = [B.b, B.i, B.al, B.dup];
     if (f) B.more.append(...list); else { B.color.after(B.b, B.i, B.al); B.del.before(B.dup); }
     B.more.hidden = !f; const t = f ? 'اللون والتنسيق' : 'اللون'; B.color.title = t; B.color.setAttribute('aria-label', t);
   }
   function syncBar() {
-    if (!bar || !A) return; fold(); const { d } = A, v = String(d.size);
+    if (!bar || !A) return; foldBar(); const { d } = A, v = String(d.size);
     if (B.size.dataset.v !== v) { B.size.replaceChildren(...[...new Set(SIZES.concat(d.size))].sort((a, b) => a - b).map(n => { const o = el('option'); o.value = n; o.textContent = n; return o; })); B.size.value = v; B.size.dataset.v = v; }
     if (B.size.value !== v) B.size.value = v;
     B.b.setAttribute('aria-pressed', String(d.bold)); B.i.setAttribute('aria-pressed', String(d.italic)); B.color.style.setProperty('--sw', d.color); if (HEX6.test(d.color)) B.any.value = d.color;
     const al = d.al || (A.rtl ? 'r' : 'l'); if (B.al.dataset.v !== al) { B.al.dataset.v = al; B.al.innerHTML = svg(IC[al]); }
     for (const b of B.pal.querySelectorAll('.tb-sw')) b.setAttribute('aria-pressed', String(b.dataset.fill ? b.dataset.fill === d.fill : b.dataset.color === d.color));
-    B.fills.hidden = d.tool !== 'sticky'; B.edit.hidden = A.mode === 'edit';
+    B.fills.hidden = B.fold.hidden = d.tool !== 'sticky'; B.mv.hidden = d.tool === 'sticky' && phone();   /* the paper is big enough to drag, and the row must fit */ B.edit.hidden = A.mode === 'edit';
   }
   const view = () => { const v = window.visualViewport; return v && v.scale < 1.05 ? { t: v.offsetTop, b: v.offsetTop + v.height } : { t: 0, b: innerHeight }; };
   function topEdge() { let y = 8; for (const s of ['#studio-toolbar', '#st-quickbar', 'body > header']) { const n = document.querySelector(s); if (!n) continue; const r = n.getBoundingClientRect(); if (r.height && r.top < innerHeight / 3 && r.bottom < innerHeight / 2) y = Math.max(y, r.bottom + 8); } return y; }
@@ -237,14 +285,15 @@
   function duplicate() {
     if (!A) return; save(); const s = A.id && byId(A.id), pg = A.pg; if (!s) return; const L = lim(pg), n = JSON.parse(JSON.stringify(s)); n.id = C.newId(); n.rev = 1;
     const y = s.points[0][1] + s.h + 12 / pg.cssH; n.points = [[s.points[0][0], y + s.h <= L.y1 ? y : Math.max(L.y0, s.points[0][1] - s.h - 12 / pg.cssH)]];
-    drop(); M.commit([M.addItem(n)]); open(pg, n, { mode: 'select' });
+    const dy = n.points[0][1] - s.points[0][1], copies = A.kids.map(k => Object.assign(JSON.parse(JSON.stringify(k)), { id: C.newId() }, shifted(k, 0, dy), { rev: 1 }));
+    drop(); M.commit([M.addItem(n), ...copies.map(c => M.addItem(c))]); open(pg, n, { mode: 'select' });
   }
-  function remove() { if (!A) return; const id = A.id; drop(); if (id && byId(id)) M.commit(M.removeItems([id])); }
+  function remove() { if (!A) return; const id = A.id, kids = A.kids.map(k => k.id); drop(); if (id && byId(id)) M.commit(M.removeItems([id, ...kids])); }
 
   /* ---------- the tools on the page ---------- */
   function textAt(pg, p) {
     const px = 4 / pg.cssW, py = 4 / pg.cssH;
-    for (let i = S.items.length - 1; i >= 0; i--) { const s = S.items[i]; if (!isText(s) || s.page !== pg.n || !C.validStroke(s)) continue; const b = C.bounds(s); if (p[0] >= b[0] - px && p[0] <= b[2] + px && p[1] >= b[1] - py && p[1] <= b[3] + py) return s; }
+    for (let i = S.items.length - 1; i >= 0; i--) { const s = S.items[i]; if (!isText(s) || s.page !== pg.n || !C.validStroke(s) || M.folded(s)) continue; const b = C.bounds(s); if (p[0] >= b[0] - px && p[0] <= b[2] + px && p[1] >= b[1] - py && p[1] <= b[3] + py) return s; }
     return null;
   }
   for (const t of ['text', 'sticky']) M.registerTool(t, {
@@ -258,6 +307,7 @@
       if (!q.live) {
         const dx = e.clientX - q.x, d = Math.hypot(dx, e.clientY - q.y);
         if (q.hit ? d < 6 : Math.abs(dx) < 28) return;           /* drag a box that is not selected yet = move it; drag on empty page = a box of that width */
+        if (q.hit && q.hit.min) return;                          /* a folded note opens on a tap */
         q.live = true;
         if (q.hit) { open(pg, q.hit, { mode: 'select' }); start({ pointerId: 'tool', clientX: q.x, clientY: q.y }, 'move'); }
         else open(pg, null, { tool: q.tool, at: q.p, w: Math.abs(dx) / pg.cssW, mode: 'edit', quiet: true });
@@ -267,9 +317,9 @@
     },
     up(pg, e, cancelled) {
       const q = press; press = null; handledAt = performance.now(); if (!q) return;
-      if (q.live) { if (!A) return; if (q.hit) gestureEnd(cancelled); else if (cancelled) drop(); else setMode('edit'); return; }
+      if (q.live) { if (!A) return; if (q.hit) gestureEnd(cancelled); else if (cancelled) drop(); else if (q.tool === 'sticky') { A.d.bh = A.d.w * A.pg.cssW / A.pg.cssH; setMode('select'); save(); } else setMode('edit'); return; }
       if (cancelled) return;
-      open(pg, q.hit, q.hit ? { mode: 'edit' } : { tool: q.tool, at: q.p, mode: 'edit' });
+      if (q.hit && q.hit.min) unfold(pg, q.hit); else open(pg, q.hit, q.hit ? { mode: 'edit' } : { tool: q.tool, at: q.p, mode: q.tool === 'sticky' ? 'select' : 'edit' });
     }
   });
   const spot = ev => {
@@ -288,15 +338,15 @@
     if (A && A.mode === 'edit' && document.activeElement !== A.ta && performance.now() - handledAt < 700) { A.ta.focus({ preventScroll: true }); return; }
     if ((S.tool !== 'hand' && performance.now() - handledAt < 700) || !['hand', 'text', 'sticky'].includes(S.tool)) return;
     const s = spot(e); if (!s) return; const hit = textAt(s.pg, s.p);
-    if (S.tool === 'hand') { if (hit) { e.stopPropagation(); open(s.pg, hit, { mode: 'select' }); } return; }
+    if (S.tool === 'hand') { if (hit) { e.stopPropagation(); if (hit.min) unfold(s.pg, hit); else open(s.pg, hit, { mode: 'select' }); } return; }
     if (!hit && closedStamp === downStamp) return;
-    e.stopPropagation(); open(s.pg, hit, hit ? { mode: 'edit' } : { tool: S.tool, at: s.p, mode: 'edit' });
+    e.stopPropagation(); if (hit && hit.min) unfold(s.pg, hit); else open(s.pg, hit, hit ? { mode: 'edit' } : { tool: S.tool, at: s.p, mode: S.tool === 'sticky' ? 'select' : 'edit' });
   }, true);
-  addEventListener('dblclick', e => { const s = spot(e), hit = s && textAt(s.pg, s.p); if (hit) open(s.pg, hit, { mode: 'edit' }); });   /* any other tool */
+  addEventListener('dblclick', e => { const s = spot(e), hit = s && textAt(s.pg, s.p); if (hit) hit.min ? unfold(s.pg, hit) : open(s.pg, hit, { mode: 'edit' }); });   /* any other tool */
   addEventListener('keydown', e => {
     if (!A || A.mode !== 'select' || (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) return;
     const n = e.shiftKey ? 10 : 1, k = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.key], stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (k) { stop(); A.d.x += k[0] / A.pg.cssW; A.d.y += k[1] / A.pg.cssH; A.ax += k[0] / A.pg.cssW; A.touched = true; layout(); save(); }
+    if (k) { stop(); A.carry = true; A.d.x += k[0] / A.pg.cssW; A.d.y += k[1] / A.pg.cssH; A.ax += k[0] / A.pg.cssW; A.touched = true; layout(); save(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { stop(); remove(); }
     else if (e.key === 'Enter' || e.key === 'F2') { stop(); setMode('edit'); }
     else if (e.key === 'Escape') { stop(); close(); }
@@ -312,5 +362,5 @@
     if (!A || !A.id) return; const s = byId(A.id), { pg, mode } = A; drop(); if (s && mode === 'select') open(pg, s, { mode: 'select' });
   });
   addEventListener('visibilitychange', () => { if (A && document.visibilityState === 'hidden') save(); }, true); addEventListener('pagehide', () => { if (A) save(); }, true);
-  M.textbox = { open: (id, mode) => { const s = byId(id), pg = s && M.page(s.page); return pg && isText(s) ? !!open(pg, s, { mode: mode || 'select' }) : false; }, close, get active() { return A ? { id: A.id, mode: A.mode, d: Object.assign({}, A.d) } : null; } };
+  M.textbox = { open: (id, mode) => { const s = byId(id), pg = s && M.page(s.page); if (!pg || !isText(s)) return false; if (s.min) { unfold(pg, s); return true; } return !!open(pg, s, { mode: mode || 'select' }); }, close, get active() { return A ? { id: A.id, mode: A.mode, d: Object.assign({}, A.d) } : null; } };
 })();

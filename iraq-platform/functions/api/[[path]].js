@@ -19,6 +19,7 @@ import { handleDeptStats } from "../_lib/dept_stats.js";
 import { handleExams } from "../_lib/exams.js";
 import { handleCollegeLogo } from "../_lib/college_logo.js";
 import { handleDm } from "../_lib/dm.js";
+import { handleCall } from "../_lib/call.js";
 import { handleQb } from "../_lib/qb.js";
 import { handleAnatomy } from "../_lib/anatomy.js";
 import { handlePush } from "../_lib/push.js";
@@ -67,6 +68,8 @@ export async function onRequest({ request, env, waitUntil = (p) => p }) {
   if (avRes) return avRes;
   const dmRes = await handleDm(request, env, { currentUser, waitUntil }); // الرسائل الخاصة
   if (dmRes) return dmRes;
+  const callRes = await handleCall(request, env, { currentUser, waitUntil }); // المكالمات: إشارة WebRTC فقط
+  if (callRes) return callRes;
   const chatRes = await handleGroupChat(request, env, { currentUser, waitUntil });
   if (chatRes) return chatRes;
   const pnRes = await handlePdfNotes(request, env); // كتابة الطالب وتظليله على ملفات PDF: صفوفه هو فقط

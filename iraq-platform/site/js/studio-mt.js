@@ -91,13 +91,17 @@
     const run = async () => {
       if (!MODELS[to]) throw new Error('unsupported');
       clearTimeout(idle);
-      /* the PDF's line breaks are layout, not sentences */
-      const clean = String(text).replace(/(\p{L})-\s*\n\s*(?=\p{Ll})/gu, '$1').replace(/\s*\n\s*/g, ' ').trim().slice(0, 4000);
+      /* the PDF's line breaks are layout, not sentences; a bullet starts a sentence of its own */
+      const parts = String(text).slice(0, 4000).split(/\n(?=• )/).map(x => [x.startsWith('• ') ? '• ' : '', x.replace(/^• /, '').replace(/(\p{L})-\s*\n\s*(?=\p{Ll})/gu, '$1').replace(/\s*\n\s*/g, ' ').trim()]).filter(x => x[1]);
       const t = await load(to);
       try {
-        const r = await Promise.race([t.translate({ from: 'en', to, text: clean, html: false }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 45000))]);
+        const out = [];
+        for (const [mark, part] of parts) {
+          const r = await Promise.race([t.translate({ from: 'en', to, text: part, html: false }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 45000))]);
+          out.push(mark + r.target.text.trim());
+        }
         idle = setTimeout(stop, 180000);   /* frees the model's memory when not used */
-        return r.target.text.trim();
+        return out.join('\n').trim();
       } catch (e) { stop(); throw e; }
     };
     const p = chain.then(run); chain = p.catch(() => {}); return p;

@@ -10,6 +10,7 @@
 
 import { adminAudit } from "./admin_audit.js";
 import { wipeMine } from "./mine.js";
+import { dropKvWhere } from "./msgcore.js";
 import { audit, handleScopes, policy, userScopes, isAdminUser, isGlobalAdmin } from "./scope.js";
 
 import { handleGlobalAdmins } from "./global-admin.js";
@@ -199,6 +200,7 @@ async function adminDelete(req, env, actor) {
 async function eraseData(env, id) {
   const sid = String(id);
   await wipeMine(env, id);   // ملفاته الخاصة ودفاتره
+  await dropKvWhere(env, "owner_id=?", id);   // فيديو وملفات رسائله في KV
   const stmts = [
     ["DELETE FROM password_credentials WHERE user_id = ?", id], ["DELETE FROM usernames WHERE user_id = ?", id], ["DELETE FROM user_activity WHERE user_id = ?", id],
     ["DELETE FROM sessions WHERE user_id = ?", id], ["DELETE FROM user_data WHERE user_id = ?", id],
@@ -232,6 +234,7 @@ async function eraseData(env, id) {
     ["DELETE FROM dm_prefs WHERE user_id = ?1 OR peer_id = ?1", id], ["DELETE FROM dm_pins WHERE a_id = ?1 OR b_id = ?1", id],
     ["DELETE FROM chat_join_requests WHERE user_id = ?", id], ["DELETE FROM activation_requests WHERE user_id = ?", id],
     ["DELETE FROM anatomy_progress WHERE user_id = ?", id],
+    ["DELETE FROM dm_calls WHERE caller_id = ?1 OR callee_id = ?1", id],
     // الدرجات: يُفك ربط السجل بالحساب ويبقى كشف القسم كما هو
     ["UPDATE grade_people SET user_id=NULL, status=NULL, link_stage_id=NULL, linked_at=NULL WHERE user_id = ?", id], ["DELETE FROM grade_attempts WHERE user_id = ?", id],
     ["DELETE FROM telegram_accounts WHERE user_id = ?", id], ["DELETE FROM telegram_codes WHERE user_id = ?", id], ["DELETE FROM telegram_groups WHERE created_by = ?", id],

@@ -275,7 +275,7 @@
     if (!pop) buildPop();
     if (M && M.closePops) M.closePops();
     view = 'main'; drawPop();
-    const b = btnEl(); if (b && b.nextSibling !== pop) b.after(pop);
+    const b = btnEl(); if (b && b.closest('.st-morepop')) root.append(pop); else if (b && b.nextSibling !== pop) b.after(pop);
     pop._anchor = b || null; pop.hidden = false; syncBtn(); placePop();
   }
   function closePop() { if (pop) pop.hidden = true; syncBtn(); }
@@ -296,9 +296,10 @@
   function inject() {
     if (!root) return;
     const old = root.querySelector('#st-timer-btn'); if (old) old.remove();
-    const b = makeBtn(), more = root.querySelector('#studio-settings');
-    if (more && more.parentNode) more.parentNode.insertBefore(b, more); else root.append(b);
-    if (pop && !pop.hidden) { b.after(pop); placePop(); } else if (pop) b.after(pop);
+    const b = makeBtn(), more = root.querySelector('#studio-settings'), grid = innerWidth <= 720 && root.querySelector('.st-morepop .st-grid-other');
+    if (grid) { const s = el('span', 'st-lab'); s.textContent = 'المؤقت'; b.append(s); grid.append(b); }   /* phones: a tile in the tools sheet */
+    else if (more && more.parentNode) more.parentNode.insertBefore(b, more); else root.append(b);
+    if (pop) { if (grid) root.append(pop); else b.after(pop); if (!pop.hidden) placePop(); }
     syncBtn(); place();
   }
   if (root) {
