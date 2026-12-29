@@ -90,7 +90,7 @@
     return best;
   }
   function pickAt(pg, p) {
-    const cand = M.idx(pg.n).query(p[0], p[1], 0.05).filter(s => s.page === pg.n && types[kind(s)]);
+    const cand = M.idx(pg.n).query(p[0], p[1], 0.05).filter(s => s.page === pg.n && !M.folded(s) && types[kind(s)]);
     let best = null, bd = 12, fill = null, fi = -1;
     for (const s of cand) {
       const d = C.distToStroke(s, p[0], p[1], pg.cssW, pg.cssH);
@@ -104,7 +104,7 @@
     const bb = poly.reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[0]), Math.max(a[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     return S.items.filter(s => {
       if (!s || s.page !== pg.n || !types[kind(s)] || !C.validStroke(s)) return false;
-      const b = C.bounds(s); return b[2] >= bb[0] && b[0] <= bb[2] && b[3] >= bb[1] && b[1] <= bb[3] && C.lassoHit(s, poly, hitMode);
+      const b = C.bounds(s); return !M.folded(s) && b[2] >= bb[0] && b[0] <= bb[2] && b[3] >= bb[1] && b[1] <= bb[3] && C.lassoHit(s, poly, hitMode);
     });
   }
   const rectPoly = (a, b) => [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]];
@@ -387,7 +387,7 @@
   }
   function cut() { if (!copy()) return 0; return del(); }
   function selectAll(page) {
-    const n = page || currentPage(), list = S.items.filter(s => s && s.page === n && types[kind(s)] && C.validStroke(s));
+    const n = page || currentPage(), list = S.items.filter(s => s && s.page === n && !M.folded(s) && types[kind(s)] && C.validStroke(s));
     if (!list.length) return 0;
     return select(list.map(s => s.id), n);
   }

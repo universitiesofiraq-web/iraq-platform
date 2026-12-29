@@ -907,6 +907,14 @@
     if (vv) { vv.addEventListener("resize", ask); vv.addEventListener("scroll", ask); }
     ["resize", "orientationchange", "pageshow", "focusin", "focusout"].forEach(function (n) { window.addEventListener(n, ask); });
     document.addEventListener("visibilitychange", ask); fit();
+    /* iPad: ظهور لوحة المفاتيح يحرّك الصفحة كلها ولا يعيدها بعد إخفائها. بعد ترك خانة الكتابة نعيدها إلى أعلى */
+    window.addEventListener("focusout", function (e) {
+      if (!e.target || !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      setTimeout(function () {
+        var now = document.activeElement;
+        if (!now || !/^(INPUT|TEXTAREA)$/.test(now.tagName)) window.scrollTo(0, 0);
+      }, 300);
+    });
   })();
 
   window.MsgX = { draft: draft, mentions: mentions, atText: atText, pollBox: pollBox, pollForm: pollForm, IMG: IMG, VOICE: VOICE, live: live, typing: typing, typingText: typingText, lastSeenText: lastSeenText, rxRow: rxRow, rxBar: rxBar, same: same, parts: parts, brief: brief, fwBox: fwBox, voiceBox: voiceBox, recorder: recorder, uploadVoice: uploadVoice, stopVoice: stopVoice, forward: forward, finder: finder, photoBox: photoBox, choose: choose, onPaste: onPaste, compose: compose, upload: upload, pinBar: pinBar, keep: keep, uid: uid, idle: idle, rest: rest, setMe: setMe };

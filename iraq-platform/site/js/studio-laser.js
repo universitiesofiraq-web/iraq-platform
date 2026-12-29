@@ -200,10 +200,10 @@
     if (!root) return;
     const old = root.querySelectorAll('.st-laserbtn'); old.forEach(n => n.remove());
     const tools = root.querySelector('.st-tools');
-    const grid = root.querySelector('.st-morepop .st-grid');
+    const grid = root.querySelector('.st-morepop .st-grid-other') || root.querySelector('.st-morepop .st-grid');
     if (mqPhone.matches) {
       if (grid) grid.append(labelled(makeBtn()));
-      if (S.tool === 'laser' && tools) { const b = makeBtn(); b.classList.add('st-extra'); tools.append(b); }
+      if (S.tool === 'laser' && tools && !tools.querySelector('[data-tool="laser"]')) { const b = makeBtn(); b.classList.add('st-extra'); tools.append(b); }
     } else if (tools) tools.append(makeBtn());
     else root.append(makeBtn());
     if (!pop.hidden) { if (pop.parentNode !== root) root.append(pop); placePop(); }

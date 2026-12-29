@@ -153,6 +153,7 @@
 
   /* ---------- geometry ---------- */
   function bounds(s) {
+    if (s.tool === 'sticky' && s.min && s.mw) { const p = s.points[0]; return [p[0], p[1], p[0] + s.mw, p[1] + s.mh]; }   /* folded note: its icon */
     if (s.tool === 'image' || ((s.tool === 'rectangle' || s.tool === 'ellipse') && s.rot)) {
       if (s.tool === 'ellipse') {
         const a = s.points[0], b = s.points[s.points.length - 1], k = kOf(s.k), r = s.rot;

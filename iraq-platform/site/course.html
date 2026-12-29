@@ -338,7 +338,7 @@
         var title = lec.title || (I18N.t("المحاضرة") + " " + lec.number);
         var plain = function () { shareLink(new URL(href, location.href).href, title); };
         if (!meUser) { plain(); return; }
-        MS.lazy("js/msgx.js?v=nf1", "css/msgx.css?v=1").then(function () {
+        MS.lazy("js/msgx.js?v=sy3", "css/msgx.css?v=1").then(function () {
           if (!window.MsgX || !MsgX.forward) { plain(); return; }
           MsgX.forward({ share: { type: "file", title: title, sub: course.name + " · " + I18N.t("المحاضرة") + " " + lec.number, href: href } }, function () {});
         }, plain);

@@ -35,7 +35,7 @@
     /* a vertical double arrow beside a pointing hand (Notewise's touch toggle) */
     finger: '<path d="M4 4v15M2 6l2-2 2 2M2 17l2 2 2-2"/><g transform="translate(6.5 3.5) scale(.72)" stroke-width="2.2"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g>',
     image: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m20.5 15-4.2-4.2a1.5 1.5 0 0 0-2.1 0L5 20"/>',
-    gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    tools: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/>', gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     chevron: '<path d="m6 9 6 6 6-6"/>',
     curve: '<path d="M5 19c6 0 8-14 14-14"/>',
     dplus: '<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><path d="M12 8v8M8 12h8"/>',
@@ -70,6 +70,15 @@
   const mqStyle = window.matchMedia ? matchMedia('(max-width: 899px)') : { matches: false, addEventListener() {} };
   const mqPhone = window.matchMedia ? matchMedia('(max-width: 720px)') : { matches: false };
   const COMPACT = document.body.classList.contains('st-compact');
+  /* phones: after the first three tools comes one slot for the last other tool used (at first: text selection, for translating) */
+  const phone = () => COMPACT && mqPhone.matches, SLOT = 'medixa.studio.slot.v1';
+  function slotTool(first) {
+    const cur = curId(); let last = ''; try { last = localStorage.getItem(SLOT) || ''; } catch {}
+    if (byId[cur] && !first.includes(cur)) { if (cur !== 'hand' && cur !== 'laser' && cur !== last) try { localStorage.setItem(SLOT, cur); } catch {} return cur; }
+    return byId[last] && !first.includes(last) ? last : first.includes('select') ? '' : 'select';
+  }
+  /* the phone sheet lists the tools by what they are for */
+  const GROUPS = [['الكتابة', ['pen', 'brush', 'highlight', 'text', 'sticky', '@image']], ['التحديد', ['select', 'lasso', 'region']], ['الأشكال', ['line', 'arrow', 'rectangle', 'ellipse']], ['أخرى', null]];
   const tablet = () => COMPACT && !mqPhone.matches;
   const PRIMARY = 3;                                       /* phones / old layout: the first tools of the configured order stay on the bar */
   /* tablets: Notewise's slot order; '@image' is the insert-picture button, 'laser' shows once a module adds it to TOOLS */
@@ -173,6 +182,7 @@
     const tab = tablet(), shown = cfg.order.filter(id => !cfg.hidden.includes(id));
     const primary = tab ? NW.filter(id => byId[id] && shown.includes(id)) : shown.filter(id => id !== 'brush').slice(0, PRIMARY);
     const rest = shown.filter(id => !primary.includes(id));
+    if (phone()) { const s = slotTool(primary); if (s) primary.push(s); }
     const tools = div('st-tools'); tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'أدوات الرسم');
     const img = btn('st-row-btn st-row-ic', 'إدراج صورة', svg(I.image) + '<span>إدراج صورة</span>', 'studio-insert-image');
     img.onclick = () => { closePops(); if (M.images && typeof M.images.pick === 'function') M.images.pick(); else if (M.banner) M.banner('إدراج الصور غير متاح الآن.', [['حسناً', () => {}]]); };
@@ -233,15 +243,27 @@
     }
     /* «الإعدادات» (the gear): the remaining tools, inserting a picture (phones), touch & stylus input, the reader settings */
     const opts = div('st-settings');
-    const more = btn('st-btn st-more', 'الإعدادات', svg(I.gear), 'studio-settings');
-    const gp = popFor(more, 'st-morepop', 'الإعدادات');
-    if (rest.length) { const grid = div('st-grid'); rest.forEach(id => grid.append(toolButton(byId[id]))); gp.append(txt('p', 'st-pop-h', 'أدوات أخرى'), grid); }
-    if (!tab) gp.append(img);
-    gp.append(inputSection());
+    const ph = phone(), name = ph ? 'كل الأدوات' : 'الإعدادات';
+    const more = btn('st-btn st-more', name, svg(ph ? I.tools : I.gear), 'studio-settings');
+    const gp = popFor(more, 'st-morepop', name);
+    if (ph) {
+      const left = new Set(rest);
+      for (const [title, ids] of GROUPS) {
+        const grid = div('st-grid' + (ids ? '' : ' st-grid-other'));
+        for (const id of ids || [...left]) {
+          if (id === '@image') { img.className = 'st-btn st-tile'; img.innerHTML = svg(I.image) + '<span class="st-lab">صورة</span>'; grid.append(img); }
+          else if (left.delete(id) || (!ids && byId[id])) grid.append(toolButton(byId[id]));
+        }
+        if (grid.childElementCount || !ids) gp.append(txt('p', 'st-pop-h', title), grid);
+      }
+    } else if (rest.length) { const grid = div('st-grid'); rest.forEach(id => grid.append(toolButton(byId[id]))); gp.append(txt('p', 'st-pop-h', 'أدوات أخرى'), grid); }
+    if (!tab && !ph) gp.append(img);
+    const fold = ph ? document.createElement('details') : null;   /* phones: the tools first, the settings folded under them */
+    if (fold) { fold.className = 'st-fold'; fold.append(txt('summary', '', 'إعدادات اللمس والقلم'), inputSection()); } else gp.append(inputSection());
     const sn = check('studio-snap', 'محاذاة الزاوية', S.snap, v => { M.setSnap(v); refreshSet(); });
     const cs = btn('st-row-btn', 'تخصيص الشريط', 'تخصيص الشريط', 'studio-customize'); cs.onclick = () => { closePops(); openCustomize(); };
     const mg = btn('st-row-btn', 'هوامش الكتابة', 'هوامش الكتابة', 'studio-margins-btn'); mg.onclick = () => { closePops(); openMargins(); };
-    gp.append(txt('p', 'st-pop-h', 'الإعدادات'), sn, mg, cs); opts.append(more, gp);
+    if (fold) { fold.append(sn, mg, cs); gp.append(fold); } else gp.append(txt('p', 'st-pop-h', 'الإعدادات'), sn, mg, cs); opts.append(more, gp);
     ts = div('st-pop st-toolset'); ts.id = 'st-toolset'; ts.hidden = true; ts.setAttribute('role', 'dialog');
     let col = null;
     if (tab) {                                                       /* ⌄ / ⌃ : hide or show the tool options bar */

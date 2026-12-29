@@ -208,3 +208,22 @@ body.st-compact.st-has-sibs main#pages,body.st-compact.st-has-sibs.medixa-focus 
 body.st-split-on:not(.st-split-narrow) .st-sibs{margin-inline-end:var(--st-split-w,40vw)}
 @media(min-width:1100px){body.st-pages-open .st-sibs{margin-inline-start:208px}body.st-notes-open .st-sibs{margin-inline-end:288px}}
 @media print{.st-sibs{display:none}}
+
+/* هاتف: ورقة «كل الأدوات» (أقسام من أربعة أعمدة، والإعدادات مطوية تحتها) */
+@media(max-width:720px){
+  body.st-compact #studio-toolbar .st-morepop .st-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.st-compact #studio-toolbar .st-morepop .st-grid:empty{display:none}
+  body.st-compact #studio-toolbar .st-morepop .st-grid .st-timerbtn{width:auto}
+  body.st-compact #studio-toolbar .st-fold{margin-top:8px;border-top:1px solid var(--reader-line,#e3e8ec)}
+  body.st-compact #studio-toolbar .st-fold>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;list-style:none}
+  body.st-compact #studio-toolbar .st-fold>summary::-webkit-details-marker{display:none}
+  body.st-compact #studio-toolbar .st-fold>summary::after{content:"⌄";font-size:18px}
+  body.st-compact #studio-toolbar .st-fold[open]>summary::after{content:"⌃"}
+}
+/* هواتف أضيق: صف واحد دائماً، تضيق الأزرار بدل أن ينكسر الشريط */
+@media(max-width:400px){
+  body.st-compact #studio-toolbar{flex-wrap:nowrap;gap:0;padding-inline:4px}
+  body.st-compact #studio-toolbar>.st-hist,body.st-compact #studio-toolbar>.st-tools{display:contents}
+  body.st-compact #studio-toolbar>.st-style,body.st-compact #studio-toolbar>.st-settings{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+  body.st-compact #studio-toolbar>.st-hist>.st-btn,body.st-compact #studio-toolbar>.st-tools>.st-btn,body.st-compact #studio-toolbar .st-stylebtn,body.st-compact #studio-toolbar .st-more{flex:1 1 0;width:auto;min-width:0;max-width:40px;padding:0;margin:0}
+}
