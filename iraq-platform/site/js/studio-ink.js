@@ -662,14 +662,22 @@
   for (const ev of ['wheel', 'keydown']) addEventListener(ev, stopInertia, { passive: true, capture: true });
 
   /* Native scrolling (2026-12-22, محمد: «التنقل لا زال فيه مشكلة»): when the finger only navigates (pen mode / hand tool)
-     and the page fits the screen, the browser itself scrolls — its own speed, momentum and catch — and the engine stays
-     out. Two fingers, the Pencil, palms and a held word are kept from the browser by preventDefault below. A page wider
-     than the screen (zoomed in) still uses dragBy, which moves freely in both directions. */
+     the browser itself scrolls — its own speed, momentum and catch — and the engine stays out. Zoomed in too (2026-12-30,
+     محمد: «في الزوم تصبح الحركة بطيئة ومتقطعة»): the pages column scrolls sideways, the window up and down; a script moving
+     the page on every finger move could not keep up with the sharp zoomed canvases. Two fingers, the Pencil, palms and a
+     held word are kept from the browser by preventDefault below. */
   function syncNative() {
-    const c = col(), wide = !!c && c.scrollWidth > c.clientWidth + 2, on = !wide && (S.tool === 'hand' || S.tool === 'select' || penMode());
+    const on = S.tool === 'hand' || S.tool === 'select' || penMode();
     if (on === G.native) return; G.native = on; document.documentElement.classList.toggle('st-native', on);
   }
+  /* تكبير iOS للصفحة كلها يكبّر الأزرار ويقصّها من الجهتين ويبقى عالقاً (تسجيل محمد 2026-12-30). نمنعه من البداية
+     (قرصة على شريط أو زر)، وإن حصل رغم ذلك نترك الإصبعين للمتصفح في كل مكان حتى يرجع الحجم. */
+  const vv = window.visualViewport, pageZoomed = () => !!vv && vv.scale > 1.02;
+  const syncZoomed = () => document.documentElement.classList.toggle('st-zoomed', pageZoomed());
+  if (vv) { vv.addEventListener('resize', syncZoomed); syncZoomed(); }
+  document.addEventListener('gesturestart', e => { if (!pageZoomed()) e.preventDefault(); }, { passive: false });
   const keepTouch = e => {
+    if (pageZoomed() && e.touches.length > 1) return;
     if (!G.native || !e.cancelable || !e.target.closest || !e.target.closest('#pages') || (blocked(e.target) && !e.target.closest('canvas.ink'))) return;
     const r = [...G.ptrs.values()];
     if (api.touchHold || G.nav || G.penDown != null || r.some(x => x.role === 'rejected' || x.role === 'draw' || x.role === 'ignored' || x.role === 'pan')
@@ -681,7 +689,7 @@
     stopInertia(); if (G.drag && ![...G.ptrs.values()].some(r => r.role === 'pan' || r.role === 'nav')) dragEnd();   /* a finger the system took away without telling us */
     if (api.reader && api.reader.cancelSettle) api.reader.cancelSettle();
     const t = e.target, inPages = !!(t && t.closest && t.closest('#pages'));
-    if (!inPages || (blocked(t) && !t.closest('canvas.ink'))) return;   /* text selection is MEDIXA's own (studio-smart.js), never a mode that blocks the pen or the finger */
+    if (!inPages || (pageZoomed() && e.pointerType === 'touch') || (blocked(t) && !t.closest('canvas.ink'))) return;   /* text selection is MEDIXA's own (studio-smart.js), never a mode that blocks the pen or the finger */
     const ink = t.closest('canvas.ink'), pg = ink ? inkPages.get(ink) : null;
     if (e.pointerType === 'touch') return touchDown(e, pg);
     if (e.pointerType === 'pen') markPen();

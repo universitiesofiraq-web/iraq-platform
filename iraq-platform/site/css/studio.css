@@ -135,8 +135,12 @@ body.medixa-dark .page canvas.ink,body.medixa-dark .page canvas.ink-hd,body.medi
    blue blocks, no edit menu and no Touch-to-Search; editors inside a page keep normal text editing */
 main#pages,main#pages canvas.ink{touch-action:none!important}
 /* the finger only navigates: the browser scrolls (studio-ink.js syncNative); no pull-to-refresh over someone's notes */
-html.st-native main#pages,html.st-native main#pages canvas.ink{touch-action:pan-x pan-y!important}
+html.st-native main#pages,html.st-native main#pages section,html.st-native main#pages canvas.ink{touch-action:pan-x pan-y!important}
 html.st-native main#pages .mx-mask,html.st-native main#pages .study-mask,html.st-native main#pages .mx-occlusion-draw,html.st-native main#pages .mx-occlusion-draw canvas.ink,html.st-native body.study-mask-mode main#pages,html.st-native body.study-mask-mode main#pages canvas.ink{touch-action:none!important}
+/* لا تكبير للصفحة كلها من الأشرطة والأزرار (للقارئ تكبيره). st-zoomed: إن كُبّرت رغم ذلك فالإصبعان للمتصفح ليرجعها */
+html,body{touch-action:pan-x pan-y}
+html.st-zoomed,html.st-zoomed body{touch-action:auto}
+html.st-zoomed main#pages,html.st-zoomed main#pages canvas.ink{touch-action:pinch-zoom pan-x pan-y!important}
 html.st-native,html.st-native body{overscroll-behavior-y:none}
 main#pages{overflow-y:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 main#pages textarea,main#pages input,main#pages [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
