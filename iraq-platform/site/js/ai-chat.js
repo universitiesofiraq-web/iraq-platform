@@ -11,6 +11,9 @@
   var BUDGET = 13000;
   // النص العربي هو المفتاح: [English]
   var STR = {
+    "لم أجد ملفاً لهذا في محاضرات مرحلتك.": ["I found no file for this in your stage's lectures."],
+    "أرسله إلى ممثل القسم (بلا اسمك)": ["Send it to your representative (without your name)"],
+    "وصل إلى ممثل القسم.": ["Sent to your representative."],
     "اليوم": ["Today"],
     "أمس": ["Yesterday"],
     "آخر 7 أيام": ["Last 7 days"],
@@ -1686,6 +1689,20 @@
       if (res.j && res.j.quota) setQuota(res.j.quota);
     }
 
+    /* لا محاضرة لهذا السؤال: الطالب وحده يقرر إرساله إلى ممثل قسمه */
+    function missingOffer(m, q) {
+      var row = el("div", "ai-cut"); row.setAttribute("role", "status");
+      var text = el("span", "ai-cut-t", T("لم أجد ملفاً لهذا في محاضرات مرحلتك.")), go = el("button", "ai-cut-go", T("أرسله إلى ممثل القسم (بلا اسمك)")); go.type = "button";
+      go.addEventListener("click", function () {
+        go.disabled = true;
+        fetch("api/assistant/kb/missing", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j.ok) { text.textContent = T("وصل إلى ممثل القسم."); go.remove(); } else { text.textContent = T(j.message || "حدث خطأ، حاول مرة أخرى."); go.disabled = false; } })
+          .catch(function () { text.textContent = T("حدث خطأ، حاول مرة أخرى."); go.disabled = false; });
+      });
+      row.appendChild(text); row.appendChild(go); m.appendChild(row);
+    }
+
     /* جواب لم يكتمل (أوقفه الطالب أو انقطع الاتصال أو طال): يبقى ما وصل، ويدخل الذاكرة، وزر «أكمل الجواب» */
     function keepPartial(q, text) { history.push({ role: "user", content: q }, { role: "assistant", content: text + "\n…" }); history = history.slice(-6); }
     function cutShort(m, msg, canGo) {
@@ -1750,6 +1767,7 @@
             render(body, text); showSources(wait, sources);
             if (end.conversation) onConv(end.conversation, q);
             tools(wait, text, sources, { mid: end.msg, q: hadPic ? "" : q });
+            if (end.missing && !hadPic) missingOffer(wait, q);
             history.push({ role: "user", content: q }, { role: "assistant", content: text }); history = history.slice(-6);
             if (end.cut) cutShort(wait, T("الجواب طويل ولم يكتمل."), true);
           } else if (!end && text.trim()) { foldSteps(stepsBox); render(body, text); keepPartial(q, text); cutShort(wait, T("انقطع الجواب قبل أن يكتمل."), true); }

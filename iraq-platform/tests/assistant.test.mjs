@@ -301,3 +301,24 @@ test("reading the message: language, follow-up, small talk, tools, citations, JS
   assert.equal(checkCitations("المساحة 5 م2", 1).changed, false);
   assert.equal(parseItems('[{"q":"a","options":["1","2"],"correct":0}]', "quiz").length, 0); assert.equal(parseMap("no"), null);
 });
+
+test("missing topics: the student chooses to send it, only the stage manager sees it, without a name", async () => {
+  const t = await setup(); await t.index("civ");
+  const r = await t.ask("civ", "explain quantum entanglement teleportation");
+  assert.equal(r.done.missing, 1);
+  assert.equal((await t.ask("civ", "where is the bending moment maximum in a beam?")).done.missing, undefined, "a question with a source is not offered");
+  assert.equal((await t.ask("civ", "هلو")).done.missing, undefined);
+  const send = (who, body) => t.call(who, "POST", "/api/assistant/kb/missing", body);
+  assert.equal((await t.call("civ", "GET", "/api/assistant/kb")).body.missing, undefined);
+  assert.equal((await send("civ", { question: "Quantum entanglement?" })).status, 200);
+  assert.equal((await send("civ", { question: "quantum  ENTANGLEMENT" })).status, 200);
+  const seen = (await t.call("boss", "GET", "/api/assistant/kb")).body.missing;
+  assert.deepEqual(seen.map((x) => [x.question, x.students]), [["Quantum entanglement?", 1]]);
+  assert.ok(!/civ@x|"user_id"/.test(JSON.stringify(seen)));
+  for (let i = 0; i < 4; i++) assert.equal((await send("civ", { question: "topic number " + i })).status, 200);
+  assert.equal((await send("civ", { question: "one more topic" })).status, 429);
+  assert.equal((await send("civ", { done: seen[0].key })).status, 403);
+  assert.equal((await send("boss", { done: seen[0].key })).status, 200);
+  assert.equal((await t.call("boss", "GET", "/api/assistant/kb")).body.missing.length, 4);
+  assert.equal((await send("none", { question: "no stage yet" })).status, 409);
+});

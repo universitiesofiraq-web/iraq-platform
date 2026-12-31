@@ -6,6 +6,7 @@
 //                                                kmode: source|medical|both (المساعد المحسَّن)، mode session: part{n,of}, missed[] }
 //        stream: بث SSE: {sources} {step} {quiz} {sheet} {d} … {done, conversation, msg, cut, quota}، أو {reset} عند الانتقال لنموذج آخر، أو {error, message}
 //   GET|PATCH|DELETE /api/assistant/conversations[/<id>] ، PATCH …/messages/<mid> {rating} ، GET|POST /api/assistant/mistakes
+//   POST /api/assistant/kb/missing {question} → الطالب يرسل موضوعاً بلا محاضرة؛ {done: key} → من يدير المرحلة يحذفه
 //   GET /api/assistant/kb ، POST /api/assistant/kb/sync → فهرس محاضرات المرحلة وتسريعه (من يدير المرحلة)
 //   GET /api/assistant/nodes (مشرف) ، /api/assistant/limits و limit-request (assistant_limits.js) ، /api/assistant/kb/ocr (assistant_ocr.js)
 // المساعد المحسَّن (isV14): أوضاع المعرفة، شرح أعمق، جلسة المذاكرة، حدود المزوّدين. للمشرف وحده حتى يُقاس على النماذج.
@@ -38,6 +39,8 @@ const FROM_FILE = ["quiz", "cards", "map", "sheet"];
 const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 const MAX_BODY = 2000000;
 const MAX_CONVS = 50;
+const MISSING_PER_DAY = 5;
+const topicKey = (q) => q.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 200);
 
 /* المساعد المحسَّن: للمشرف وحده حتى يُقاس على النماذج (كما في ميدكسا). لحسابات بعينها: ASSISTANT_V14_USERS=8,12 ،
    ولكل الطلاب: ASSISTANT_V14=1 في إعدادات Cloudflare Pages ثم إعادة النشر. غيرهم يأخذ مساعد اليوم كما هو. */
@@ -250,6 +253,27 @@ async function route(p, url, req, env, opts, user, now) {
     return json(await runEval(env, url.searchParams.get("target"), url.searchParams.get("qid"), { fetch: opts.fetch, now }));
   }
 
+  if (p === "/api/assistant/kb/missing") {
+    if (req.method !== "POST") return fail("not_found", 404);
+    if (!sameOriginOrAbsent(req)) return fail("forbidden", 403);
+    const scope = await studyScope(env, user);
+    if (!scope.ctx) return fail("no_stage", 409, "أكمل قسمك ومرحلتك من الملف الشخصي أولاً.");
+    let b = null; try { b = JSON.parse(clip(await req.text(), 4000)); } catch { /* فارغ */ }
+    const stage = scope.ctx.stage_id;
+    if (b && typeof b.done === "string") {
+      const pol = await policy(env, user);
+      if (!pol.admin && !(await pol.manage("stage", stage))) return fail("forbidden", 403);
+      await env.DB.prepare("DELETE FROM ai_missing_topics WHERE stage_id = ? AND qkey = ?").bind(stage, clip(b.done, 200)).run();
+      return json({ ok: true });
+    }
+    const question = clip(b && b.question, 300).replace(/\s+/g, " ").trim(), key = topicKey(question);
+    if (key.length < 3) return fail("bad_request", 400, "اكتب سؤالك.");
+    const sent = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_missing_topics WHERE user_id = ? AND created_at > ?").bind(uid, now - 86400000).first();
+    if (Number(sent && sent.n) >= MISSING_PER_DAY) return fail("too_many", 429, "وصلت حد اليوم من الإرسال. حاول غداً.");
+    await env.DB.prepare("INSERT OR IGNORE INTO ai_missing_topics(stage_id, user_id, qkey, question, created_at) VALUES(?,?,?,?,?)").bind(stage, uid, key, question, now).run();
+    return json({ ok: true });
+  }
+
   if (p === "/api/assistant/kb" || p === "/api/assistant/kb/sync") {
     if (req.method !== "GET" && !sameOriginOrAbsent(req)) return fail("forbidden", 403);
     const scope = await studyScope(env, user);
@@ -264,7 +288,9 @@ async function route(p, url, req, env, opts, user, now) {
     if (req.method !== "GET") return fail("not_found", 404);
     const status = await indexStatus(env, scope);
     if (!can) delete status.items;
-    return json({ ok: true, canManage: !!can, extractor: !!(env.AI && env.AI.toMarkdown), place: place(scope), status });
+    // للمدير فقط، بلا أسماء: الأكثر طلباً أولاً
+    const missing = can ? (await env.DB.prepare("SELECT qkey AS key, MIN(question) AS question, COUNT(*) AS students FROM ai_missing_topics WHERE stage_id = ? GROUP BY qkey ORDER BY students DESC, MAX(created_at) DESC LIMIT 20").bind(scope.ctx.stage_id).all()).results || [] : undefined;
+    return json({ ok: true, canManage: !!can, extractor: !!(env.AI && env.AI.toMarkdown), place: place(scope), status, missing });
   }
 
   if (p === "/api/assistant/me" && req.method === "GET") {
@@ -353,6 +379,7 @@ async function route(p, url, req, env, opts, user, now) {
   const agentOn = b.stream === true && mode === "ask" && !image && !follow && !hasFile && !context.trim() && P.TOOL_INTENT.test(question) && String(env.AGENT || "1") !== "0";
   const needPlatform = mode === "ask" && (agentOn || P.PLATFORM_RE.test(question) || (follow && lastUser && P.PLATFORM_RE.test(lastUser.content)));
   const reg = makeRegistry(scope), base = { place: place(scope), medical, lang, ...(kmode ? { kmode } : {}) };
+  let noLecture = false; // بُحث في محاضرات مرحلته ولم يوجد: تعرض الواجهة زر إرساله إلى الممثل
   const fileText = () => (doc ? doc.text : pages.map((x) => "[ص " + x.p + "] " + x.t).join("\n"));
 
   const prepare = async () => {
@@ -370,7 +397,8 @@ async function route(p, url, req, env, opts, user, now) {
       const searchIt = kmode !== "medical" && !hasFile && !context.trim() && (!image || kmode === "source") && !smallTalk && scope.files.size > 0;
       const [pl, fr] = await Promise.all([needPlatform ? platformContext(env, user, scope, now) : null, searchIt ? findSources(env, scope, searchQ, follow ? [] : history, { med }).catch(() => null) : null]);
       platform = pl ? P.asData("platform_data", pl) : "Today: " + dayKeyOf(now) + ".";
-      if (fr) { found = fr.weak ? [] : fr.items; searched = !found.length && !needPlatform && !follow; } // مقاطع ضعيفة الصلة لا تُرسل ولا تظهر مصادر
+      if (fr) { found = fr.weak ? [] : fr.items; searched = !found.length && !needPlatform && !follow; }
+      noLecture = !!scope.ctx && !found.length && !needPlatform && !follow && !smallTalk && !image && !hasFile && !context.trim() && kmode !== "medical" && (!searchIt || !!fr); // مقاطع ضعيفة الصلة لا تُرسل ولا تظهر مصادر
     }
     // «محاضراتي فقط» ولا شيء في المحاضرات ولا ملف ولا بيانات منصة: جواب مباشر بلا نموذج
     if (kmode === "source" && !smallTalk && !follow && !image && !hasFile && !context.trim() && !found.length && !needPlatform && !agentOn) return { direct: P.NOT_IN_SOURCES(lang) };
@@ -429,7 +457,7 @@ async function route(p, url, req, env, opts, user, now) {
           if (msg) conversation = id;
         }
         await hold.settle(r.direct ? "released" : "committed"); // «ليس في محاضراتك» لا يُحسب من حصة الطالب
-        send({ done: 1, steps: r.steps || 0, conversation, msg, cut: r.cut ? 1 : undefined, ...(kmode ? { kmode } : {}), quota: await quotaNow(env, uid, now) });
+        send({ done: 1, steps: r.steps || 0, conversation, msg, cut: r.cut ? 1 : undefined, missing: noLecture && !keep.length && !agentOn ? 1 : undefined, ...(kmode ? { kmode } : {}), quota: await quotaNow(env, uid, now) });
       } catch (e) {
         console.error("assistant", String(e && e.message).slice(0, 200));
         await hold.settle("released");
