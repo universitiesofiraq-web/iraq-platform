@@ -60,6 +60,12 @@ try:
             if w == 390:
                 small = g.evaluate("[...document.querySelectorAll('.ai-app button, .ai-app a')].filter(e => e.offsetParent && (e.getBoundingClientRect().height < 43 || e.getBoundingClientRect().width < 43)).map(e => e.className + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))"); ck(t + ": touch targets", not small, small)
             c.close()
+        # أزرار البداية تذكر مادة الطالب وامتحانه القادم
+        c, g, seen = app(b, 390, 844, me={**ME, "focus": {"subject": "ميكانيك الموائع", "exam": {"title": "امتحان منتصف الفصل", "date": "2026-12-25", "days": 5}}}); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-sg:has-text('امتحان منتصف الفصل')"); g.wait_for_timeout(2000); shot(g, "starters")
+        txt = g.inner_text(".ai-sugg") if g.locator(".ai-sugg").count() else g.inner_text(".ai-start")
+        ck("starters name the subject and the exam, once each, no overflow", "ميكانيك الموائع" in txt and txt.count("خطة مذاكرة") == 1 and wide(g) <= 0, txt)
+        g.click(".ai-sg:has-text('خطة مذاكرة قبل')"); g.wait_for_timeout(600)
+        ck("the exam button asks for a plan until that exam", seen["ask"] and "«امتحان منتصف الفصل»" in seen["ask"][0]["question"] and "2026-12-25" in seen["ask"][0]["question"], seen["ask"]); c.close()
         # الأدوات والمحادثات
         c, g, seen = app(b, 1280, 860); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-conv")
         g.click(".ai-conv-open"); g.wait_for_function("document.querySelector('.ai-log').innerText.includes('وحدة المساحة')"); ck("opens a saved conversation", "وحدة المساحة" in g.inner_text(".ai-log"))
