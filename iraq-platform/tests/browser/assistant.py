@@ -69,6 +69,12 @@ try:
         c.route("**/api/assistant/kb", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "canManage": True, "status": {"files": 4, "indexed": 4, "noText": 0, "items": []}, "missing": [{"key": "k1", "question": "موضوع بلا ملف", "students": 3}]}, ensure_ascii=False)))
         g.click(".ai-composer .ai-plus"); g.click(".ai-menu .ai-mi:has-text('مذاكرتي')"); g.click(".ai-menu .ai-mi:has-text('معلومات قسمي')"); g.wait_for_selector("text=عدد الطلاب: 3"); shot(g, "missing-rep")
         g.click(".am-dialog .am-del"); g.click(".am-dialog .am-del"); g.wait_for_timeout(500); ck("the manager can remove a topic", sent[-1] == {"done": "k1"}, sent); ck("no errors with missing topics", not g.errs, g.errs); c.close()
+        # أزرار البداية تذكر مادة الطالب وامتحانه القادم
+        c, g, seen = app(b, 390, 844, me={**ME, "focus": {"subject": "ميكانيك الموائع", "exam": {"title": "امتحان منتصف الفصل", "date": "2026-12-25", "days": 5}}}); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-sg:has-text('امتحان منتصف الفصل')"); g.wait_for_timeout(2000); shot(g, "starters")
+        txt = g.inner_text(".ai-sugg") if g.locator(".ai-sugg").count() else g.inner_text(".ai-start")
+        ck("starters name the subject and the exam, once each, no overflow", "ميكانيك الموائع" in txt and txt.count("خطة مذاكرة") == 1 and wide(g) <= 0, txt)
+        g.click(".ai-sg:has-text('خطة مذاكرة قبل')"); g.wait_for_timeout(600)
+        ck("the exam button asks for a plan until that exam", seen["ask"] and "«امتحان منتصف الفصل»" in seen["ask"][0]["question"] and "2026-12-25" in seen["ask"][0]["question"], seen["ask"]); c.close()
         # الأدوات والمحادثات
         c, g, seen = app(b, 1280, 860); g.goto(B + "assistant.html"); g.wait_for_selector(".ai-conv")
         g.click(".ai-conv-open"); g.wait_for_function("document.querySelector('.ai-log').innerText.includes('وحدة المساحة')"); ck("opens a saved conversation", "وحدة المساحة" in g.inner_text(".ai-log"))

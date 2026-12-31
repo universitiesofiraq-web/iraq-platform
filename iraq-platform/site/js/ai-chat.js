@@ -90,6 +90,10 @@
     "اختبرني بخمسة أسئلة": ["Quiz me with five questions"],
     "ما أهم ما في هذه المحاضرة للامتحان؟": ["What matters most in this lecture for the exam?"],
     "متى امتحاني القادم؟": ["When is my next exam?"],
+    "اشرح لي أهم ما في مادة": ["Explain the key points of"],
+    "خطة مذاكرة قبل": ["Study plan before"],
+    "ابنِ لي خطة مذاكرة حتى امتحان": ["Build me a study plan until the exam"],
+    "بتاريخ": ["on"],
     "ابنِ لي خطة مذاكرة": ["Build me a study plan"],
     "ابحث عن محاضرة": ["Find a lecture"],
     "إغلاق": ["Close"],
@@ -979,7 +983,7 @@
       adminBtn.hidden = !adminOn; modeBtn.hidden = !v14On; showMode();
       if (m.request) showRequest(m.request);
       if (!m.stage && opts.picker) { var a = el("a", "", T("أكمل قسمك ومرحلتك ليعرف المساعد موادك")); a.href = "index.html"; sub.textContent = ""; sub.appendChild(a); }
-      if (opts.picker) { files = lectureFiles(m); privateFiles().then(function (p) { files = files.concat(p); }); }
+      if (opts.picker) { files = lectureFiles(m); privateFiles().then(function (p) { files = files.concat(p); }); buildSugg(); }
     });
     function signIn(box) { box.textContent = ""; var a = el("a", "ai-signin", T("سجّل الدخول لتستخدم المساعد الذكي")); a.href = "login.html?next=" + encodeURIComponent(opts.back || location.pathname.split("/").pop() + location.search); box.appendChild(a); }
     function menuHead(text) { menu.appendChild(el("div", "ai-menu-h", T(text))); }
@@ -1326,7 +1330,10 @@
       } else {
         suggestion("ماذا أراجع اليوم؟", function () { ask(T("ماذا أراجع اليوم؟"), "ask"); }, "today", 2);
         suggestion("متى امتحاني القادم؟", function () { ask(T("متى امتحاني القادم؟"), "ask"); }, "plan", 1);
-        if (opts.picker) suggestion("ابنِ لي خطة مذاكرة", function () { ask(T("ابنِ لي خطة مذاكرة تغطي كل محاضرات موادي حتى الامتحان."), "ask", { noFile: true }); }, "sheet", 4);
+        var focus = (info && info.focus) || {}, exam = focus.exam;
+        if (opts.picker && focus.subject) suggestion(T("اشرح لي أهم ما في مادة") + " " + focus.subject, function () { ask(T("اشرح لي أهم ما في مادة") + " " + focus.subject, "ask", { noFile: true }); }, "book", 5);
+        if (opts.picker && exam) suggestion(T("خطة مذاكرة قبل") + " " + exam.title, function () { ask(T("ابنِ لي خطة مذاكرة حتى امتحان") + " «" + exam.title + "» " + T("بتاريخ") + " " + exam.date, "ask", { noFile: true }); }, "sheet", 4);
+        else if (opts.picker) suggestion("ابنِ لي خطة مذاكرة", function () { ask(T("ابنِ لي خطة مذاكرة تغطي كل محاضرات موادي حتى الامتحان."), "ask", { noFile: true }); }, "sheet", 4);
         suggestion("راجع أخطائي", reviewMistakes, "mistakes", 3);
       }
     }

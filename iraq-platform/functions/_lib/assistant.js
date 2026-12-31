@@ -78,7 +78,18 @@ async function userKeys(env, uid) {
 }
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const dayName = (d) => DAYS[new Date(d + "T00:00:00Z").getUTCDay()];
-const GUIDE = "صفحات المنصة: الرئيسية، صفحة كل مادة (ملفات المحاضرات)، قارئ PDF بالكتابة والتظليل، دفتري (ملفاتي ودفاتري الخاصة)، جدول المحاضرات، التقويم والامتحانات، مخطط الدراسة، بنك الأسئلة، دوري الجامعات، درجاتي الجامعية، دردشة مجموعتي، الرسائل الخاصة، التمثيل الطلابي.";
+const GUIDE = "صفحات المنصة: الرئيسية، صفحة كل مادة (ملفات المحاضرات)، قارئ PDF بالكتابة والتظليل، دفتري (ملفاتي ودفاتري الخاصة)، جدول المحاضرات، التقويم والامتحانات، مخطط الدراسة، بنك الأسئلة، دوري الجامعات، درجاتي الجامعية، دردشة مجموعتي، الرسائل الخاصة، التمثيل الطلابي. وفيها المفضلة والبحث.\n" +
+  "عن المنصة نفسها: مجانية ولا دفع فيها ولا اشتراك. الدخول بحساب Google أو باسم مستخدم وكلمة مرور. لا توجد استعادة لكلمة المرور بالبريد؛ من نسيها يطلب من المشرف العام كلمة مؤقتة. " +
+  "الملفات يرفعها ممثلو الأقسام والمشرفون، ومن وجد ملفاً خاطئاً يضغط «إبلاغ» بجانبه.";
+// ما تحتاجه أزرار البداية لتذكر الطالب بالاسم: آخر مادة فتحها (وإلا أول مادة فيها ملفات) وأقرب امتحان لقسمه ومرحلته
+async function focusOf(env, user, scope, now) {
+  const c = scope.ctx; if (!c) return { subject: null, exam: null };
+  const today = dayKeyOf(now), last = scope.subjects.get((await userKeys(env, user.id))["ms.last"]);
+  const withFiles = [...scope.files.values()].map((f) => scope.subjects.get(f.course)).find(Boolean);
+  let e = null;
+  try { e = await env.DB.prepare("SELECT title, exam_date FROM exams WHERE department_id = ? AND (stage IS NULL OR stage = ?) AND exam_date >= ? ORDER BY exam_date, exam_time LIMIT 1").bind(c.department_id, c.stage, today).first(); } catch { /* الأزرار العامة تكفي */ }
+  return { subject: (last || withFiles)?.name || null, exam: e ? { title: clip(e.title, 60), date: e.exam_date, days: Math.round((Date.parse(e.exam_date) - Date.parse(today)) / 86400000) } : null };
+}
 export async function platformContext(env, user, scope, now) {
   const today = dayKeyOf(now), c = scope.ctx, lines = ["اليوم: " + dayName(today) + " " + today + " (توقيت بغداد)."];
   const name = (id) => (scope.subjects.has(id) ? scope.subjects.get(id).name : null);
@@ -285,9 +296,11 @@ async function route(p, url, req, env, opts, user, now) {
   if (p === "/api/assistant/me" && req.method === "GET") {
     const scope = await studyScope(env, user);
     const [quota, knows, mistakes, medical, med, admin, request] = await Promise.all([quotaNow(env, uid, now), hasIndexed(env, scope), countMistakes(env, uid).catch(() => 0), isMedicine(env, user), medConfirmed(env, user), isGlobalAdmin(user, env), recentRequest(env, uid, now)]);
+    const focus = await focusOf(env, user, scope, now);
     return json({ ok: true, ready: providerChain(env).length > 0, vision: providerChain(env).some((x) => x.name === "gemini" || x.name === "workers"), quota, knows, mistakes, medical, medConfirmed: med, v14: isV14(env, user), admin, request, name: clip(String(user.name || "").trim().split(/\s+/)[0], 30),
       stage: scope.ctx ? { department: scope.ctx.department, college: scope.ctx.college, number: scope.ctx.stage, departmentId: scope.ctx.department_id } : null,
       subjects: [...scope.subjects].map(([id, s]) => ({ id, name: s.name, en: s.en })),
+      focus,
       files: [...scope.files].slice(0, 400).map(([id, f]) => ({ id, course: f.course, number: f.number, title: f.title, type: f.type })) });
   }
   if (p !== "/api/assistant/ask" || req.method !== "POST") return fail("not_found", 404);
