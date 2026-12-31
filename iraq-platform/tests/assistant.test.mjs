@@ -265,6 +265,16 @@ test("the assistant knows the platform itself: free, how to sign in, what to do 
   for (const x of ["مجانية ولا دفع فيها", "حساب Google أو باسم مستخدم", "المشرف العام كلمة مؤقتة"]) assert.ok(all.includes(x), x);
 });
 
+test("me: the welcome buttons get the student's last subject and next exam, from their own department and stage only", async () => {
+  const t = await setup();
+  let me = (await t.call("civ", "GET", "/api/assistant/me")).body;
+  assert.deepEqual(me.focus, { subject: "مقاومة المواد", exam: null });   // nothing opened yet: a subject that has files
+  await t.run("INSERT INTO exams (department_id, stage, title, exam_date, created_at) VALUES (1,1,'فات','2026-12-01',1),(1,2,'مرحلة أخرى','2026-12-21',1),(2,1,'قسم آخر','2026-12-21',1),(1,1,'ميكانيك','2026-12-25',1),(1,NULL,'لاحق','2027-01-10',1)");
+  me = (await t.call("civ", "GET", "/api/assistant/me")).body;
+  assert.deepEqual(me.focus.exam, { title: "ميكانيك", date: "2026-12-25", days: 5 });
+  assert.deepEqual((await t.call("none", "GET", "/api/assistant/me")).body.focus, { subject: null, exam: null });
+});
+
 test("index status: students see counts, only managers sync", async () => {
   const t = await setup();
   assert.equal((await t.call("civ", "GET", "/api/assistant/kb")).body.status.items, undefined);
