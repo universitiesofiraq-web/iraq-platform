@@ -89,6 +89,14 @@
         line.setAttribute("role", "status"); idx.appendChild(line);
         if (s.files) { var pr = el("progress"); pr.max = s.files; pr.value = s.indexed; pr.setAttribute("aria-label", line.textContent); idx.appendChild(pr); }
         if (s.noText) idx.appendChild(el("p", "am-dim", L("ملفات بلا نص قابل للقراءة (صور): ", "Files without readable text (scans): ") + s.noText));
+        if ((d.missing || []).length) {
+          idx.appendChild(el("h3", "", L("مواضيع طلبها الطلاب ولا ملف لها", "Topics students asked for with no file")));
+          d.missing.forEach(function (x) {
+            var r = el("div", "am-row"), t = el("div", "am-t"), q = el("strong", "", x.question); q.dir = "auto"; t.appendChild(q);
+            t.appendChild(el("small", "", L("عدد الطلاب: ", "Students: ") + x.students)); r.appendChild(t);
+            r.appendChild(del(function () { req("api/assistant/kb/missing", "POST", { done: x.key }).then(loadIdx); })); idx.appendChild(r);
+          });
+        }
         if (!d.canManage || s.indexed + s.noText >= s.files) return;
         var b = btn(L("اقرأ الملفات الباقية الآن", "Read the remaining files now"), "btn-primary"); idx.appendChild(b);
         b.onclick = function () { b.disabled = true; readAll(d, line).then(loadIdx); };
